@@ -1,0 +1,48 @@
+"use client";
+
+import Image from "next/image";
+import { useState, type ReactNode } from "react";
+import { addLine, setQty, useCart } from "@/lib/cartStore";
+import type { Item } from "@/lib/catalog";
+import { money } from "@/lib/format";
+import { countOf } from "@/lib/order";
+import { Stepper } from "./Form";
+import ProductDialog from "./ProductDialog";
+
+/** Kartın hər yeri məhsulun pəncərəsini açır. "+" seçimsiz məhsulu birbaşa səbətə atır. */
+export default function ProductCard({ item: p, children }: { item: Item; children?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const mine = useCart().lines.filter((l) => l.item.id === p.id);
+  const qty = countOf(mine);
+  const plain = !p.groups?.length;
+
+  return (
+    <li className={p.out ? "p-card is-out" : "p-card"}>
+      <div className="p-photo">
+        <Image src={p.image} alt="" width={480} height={360} />
+        {p.was && !p.out && <span className="p-sale">−{Math.round((1 - p.price / p.was) * 100)}%</span>}
+        {!p.out && (
+          <div className="p-add">
+            {plain && qty > 0 ? (
+              <Stepper name={p.name} qty={qty} onChange={(n) => setQty(mine[0].key, n)} />
+            ) : (
+              <button type="button" className={qty ? "p-plus is-on" : "p-plus"} onClick={() => (plain ? addLine(p) : setOpen(true))} aria-label={`${p.name}: ${plain ? "səbətə at" : "seçin və səbətə atın"}${qty ? `. Səbətdə ${qty}` : ""}`}>
+                {qty || "+"}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      <h3><button type="button" className="p-open" onClick={() => setOpen(true)}>{p.name}</button></h3>
+      {children}
+      <p className="p-text">{p.text}</p>
+      {p.options && <p className="p-options">{p.options}</p>}
+      <p className="p-price">
+        {p.out ? <b>Bitib</b> : <b>{money(p.price)}{p.from && "-dan"}</b>}
+        {p.was && !p.out && <s><span className="sr">Əvvəlki qiymət: </span>{money(p.was)}</s>}
+        <span>{p.unit}</span>
+      </p>
+      {open && <ProductDialog item={p} onClose={() => setOpen(false)} />}
+    </li>
+  );
+}

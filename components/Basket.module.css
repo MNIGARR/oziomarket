@@ -1,0 +1,28 @@
+.head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.gone { margin-top: .6rem; padding: .7rem 1rem; border-radius: 14px; background: var(--surface); line-height: 1.4; }
+.lines li { display: grid; grid-template-columns: 72px 1fr auto; align-items: center; gap: .9rem; padding: .9rem 0; border-bottom: 1px solid var(--line); }
+.lines img { width: 72px; height: 56px; object-fit: cover; border-radius: 10px; background: #fff; }
+.lines h3 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.lines p { font-size: 14px; line-height: 1.35; color: var(--muted); }
+.lines b { font-variant-numeric: tabular-nums; }
+.sums { margin: 0; padding: .9rem 0; font-variant-numeric: tabular-nums; }
+.sums div { display: flex; justify-content: space-between; gap: 1rem; padding: .15rem 0; }
+.sums dd { margin: 0; }
+.sums dt { color: var(--muted); }
+.sums div:last-child { margin-top: .35rem; font-size: 19px; font-weight: 700; }
+.sums div:last-child dt { color: inherit; }
+.note { margin-bottom: .9rem; padding: .7rem 1rem; border-radius: 14px; background: var(--surface-hover); line-height: 1.4; }
+.go { width: 100%; min-height: 54px; }
+.edit { display: grid; justify-items: end; }
+.many { margin-top: .6rem; color: var(--muted); }
+.baskets { display: grid; gap: 16px; min-width: 0; }
+.baskets header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.baskets header > div { display: flex; align-items: center; gap: .3rem; min-width: 0; }
+.baskets h2 a:hover { color: var(--pink-text); }
+.pick { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; cursor: pointer; }
+.pick input { width: 20px; height: 20px; accent-color: var(--pink); cursor: pointer; }
+.baskets section[data-off] ul { opacity: .55; }
+.baskets section > p:last-child { margin: .9rem 0 0; }
+.deliver { display: flex; justify-content: space-between; gap: 1rem; padding-top: .9rem; font-variant-numeric: tabular-nums; }
+.deliver span { color: var(--muted); }
+@media (max-width: 420px) { .lines li { grid-template-columns: 56px 1fr auto; gap: .7rem; } .lines img { width: 56px; height: 48px; } }

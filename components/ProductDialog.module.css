@@ -1,0 +1,13 @@
+.photo { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; background: #fff; }
+.body { padding: 1.3rem 1.5rem 1.5rem; line-height: 1.4; }
+.price { display: flex; align-items: baseline; gap: .6rem; margin: .2rem 0 .7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.price b { color: var(--pink-text); font-size: 19px; }
+.from { color: var(--muted); }
+.body fieldset { min-width: 0; padding: 0; border: 0; margin: 1.4rem 0 0; }
+.body legend { padding: 0; font-weight: 700; margin-bottom: .2rem; }
+.body legend small { margin-left: .5rem; font-weight: 400; font-size: 14px; color: var(--muted); }
+.body label { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .8rem; min-height: 48px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.body label:hover { color: var(--pink-text); }
+.body input { width: 20px; height: 20px; accent-color: var(--pink); }
+.bar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 1rem; padding: 1rem 1.5rem; background: var(--bar); border-top: 1px solid var(--line); }
+.bar > button { flex: 1; font-variant-numeric: tabular-nums; }

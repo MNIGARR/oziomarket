@@ -1,0 +1,59 @@
+/* Ana səhifənin restoran və mağaza sıraları */
+.discovery { --gutter: var(--edge); --gap: calc(18 * var(--u)); display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(40 * var(--u)); padding: calc(38 * var(--u)) var(--gutter) calc(48 * var(--u)); }
+.rail { min-width: 0; }
+.rail-head { display: flex; align-items: center; gap: 16px; min-height: 44px; }
+.rail-head h2 { margin-right: auto; font-size: max(20px, calc(26 * var(--u))); font-weight: 700; letter-spacing: -.02em; }
+.rail-head a { color: var(--pink-text); font-size: max(14px, calc(16 * var(--u))); font-weight: 600; white-space: nowrap; }
+.rail-head a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rail-arrows { display: flex; gap: 8px; }
+.rail-arrows button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--surface); color: var(--pink-text); transition: background .2s; }
+.rail-arrows button:first-child .icon { transform: scaleX(-1); }
+.rail-arrows button:hover { background: var(--surface-hover); }
+.rail-arrows button:disabled { opacity: .4; cursor: default; }
+.rail-arrows .icon { width: 19px; height: 19px; }
+
+/* Sıraya tam --n kart sığır, sıra kənara qədər uzanır ki, növbəti kartın ucu görünsün */
+.rail-list {
+  --n: 5; position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); gap: var(--gap);
+  margin: 0 calc(-1 * var(--gutter)); padding: 10px var(--gutter) 6px; scroll-padding-inline: var(--gutter);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.rail-list[data-size="wide"] { --n: 4; }
+.rail-list > li { min-width: 0; scroll-snap-align: start; }
+
+.brand { display: block; height: 100%; overflow: hidden; border-radius: 20px; background: var(--surface); transition: transform .2s, background .2s; }
+.brand:hover { transform: translateY(-4px); background: var(--surface-hover); }
+.brand-logo { position: relative; display: block; aspect-ratio: 16 / 10; background: #fff; }
+.brand-logo img { position: absolute; inset: 14%; width: 72%; height: 72%; object-fit: contain; }
+.brand > b { display: block; padding: 11px 14px 2px; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand > span:last-child { display: block; padding: 0 14px 13px; color: var(--muted); font-size: 13.5px; }
+
+/* Rəngli zolaq */
+.is-featured { padding: calc(20 * var(--u)) var(--inset) calc(20 * var(--u)); --inset: calc(26 * var(--u)); border-radius: 28px; background: var(--pink); }
+.is-featured h2 { color: #fff; }
+.is-featured .rail-list { margin: 0 calc(-1 * var(--inset)); padding-inline: var(--inset); scroll-padding-inline: var(--inset); }
+.is-featured .rail-arrows button { background: rgb(0 0 0 / .28); color: #fff; }
+.is-featured .rail-arrows button:hover { background: rgb(0 0 0 / .45); }
+.rail .p-card { height: 100%; content-visibility: visible; }
+.is-featured .p-card { background: var(--bg); }
+
+.all-more { display: block; width: fit-content; margin: 24px auto 0; padding: 13px 28px; border-radius: 99px; background: var(--surface); color: var(--pink-text); font-weight: 600; transition: background .2s; }
+.all-more:hover { background: var(--surface-hover); }
+
+/* Hər sırada 5 kart var (Discovery.tsx, MAX): geniş ekranda hamısı birdən görünür */
+@media (min-width: 1480px) { .rail-list[data-size="wide"] { --n: 5; } }
+@media (max-width: 1239px) {
+  .discovery { --gutter: 24px; --gap: 16px; gap: 32px; padding-block: 32px 36px; }
+  .rail-list { --n: 4; }
+  .rail-list[data-size="wide"] { --n: 3; }
+  .rail-list[data-size="small"] { --n: 5; }
+}
+@media (max-width: 767px) {
+  .discovery { --gutter: 16px; --gap: 12px; gap: 26px; }
+  .rail-arrows { display: none; }
+  .rail-list { grid-auto-columns: 164px; scroll-snap-type: x proximity; }
+  .rail-list[data-size="wide"] { grid-auto-columns: min(78cqw, 300px); }
+  .rail-list[data-size="small"] { grid-auto-columns: 132px; }
+  .is-featured { --inset: 16px; padding-block: 12px 16px; margin-inline: calc(-1 * var(--gutter)); border-radius: 0; }
+}
+@media (hover: none) { .rail-arrows { display: none; } }

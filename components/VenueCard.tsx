@@ -1,0 +1,42 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { hoursText, isOpen, money, rateText } from "@/lib/format";
+import { useNow } from "@/lib/useNow";
+import { cover, type Venue } from "@/lib/venues";
+import Icon from "./Icon";
+
+/** sale: menyudakı ən böyük endirim, faizlə */
+export default function VenueCard({ venue: v, sale }: { venue: Venue; sale?: number }) {
+  const now = useNow();
+  const closed = now > 0 && !isOpen(v, now);
+
+  return (
+    <li>
+      <Link className="v-card" href={`/mekan/${v.id}`}>
+        <div className={closed ? "v-photo is-closed" : "v-photo"} style={{ background: v.color }}>
+          <Image src={cover(v)} alt="" width={640} height={360} />
+          {v.logo && !v.banner && <Image className="v-logo" src={`/brands/${v.id}.webp`} alt="" width={320} height={200} />}
+          <div className="v-badges">
+            {closed && <span className="v-badge">Bağlıdır, {hoursText(v)}</span>}
+            {!closed && sale && <span className="v-badge is-sale"><Icon name="percent" />{sale}%-dək endirim</span>}
+            {!closed && v.isNew && <span className="v-badge">Yeni</span>}
+          </div>
+        </div>
+        <div className="v-info">
+          <div>
+            <h3>{v.name}</h3>
+            <p>{v.text}</p>
+          </div>
+          <span className="v-time"><b>{v.time.join("–")}</b> dəq</span>
+        </div>
+        <p className="v-facts">
+          <span><Icon name="moped" /><span className="sr">Çatdırılma </span>{money(v.fee)}</span>
+          <span>Min. {money(v.min)}</span>
+          <span className="v-rate"><Icon name="starfill" /><span className="sr">Reytinq </span>{rateText(v)}</span>
+        </p>
+      </Link>
+    </li>
+  );
+}

@@ -1,0 +1,19 @@
+import { categories, services } from "./data";
+import { matches } from "./format";
+import { venues } from "./venues";
+
+const items = [
+  ...venues.map((v) => ({ name: v.name, href: `/mekan/${v.id}`, note: v.kind === "restoran" ? "Restoran" : "Mağaza", text: `${v.name} ${v.text}` })),
+  ...services.map((s) => ({ name: s.name, href: s.href, note: "Bölmə", text: `${s.name} ${s.description}` })),
+  ...categories.map((c) => ({ name: c.name, href: c.href, note: "Kateqoriya", text: c.name })),
+  { name: "Qəhrəmanlar", href: "/qehremanlar", note: "Bölmə", text: "OZİO Plus Qəhrəmanları, sandıq, kart" },
+  { name: "Lomiozio", href: "/lomiozio", note: "Bölmə", text: "Lomiozio, limon ağacı, bonus" },
+  { name: "Səbət", href: "/sebet", note: "Bölmə", text: "Səbət" },
+  { name: "Sifarişlərim", href: "/sifarisler", note: "Bölmə", text: "Sifarişlərim" },
+];
+
+/** Yazarkən çıxan təkliflər. Məhsullar isə /axtar səhifəsində axtarılır. */
+export function suggest(query: string) {
+  const inName = (i: (typeof items)[number]) => Number(matches(i.name, query));
+  return items.filter((i) => matches(i.text, query)).sort((a, b) => inName(b) - inName(a)).slice(0, 5);
+}

@@ -1,0 +1,157 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { bits } from "@/lib/bits";
+import { addLine, useCart } from "@/lib/cartStore";
+import type { Item } from "@/lib/catalog";
+import { flyToBasket } from "@/lib/fly";
+import { money } from "@/lib/format";
+import { countOf } from "@/lib/order";
+import type { Slide } from "@/lib/products";
+import ProductDialog from "./ProductDialog";
+import css from "./Showcase.module.css";
+
+/** Məhsul slaydları: hər 3 saniyədən bir dəyişir, sürüşdürmək və ox düymələri ilə də keçir */
+export default function Showcase({ slides: products }: { slides: Slide[] }) {
+  const N = products.length;
+  // turn keçidlərin sayını göstərir.
+  const [{ now, prev, dir, turn }, setSlide] = useState({ now: 0, prev: -1, dir: 1, turn: 0 });
+  const stage = useRef<HTMLElement>(null);
+  const [paused, setPaused] = useState(false);
+  const [inView, setInView] = useState(true);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const { lines } = useCart();
+  // Pəncərə açıq olanda slayd dayanır
+  const [open, setOpen] = useState<Item | null>(null);
+  const item = products[now];
+  const { goods } = item;
+  const qty = countOf(lines.filter((l) => l.item.id === goods.id));
+
+  const go = useCallback((to: number, dir: number) => {
+    setSlide((s) => (to === s.now ? s : { now: to, prev: s.now, dir, turn: s.turn + 1 }));
+  }, []);
+  const step = useCallback((by: number) => {
+    setSlide((s) => ({ now: (s.now + by + N) % N, prev: s.now, dir: by, turn: s.turn + 1 }));
+  }, [N]);
+
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) setPaused(true);
+    // Şəkillər qabaqcadan açılır ki, ilk keçid də ilişməsin.
+    for (const src of products.flatMap(({ id }) => [`/products/${id}.webp`, ...bits[id].map((b) => b.src)])) {
+      const img = new Image();
+      img.src = src;
+      img.decode().catch(() => {});
+    }
+  }, [products]);
+
+  useEffect(() => {
+    const seen = new IntersectionObserver(([e]) => setInView(e.intersectionRatio > 0.4), { threshold: [0, 0.4, 0.8] });
+    seen.observe(stage.current!);
+    return () => seen.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!inView) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest?.("input, textarea, select, dialog")) return;
+      if (e.key === "ArrowRight") step(1);
+      if (e.key === "ArrowLeft") step(-1);
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [inView, step]);
+
+  const order = () => {
+    // Ölçü və ya sous seçilməlidirsə, məhsulun pəncərəsi açılır
+    if (goods.groups?.length) return setOpen(goods);
+    addLine(goods);
+    flyToBasket(stage.current?.querySelector("[data-main][data-state=on] img"));
+  };
+  const onUp = (e: PointerEvent) => {
+    const from = swipe.current;
+    swipe.current = null;
+    if (!from) return;
+    const dx = e.clientX - from.x;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - from.y) * 1.3) step(dx < 0 ? 1 : -1);
+  };
+
+  const onMove = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse" || !stage.current) return;
+    stage.current.style.setProperty("--mx", (e.clientX / innerWidth - 0.5).toFixed(3));
+    stage.current.style.setProperty("--my", (e.clientY / innerHeight - 0.5).toFixed(3));
+  };
+
+  const under = products[prev] ?? item;
+
+  return (
+    <>
+    <section
+      aria-label="Günün seçimi"
+      ref={stage}
+      className={css.stage}
+      data-playing={(!paused && inView && !open) || undefined}
+      style={{ "--bg": item.bg, "--light": item.light, "--ink": item.ink, "--dir": dir, "--n": N, "--from": now - (N - 1) / 2, "--under": under.bg } as CSSProperties}
+      onPointerDown={(e) => { if (!(e.target as Element).closest("button, a")) swipe.current = { x: e.clientX, y: e.clientY }; }}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={() => { swipe.current = null; }}
+    >
+      <div key={`flood${turn}`} className={css.flood} data-first={!turn || undefined}></div>
+
+      {products.map((p, i) => (
+        <div key={p.id} className={css.product} data-main="" data-state={i === now ? "on" : i === prev ? "out" : undefined} aria-hidden={i !== now || undefined}>
+          <img src={`/products/${p.id}.webp`} alt={p.name} draggable={false} fetchPriority={i ? "low" : "high"} />
+        </div>
+      ))}
+
+      {products.map((p, i) => (i === now || i === prev) && (
+        <div key={p.id} className={css.bits} data-state={i === now ? "on" : "out"} aria-hidden="true">
+          {bits[p.id].map((b, k) => (
+            <span
+              key={k}
+              className={css.bit}
+              data-front={b.front || undefined}
+              style={{ "--x": b.x, "--y": b.y, "--sx": b.mx, "--sy": b.my, "--size": b.size, "--depth": b.depth, "--turn": `${b.turn}deg`, "--k": k, "--ax": Math.cos(k * 2.4).toFixed(2), "--ay": Math.sin(k * 2.4 + 1).toFixed(2), aspectRatio: b.ratio } as CSSProperties}
+            >
+              <span><img src={b.src} alt="" draggable={false} /></span>
+            </span>
+          ))}
+        </div>
+      ))}
+
+      <div key={item.id} className={css.copy} aria-live={paused ? "polite" : "off"}>
+        <h2 className={item.name.includes(" ") ? css.long : undefined} aria-label={item.name}>
+          {item.name.split(" ").map((word, w) => (
+            <span key={word} className={css.word} aria-hidden="true">
+              {[...word].map((letter, l) => <b key={l} style={{ "--i": l + w * 3 } as CSSProperties}>{letter}</b>)}
+            </span>
+          ))}
+        </h2>
+        <p className={css.text}>{item.text}</p>
+        <div className={css.buy}>
+          <strong>{money(goods.price)}{goods.from && <small>-dan</small>}</strong>
+          <button type="button" onClick={order}>{qty ? `Səbətdə ${qty}, birini də at` : "Səbətə at"}</button>
+        </div>
+      </div>
+
+      <nav className={css.picker} data-beat={turn ? (turn % 2 ? "a" : "b") : undefined} aria-label="Məhsul seçimi">
+        <button type="button" className={css.round} onClick={() => setPaused((v) => !v)} aria-label={paused ? "Avtomatik keçidi başlat" : "Avtomatik keçidi saxla"}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">{paused ? <path d="M8 5l11 7-11 7z" /> : <path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" />}</svg>
+        </button>
+        <ul>
+          {products.map((p, i) => (
+            <li key={p.id}>
+              <button type="button" onClick={() => go(i, i > now ? 1 : -1)} aria-current={i === now || undefined}>
+                <img src={`/products/${p.id}-small.webp`} alt="" draggable={false} />
+                <span>{p.short}</span>
+                <i>{i === now && <em key={turn} onAnimationEnd={() => step(1)} />}</i>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </section>
+    {open && <ProductDialog item={open} onClose={() => setOpen(null)} />}
+    </>
+  );
+}

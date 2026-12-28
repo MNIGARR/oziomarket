@@ -1,0 +1,181 @@
+import type { Item } from "./catalog";
+import { money } from "./format";
+import { bestDelivery, bestFor, type Hero } from "./heroes";
+import { bonusFor, bonusMoney } from "./lomiozio";
+import type { Choice, Kind, Venue } from "./venues";
+
+/**
+ * Səbətdəki bir sətir. Eyni məhsul fərqli seçimlə ayrı sətir olur.
+ * Kataloq brauzerə getmir, ona görə məhsulun özü sətirdə saxlanır, qiyməti isə səbət açılanda təzələnir (lib/cartStore.ts).
+ */
+export type Line = { key: string; item: Item; choices: string[]; qty: number };
+
+export const MAX_QTY = 99;
+const round = (n: number) => Math.round(n * 100) / 100;
+
+export const lineKey = (item: string, choices: string[]) => [item, ...[...choices].sort()].join("+");
+/** "kfc.qanad" → "kfc" */
+export const venueIdOf = (item: Item) => item.id.split(".")[0];
+export const linesOf = (venue: string, lines: Line[]) => lines.filter((l) => venueIdOf(l.item) === venue);
+export const countOf = (lines: Line[]) => lines.reduce((n, l) => n + l.qty, 0);
+
+export const choicesOf = (item: Item, ids: string[]): Choice[] =>
+  (item.groups ?? []).flatMap((g) => g.choices.filter((c) => ids.includes(c.id)));
+
+/** Seçilmiş ölçünün öz şəkli varsa, o, yoxsa məhsulun şəkli */
+export const imageOf = (item: Item, ids: string[]) => choicesOf(item, ids).find((c) => c.image)?.image ?? item.image;
+
+/** Məcburi qrupda bir seçim olmalıdır, tək seçimli qrupda isə birdən çox ola bilməz */
+export function choicesValid(item: Item, ids: string[]) {
+  return choicesOf(item, ids).length === ids.length && (item.groups ?? []).every((g) => {
+    const n = g.choices.filter((c) => ids.includes(c.id)).length;
+    return n <= (g.many ? g.choices.length : 1) && (!g.required || n > 0);
+  });
+}
+
+export const unitPrice = (item: Item, ids: string[]) => round(choicesOf(item, ids).reduce((n, c) => n + c.price, item.price));
+
+/* Kuponlar ---------------------------------------------------------------- */
+
+export type Coupon = { code: string; name: string; min: number; kind?: Kind; firstOrder?: boolean; percent?: number; upTo?: number; amount?: number; freeDelivery?: boolean };
+
+/** Nümunə kuponlar: şərtləri real kampaniyalarla əvəz edin */
+export const coupons: Coupon[] = [
+  { code: "SALAM20", name: "İlk sifarişə 20%, ən çox 6 ₼", min: 15, percent: 20, upTo: 6, firstOrder: true },
+  { code: "BAZAR5", name: "Mağazalarda 40 ₼-dan 5 ₼ endirim", min: 40, amount: 5, kind: "magaza" },
+  { code: "YOLPULSUZ", name: "25 ₼-dan pulsuz çatdırılma", min: 25, freeDelivery: true },
+];
+export const couponOf = (code: string) => coupons.find((c) => c.code === code.trim().toLocaleUpperCase("en"));
+
+/** Kupon keçmirsə, səbəbini qaytarır */
+export function couponProblem(coupon: Coupon, venue: Venue, items: number, ordersBefore: number): string | null {
+  if (coupon.firstOrder && ordersBefore > 0) return "Bu kupon yalnız ilk sifarişdə keçir.";
+  if (coupon.kind && coupon.kind !== venue.kind) return coupon.kind === "magaza" ? "Bu kupon yalnız mağazalarda keçir." : "Bu kupon yalnız restoranlarda keçir.";
+  if (items < coupon.min) return `Kupon üçün daha ${money(round(coupon.min - items))} məhsul lazımdır.`;
+  return null;
+}
+
+/* Hesab -------------------------------------------------------------------- */
+
+/** gifts: qəhrəman kartlarının endirimi. deliveryBy: çatdırılmanı ucuzlaşdıran qəhrəman. bonus: işlənən Lomiozio bonusu, total-dan artıq çıxılıb. */
+export type Totals = { items: number; discount: number; gifts: { name: string; sum: number }[]; delivery: number; deliveryBy?: string; bonus?: number; total: number; toMin: number; toFree: number };
+
+/** lines: yalnız bu məkanın sətirləri */
+export function totalsOf(venue: Venue, lines: Line[], coupon?: Coupon, heroes: Hero[] = []): Totals {
+  const items = round(lines.reduce((n, l) => n + unitPrice(l.item, l.choices) * l.qty, 0));
+  let discount = 0;
+  if (coupon?.percent) discount = Math.min((items * coupon.percent) / 100, coupon.upTo ?? Infinity);
+  if (coupon?.amount) discount = coupon.amount;
+  discount = round(Math.min(discount, items));
+
+  const byHero = new Map<Hero, number>();
+  for (const l of lines) {
+    const h = bestFor(l.item, venue, heroes);
+    if (h) byHero.set(h, (byHero.get(h) ?? 0) + (unitPrice(l.item, l.choices) * l.qty * h.percent!) / 100);
+  }
+  let rest = round(items - discount);
+  const gifts = [...byHero].flatMap(([h, n]) => {
+    const sum = round(Math.min(n, h.upTo ?? Infinity, rest));
+    rest = round(rest - sum);
+    return sum > 0 ? [{ name: h.name, sum }] : [];
+  });
+
+  const carrier = coupon?.freeDelivery || items >= venue.freeFrom || !lines.length ? undefined : bestDelivery(lines[0].item, venue, heroes);
+  const free = coupon?.freeDelivery || items >= venue.freeFrom || carrier?.delivery === 100;
+  const delivery = free ? 0 : round(venue.fee * (1 - (carrier?.delivery ?? 0) / 100));
+  return { items, discount, gifts, delivery, deliveryBy: carrier?.name, total: round(rest + delivery), toMin: round(Math.max(0, venue.min - items)), toFree: free ? 0 : round(venue.freeFrom - items) };
+}
+
+/** Bonus bütün endirimlərdən sonra, çatdırılma daxil qalan məbləğdən çıxılır */
+export function withBonus(t: Totals, have: number): Totals {
+  const bonus = Math.min(have, bonusFor(t.total));
+  return bonus > 0 ? { ...t, bonus, total: round(t.total - bonusMoney(bonus)) } : t;
+}
+
+/** Bir neçə məkanın ümumi hesabı */
+export function sumTotals(list: Totals[]): Totals {
+  const add = (of: (t: Totals) => number) => round(list.reduce((n, t) => n + of(t), 0));
+  const gifts = new Map<string, number>();
+  for (const g of list.flatMap((t) => t.gifts)) gifts.set(g.name, round((gifts.get(g.name) ?? 0) + g.sum));
+  return {
+    items: add((t) => t.items),
+    discount: add((t) => t.discount),
+    gifts: [...gifts].map(([name, sum]) => ({ name, sum })),
+    delivery: add((t) => t.delivery),
+    deliveryBy: list.length === 1 ? list[0].deliveryBy : undefined,
+    bonus: add((t) => t.bonus ?? 0),
+    total: add((t) => t.total),
+    toMin: 0,
+    toFree: 0,
+  };
+}
+
+/* Vaxt: hər şey Bakı saatı ilə (UTC+4, yay vaxtı yoxdur) -------------------- */
+
+const baku = (at: number) => new Date(at + 4 * 3600e3);
+const clock = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+const minutesNow = (at: number) => baku(at).getUTCHours() * 60 + baku(at).getUTCMinutes();
+
+/** Çatdırılma üçün yarımsaatlıq aralıqlar: bu gün və sabah */
+export function slotsOf(venue: Venue, at: number): { day: string; slots: string[] }[] {
+  const [open, close] = venue.hours.map((h) => h * 60);
+  const between = (from: number) => {
+    const out: string[] = [];
+    for (let t = Math.ceil(from / 30) * 30; t + 30 <= close; t += 30) out.push(`${clock(t)}–${clock(t + 30)}`);
+    return out;
+  };
+  return [
+    { day: "Bu gün", slots: between(Math.max(minutesNow(at), open) + venue.time[1]) },
+    { day: "Sabah", slots: between(open + venue.time[1]) },
+  ].filter((d) => d.slots.length);
+}
+
+const months = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avqust", "sentyabr", "oktyabr", "noyabr", "dekabr"];
+export function dateText(at: number) {
+  const d = baku(at);
+  return `${d.getUTCDate()} ${months[d.getUTCMonth()]}, ${clock(minutesNow(at))}`;
+}
+
+/* Sifariş ------------------------------------------------------------------ */
+
+export type Address = { id: string; street: string; flat: string; entrance: string; note: string };
+export const addressText = (a: Address) => [a.street, a.flat && `mənzil ${a.flat}`, a.entrance && `giriş ${a.entrance}`].filter(Boolean).join(", ");
+
+export const steps = ["qebul", "hazirlanir", "yolda", "catdirildi"] as const;
+export type Status = (typeof steps)[number] | "legv";
+export const statusText = (status: Status, kind: Kind) =>
+  ({ qebul: "Qəbul edildi", hazirlanir: { restoran: "Hazırlanır", magaza: "Yığılır" }[kind], yolda: "Kuryer yoldadır", catdirildi: "Çatdırıldı", legv: "Ləğv edildi" })[status];
+
+export type Order = {
+  no: string;
+  at: number;
+  venue: string;
+  lines: Line[];
+  totals: Totals;
+  coupon: string;
+  address: string;
+  courierNote: string;
+  name: string;
+  phone: string;
+  when: string;
+  pay: string;
+  /** Yalnız onlayn ödənişdə olur. gozleyir: kartdan hələ pul çıxmayıb, sifariş məkana getmir. */
+  paid?: "gozleyir" | "odenilib";
+  missing: string;
+  note: string;
+  status: Status;
+};
+
+/** Ödənişi gözlənilən sifariş */
+export const unpaid = (o: Order) => o.paid === "gozleyir" && o.status !== "legv";
+/** Sifarişin müştəriyə görünən halı */
+export const stateText = (o: Order, kind: Kind) => (unpaid(o) ? "Ödəniş gözlənilir" : statusText(o.status, kind));
+
+export const detailOf = (l: Line) => choicesOf(l.item, l.choices).map((c) => c.name).join(", ");
+export const sumOf = (l: Line) => round(unitPrice(l.item, l.choices) * l.qty);
+
+/** "050 123 45 67", "+994501234567" → "+994 50 123 45 67". Yanlışdırsa null. */
+export function phoneOf(value: string): string | null {
+  const m = value.replace(/\D/g, "").match(/^(?:994|0)?([1-9]\d)(\d{3})(\d{2})(\d{2})$/);
+  return m && `+994 ${m.slice(1).join(" ")}`;
+}

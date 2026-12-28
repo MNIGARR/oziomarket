@@ -1,0 +1,46 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { saveAddress } from "@/lib/cartStore";
+import type { Address } from "@/lib/order";
+import Dialog from "./Dialog";
+import { Field } from "./Form";
+import css from "./Checkout.module.css";
+import ui from "./ui.module.css";
+
+const blank = { street: "", flat: "", entrance: "", note: "" };
+
+/** start verilməyibsə, yeni ünvan */
+export default function AddressDialog({ start, onClose }: { start?: Address; onClose: () => void }) {
+  const [a, setA] = useState<Omit<Address, "id"> & { id?: string }>(start ?? blank);
+  const [error, setError] = useState("");
+  const title = start ? "Ünvanı dəyiş" : "Yeni ünvan";
+  const put = (key: keyof typeof blank) => (e: { target: { value: string } }) => setA({ ...a, [key]: e.target.value });
+
+  const save = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const street = a.street.trim();
+    if (street.length < 4) {
+      setError("Küçəni və binanı yazın, məsələn: Nizami küçəsi 12.");
+      e.currentTarget.querySelector("input")?.focus();
+      return;
+    }
+    saveAddress({ ...a, street, flat: a.flat.trim(), entrance: a.entrance.trim(), note: a.note.trim() });
+    onClose();
+  };
+
+  return (
+    <Dialog title={title} onClose={onClose} wide>
+      <form className={css.address} onSubmit={save} noValidate>
+        <h2>{title}</h2>
+        <Field id="unvan-kuce" label="Küçə və bina" value={a.street} onChange={put("street")} error={error} placeholder="Nizami küçəsi 12" autoComplete="address-line1" autoFocus />
+        <div className={ui.pair}>
+          <Field id="unvan-menzil" label="Mənzil" value={a.flat} onChange={put("flat")} />
+          <Field id="unvan-giris" label="Giriş və mərtəbə" value={a.entrance} onChange={put("entrance")} />
+        </div>
+        <Field id="unvan-qeyd" label="Kuryer üçün qeyd" value={a.note} onChange={put("note")} hint="Domofon kodu, dayanacaq, nişangah" />
+        <button type="submit" className={ui.btn}>Ünvanı yadda saxla</button>
+      </form>
+    </Dialog>
+  );
+}

@@ -1,0 +1,242 @@
+[
+ {
+  "product": "pizza",
+  "src": "pizza-1.webp",
+  "w": 432,
+  "h": 366
+ },
+ {
+  "product": "pizza",
+  "src": "pizza-2.webp",
+  "w": 432,
+  "h": 366
+ },
+ {
+  "product": "pizza",
+  "src": "pizza-3.webp",
+  "w": 522,
+  "h": 336
+ },
+ {
+  "product": "pizza",
+  "src": "pizza-4.webp",
+  "w": 156,
+  "h": 174
+ },
+ {
+  "product": "pizza",
+  "src": "pizza-5.webp",
+  "w": 384,
+  "h": 252
+ },
+ {
+  "product": "pizza",
+  "src": "pizza-6.webp",
+  "w": 24,
+  "h": 18
+ },
+ {
+  "product": "burger",
+  "src": "burger-1.webp",
+  "w": 618,
+  "h": 336
+ },
+ {
+  "product": "burger",
+  "src": "burger-2.webp",
+  "w": 558,
+  "h": 318
+ },
+ {
+  "product": "burger",
+  "src": "burger-3.webp",
+  "w": 432,
+  "h": 336
+ },
+ {
+  "product": "burger",
+  "src": "burger-4.webp",
+  "w": 384,
+  "h": 294
+ },
+ {
+  "product": "burger",
+  "src": "burger-5.webp",
+  "w": 390,
+  "h": 276
+ },
+ {
+  "product": "naggets",
+  "src": "naggets-1.webp",
+  "w": 522,
+  "h": 420
+ },
+ {
+  "product": "naggets",
+  "src": "naggets-2.webp",
+  "w": 816,
+  "h": 426
+ },
+ {
+  "product": "naggets",
+  "src": "naggets-3.webp",
+  "w": 240,
+  "h": 228
+ },
+ {
+  "product": "naggets",
+  "src": "naggets-4.webp",
+  "w": 126,
+  "h": 102
+ },
+ {
+  "product": "naggets",
+  "src": "naggets-5.webp",
+  "w": 78,
+  "h": 60
+ },
+ {
+  "product": "naggets",
+  "src": "naggets-6.webp",
+  "w": 72,
+  "h": 48
+ },
+ {
+  "product": "naggets",
+  "src": "naggets-7.webp",
+  "w": 60,
+  "h": 54
+ },
+ {
+  "product": "naggets",
+  "src": "naggets-8.webp",
+  "w": 42,
+  "h": 42
+ },
+ {
+  "product": "naggets",
+  "src": "naggets-9.webp",
+  "w": 42,
+  "h": 42
+ },
+ {
+  "product": "fri",
+  "src": "fri-1.webp",
+  "w": 720,
+  "h": 294
+ },
+ {
+  "product": "fri",
+  "src": "fri-2.webp",
+  "w": 396,
+  "h": 552
+ },
+ {
+  "product": "fri",
+  "src": "fri-3.webp",
+  "w": 612,
+  "h": 384
+ },
+ {
+  "product": "fri",
+  "src": "fri-4.webp",
+  "w": 228,
+  "h": 174
+ },
+ {
+  "product": "fri",
+  "src": "fri-5.webp",
+  "w": 54,
+  "h": 48
+ },
+ {
+  "product": "fri",
+  "src": "fri-6.webp",
+  "w": 42,
+  "h": 42
+ },
+ {
+  "product": "fri",
+  "src": "fri-7.webp",
+  "w": 48,
+  "h": 42
+ },
+ {
+  "product": "fri",
+  "src": "fri-8.webp",
+  "w": 54,
+  "h": 42
+ },
+ {
+  "product": "fri",
+  "src": "fri-9.webp",
+  "w": 36,
+  "h": 42
+ },
+ {
+  "product": "fri",
+  "src": "fri-10.webp",
+  "w": 36,
+  "h": 42
+ },
+ {
+  "product": "fri",
+  "src": "fri-11.webp",
+  "w": 24,
+  "h": 30
+ },
+ {
+  "product": "kokteyl",
+  "src": "kokteyl-1.webp",
+  "w": 378,
+  "h": 330
+ },
+ {
+  "product": "kokteyl",
+  "src": "kokteyl-2.webp",
+  "w": 264,
+  "h": 264
+ },
+ {
+  "product": "kokteyl",
+  "src": "kokteyl-3.webp",
+  "w": 252,
+  "h": 252
+ },
+ {
+  "product": "kokteyl",
+  "src": "kokteyl-4.webp",
+  "w": 252,
+  "h": 216
+ },
+ {
+  "product": "kokteyl",
+  "src": "kokteyl-5.webp",
+  "w": 240,
+  "h": 132
+ },
+ {
+  "product": "kokteyl",
+  "src": "kokteyl-6.webp",
+  "w": 114,
+  "h": 96
+ },
+ {
+  "product": "kokteyl",
+  "src": "kokteyl-7.webp",
+  "w": 36,
+  "h": 36
+ },
+ {
+  "product": "kokteyl",
+  "src": "kokteyl-8.webp",
+  "w": 30,
+  "h": 30
+ },
+ {
+  "product": "kokteyl",
+  "src": "kokteyl-9.webp",
+  "w": 24,
+  "h": 18
+ }
+]

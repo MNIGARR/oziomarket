@@ -1,0 +1,141 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useRef, useState } from "react";
+import { useCart } from "@/lib/cartStore";
+import { categories, cities } from "@/lib/data";
+import { countOf } from "@/lib/order";
+import { useDismiss } from "@/lib/useDismiss";
+import CategoryIcon from "./CategoryIcon";
+import Icon from "./Icon";
+import SearchForm from "./SearchForm";
+import SmartLink from "./SmartLink";
+import ThemeToggle from "./ThemeToggle";
+
+type Dropdown = "categories" | "city" | null;
+
+/** /axtar?q=... səhifəsində sözü axtarış xanasında saxlayır */
+function UrlSearch() {
+  const q = useSearchParams().get("q") ?? "";
+  return <SearchForm key={q} defaultValue={q} />;
+}
+
+export default function Header() {
+  const ref = useRef<HTMLElement>(null);
+  const [dropdown, setDropdown] = useState<Dropdown>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [city, setCity] = useState(cities[0]);
+
+  const count = countOf(useCart().lines);
+
+  const closeAll = useCallback(() => {
+    setDropdown(null);
+    setMenuOpen(false);
+  }, []);
+  useDismiss(ref, dropdown !== null || menuOpen, closeAll);
+
+  const toggle = (name: Dropdown) => setDropdown((d) => (d === name ? null : name));
+
+  return (
+    <header className="header" ref={ref}>
+      <Link className="logo" href="/" aria-label="ozio – ana səhifə">
+        <svg aria-hidden="true">
+          <use href="/icons.svg#logo" />
+        </svg>
+      </Link>
+
+      <div className={menuOpen ? "menu is-open" : "menu"} id="menu">
+        <div className="dropdown location">
+          <button
+            className="loc-btn"
+            type="button"
+            aria-expanded={dropdown === "city"}
+            aria-controls="city-list"
+            onClick={() => toggle("city")}
+          >
+            <Icon name="pin" />
+            <span>{city}, Azərbaycan</span>
+            <Icon name="down" className="caret" />
+          </button>
+          {dropdown === "city" && (
+            <ul className="dropdown-panel" id="city-list">
+              {cities.map((c) => (
+                <li key={c}>
+                  <button
+                    type="button"
+                    aria-current={c === city || undefined}
+                    onClick={() => {
+                      setCity(c);
+                      setDropdown(null);
+                    }}
+                  >
+                    {c}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="dropdown">
+          <button
+            className="cat-btn"
+            type="button"
+            aria-expanded={dropdown === "categories"}
+            aria-controls="cat-list"
+            onClick={() => toggle("categories")}
+          >
+            <Icon name="grid" />
+            <span>Kateqoriyalar</span>
+            <Icon name="down" className="caret" />
+          </button>
+          {dropdown === "categories" && (
+            <ul className="dropdown-panel cat-list" id="cat-list">
+              {categories.map((c) => (
+                <li key={c.id}>
+                  <SmartLink href={c.href} onClick={closeAll}>
+                    <CategoryIcon name={c.icon} />
+                    {c.name}
+                  </SmartLink>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <Suspense fallback={<SearchForm />}>
+        <UrlSearch />
+      </Suspense>
+
+      {/* TODO: bu səhifələr hazır olanda <Link href="..."> ilə əvəz et */}
+      <div className="actions">
+        <ThemeToggle />
+        <button className="action" type="button" aria-label="Seçilmişlər">
+          <Icon name="heart" />
+        </button>
+        <button className="action has-dot" type="button" aria-label="Bildirişlər">
+          <Icon name="bell" />
+        </button>
+        <button className="action" type="button" aria-label="Hesabım">
+          <Icon name="user" />
+        </button>
+        <Link id="sebet-duymesi" className="cart" href="/sebet" aria-label={`Səbət, ${count} məhsul`} onClick={closeAll}>
+          <Icon name="cart" />
+          {count > 0 && <span className="badge" aria-hidden="true">{count}</span>}
+        </Link>
+        <button
+          className="burger"
+          type="button"
+          aria-label="Menyu"
+          aria-expanded={menuOpen}
+          aria-controls="menu"
+          onClick={() => setMenuOpen((o) => !o)}
+        >
+          <Icon name={menuOpen ? "close" : "menu"} />
+        </button>
+      </div>
+    </header>
+  );
+}

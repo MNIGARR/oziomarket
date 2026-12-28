@@ -1,0 +1,172 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, type FormEvent } from "react";
+import { clearVenue, includeVenue, pickCoupon, refreshCart, setPayBonus, setQty, useCart } from "@/lib/cartStore";
+import { money } from "@/lib/format";
+import { activeHeroes } from "@/lib/heroes";
+import { useCollection } from "@/lib/heroStore";
+import { bonusFor, bonusMoney } from "@/lib/lomiozio";
+import { useGarden } from "@/lib/lomiozioStore";
+import { couponOf, couponProblem, detailOf, imageOf, linesOf, sumOf, sumTotals, totalsOf, withBonus, type Coupon, type Line, type Totals } from "@/lib/order";
+import { useNow } from "@/lib/useNow";
+import { venues, type Venue } from "@/lib/venues";
+import { Field, Stepper } from "./Form";
+import OpenStatus from "./OpenStatus";
+import css from "./Basket.module.css";
+import checkout from "./Checkout.module.css";
+import ui from "./ui.module.css";
+
+/** Bir məkanın səbətdəki hissəsi. on: istifadəçi sifarişə daxil edib. */
+export type Part = { venue: Venue; lines: Line[]; totals: Totals; on: boolean; coupon: string };
+
+/**
+ * Bütün səbət. chosen: sifarişə gedən hissələr, yəni işarələnmiş və minimumu dolmuş məkanlar.
+ * Kupon bir dəfə, ən çox qazandırdığı məkana tətbiq olunur. Qəhrəman kartı yalnız aktiv olanda sayılır.
+ */
+export function useBasket() {
+  const { ready, lines, skip, coupon, payBonus, orders } = useCart();
+  const { bonus: have } = useGarden();
+  const { cards } = useCollection();
+  const heroes = activeHeroes(cards, useNow());
+
+  let parts: Part[] = venues.flatMap((venue) => {
+    const mine = linesOf(venue.id, lines);
+    return mine.length ? [{ venue, lines: mine, totals: totalsOf(venue, mine, undefined, heroes), on: !skip.includes(venue.id), coupon: "" }] : [];
+  });
+  const ordered = (p: Part) => p.on && p.totals.toMin === 0;
+
+  const picked = couponOf(coupon);
+  let problem: string | null = null;
+  if (picked) {
+    const before = orders.filter((o) => o.status !== "legv").length;
+    // Ən böyük məkan əvvəl: heç birində keçmirsə, onun səbəbi yazılır
+    const tries = parts.filter(ordered).sort((a, b) => b.totals.items - a.totals.items).map((part) => {
+      const totals = totalsOf(part.venue, part.lines, picked, heroes);
+      return { part, totals, saved: part.totals.total - totals.total, problem: couponProblem(picked, part.venue, part.totals.items, before) };
+    });
+    const fits = tries.filter((t) => !t.problem);
+    const best = fits.filter((t) => t.saved > 0).sort((a, b) => b.saved - a.saved)[0];
+    if (best) parts = parts.map((p) => (p === best.part ? { ...p, totals: best.totals, coupon: picked.code } : p));
+    else if (fits.length) problem = "Bu kupon hazırkı səbətdə əlavə endirim vermir.";
+    else problem = (tries.find((t) => !picked.kind || t.part.venue.kind === picked.kind) ?? tries[0])?.problem ?? null;
+  }
+
+  let chosen = parts.filter(ordered);
+  /** usable: bu sifarişdə ən çox işlənə bilən bonus */
+  const bonus = { have, usable: Math.min(have, chosen.reduce((n, p) => n + bonusFor(p.totals.total), 0)), on: payBonus };
+  if (payBonus) {
+    let left = have;
+    chosen = chosen.map((p) => {
+      const totals = withBonus(p.totals, left);
+      left -= totals.bonus ?? 0;
+      return { ...p, totals };
+    });
+  }
+  return { ready, parts, chosen, totals: sumTotals(chosen.map((p) => p.totals)), picked, problem, bonus, active: chosen.find((p) => p.coupon) };
+}
+
+/** Səbət açılanda qiymətləri serverdən təzələyir. Satışdan çıxan məhsullar varsa, adlarını yazır. */
+export function Fresh() {
+  const [gone, setGone] = useState<string[]>([]);
+  useEffect(() => {
+    refreshCart().then((names) => names.length && setGone((old) => [...new Set([...old, ...names])]));
+  }, []);
+  return gone.length > 0 && <p className={css.gone} role="status">Artıq satılmır, səbətdən çıxarıldı: {gone.join(", ")}.</p>;
+}
+
+function Lines({ lines }: { lines: Line[] }) {
+  return (
+    <ul className={css.lines}>
+      {lines.map((l) => (
+        <li key={l.key}>
+          <img src={imageOf(l.item, l.choices)} alt="" width={480} height={360} />
+          <div>
+            <h3>{l.item.name}</h3>
+            {l.choices.length > 0 && <p>{detailOf(l)}</p>}
+            <b>{money(sumOf(l))}</b>
+          </div>
+          <div className={css.edit}>
+            <Stepper name={l.item.name} qty={l.qty} min={1} onChange={(n) => setQty(l.key, n)} />
+            <button type="button" className={ui.link} onClick={() => setQty(l.key, 0)} aria-label={`${l.item.name}: səbətdən sil`}>Sil</button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function Sums({ totals: t, coupon }: { totals: Totals; coupon?: string }) {
+  return (
+    <dl className={css.sums}>
+      <div><dt>Məhsullar</dt><dd>{money(t.items)}</dd></div>
+      {t.discount > 0 && <div><dt>Endirim{coupon && ` (${coupon})`}</dt><dd>−{money(t.discount)}</dd></div>}
+      {t.gifts.map((g) => <div key={g.name}><dt>{g.name}</dt><dd>−{money(g.sum)}</dd></div>)}
+      <div><dt>Çatdırılma{t.deliveryBy && ` (${t.deliveryBy})`}</dt><dd>{t.delivery ? money(t.delivery) : "Pulsuz"}</dd></div>
+      {!!t.bonus && <div><dt>Bonus ({t.bonus})</dt><dd>−{money(bonusMoney(t.bonus))}</dd></div>}
+      <div><dt>Cəmi</dt><dd>{money(t.total)}</dd></div>
+    </dl>
+  );
+}
+
+/** Kupon xanası: həm səbətdə, həm ödənişdə */
+export function CouponBox({ picked, problem, active }: { picked?: Coupon; problem: string | null; active?: Part }) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const apply = (e: FormEvent) => {
+    e.preventDefault();
+    const found = couponOf(code);
+    if (!found) return setError(code.trim() ? "Belə kupon yoxdur. Kodu yoxlayın." : "Kupon kodunu yazın.");
+    setError("");
+    setCode("");
+    pickCoupon(found.code);
+  };
+
+  if (picked)
+    return (
+      <div className={checkout.coupon}>
+        <p role="status"><b>{picked.code}</b>: {problem ?? picked.name}{active && ` (${active.venue.name})`}</p>
+        <button type="button" className={ui.link} onClick={() => pickCoupon("")}>Kuponu çıxar</button>
+      </div>
+    );
+  return (
+    <form className={checkout.code} onSubmit={apply} noValidate>
+      <Field id="kupon" label="Kupon" value={code} onChange={(e) => { setCode(e.target.value); setError(""); }} error={error} autoComplete="off" autoCapitalize="characters" />
+      <button type="submit" className={ui.ghost}>Tətbiq et</button>
+    </form>
+  );
+}
+
+/** Lomiozio bonusunu endirim kimi işlətmək: həm səbətdə, həm ödənişdə. Bonus yoxdursa görünmür. */
+export function BonusBox({ bonus: { have, usable, on } }: { bonus: { have: number; usable: number; on: boolean } }) {
+  if (!usable) return null;
+  return (
+    <label className={checkout.bonus}>
+      <input type="checkbox" checked={on} onChange={(e) => setPayBonus(e.target.checked)} />
+      <span><b>Bonusdan istifadə et: −{money(bonusMoney(usable))}</b><small>{have} bonusunuz var{usable < have && `, bu sifarişdə ${usable} bonus işlənir`}.</small></span>
+    </label>
+  );
+}
+
+/** Səbətdə bir məkanın bloku */
+export default function VenueBasket({ part: { venue: v, lines, totals: t, on } }: { part: Part }) {
+  return (
+    <section className={ui.panel} data-off={!on || undefined}>
+      <header>
+        <div>
+          <label className={css.pick}><input type="checkbox" checked={on} onChange={(e) => includeVenue(v.id, e.target.checked)} aria-label={`${v.name}: sifarişə daxil et`} /></label>
+          <h2><Link href={`/mekan/${v.id}`}>{v.name}</Link></h2>
+        </div>
+        <button type="button" className={ui.link} onClick={() => clearVenue(v.id)} aria-label={`${v.name}: hamısını sil`}>Hamısını sil</button>
+      </header>
+      <OpenStatus venue={v} />
+      <Lines lines={lines} />
+      <p className={css.deliver}><span>Çatdırılma, {v.time.join("–")} dəq</span><b>{t.delivery ? money(t.delivery) : "Pulsuz"}</b></p>
+      {t.toMin > 0 ? (
+        <p className={css.note}>Minimum sifariş {money(v.min)}. <Link href={`/mekan/${v.id}`} className={ui.link}>Daha {money(t.toMin)} məhsul əlavə edin</Link></p>
+      ) : (
+        t.toFree > 0 && <p className={css.note}>Daha {money(t.toFree)} alsanız, çatdırılma pulsuz olar.</p>
+      )}
+    </section>
+  );
+}

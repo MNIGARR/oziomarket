@@ -1,0 +1,129 @@
+/* Başlıq şrifti – lokal, variable */
+@font-face {
+  font-family: "Sansita Swashed"; font-style: normal; font-weight: 300 900; font-display: swap;
+  src: url("/fonts/sansita-swashed-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Sansita Swashed"; font-style: normal; font-weight: 300 900; font-display: swap;
+  src: url("/fonts/sansita-swashed-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.stage {
+  --bar-h: 158px; --gap: clamp(84px, 7cqw, 100px); --cx: 69cqw;
+  /* Mətn səhifənin qalan hissəsi ilə eyni xətdən başlayır (.v-page-in kənarı) */
+  --side: clamp(16px, 2.6cqw, 42px);
+  position: relative; --h: clamp(480px, 70svh, 760px); height: var(--h); overflow: hidden; isolation: isolate;
+  --mx: 0; --my: 0;
+  background: var(--under); color: var(--ink); transition: color .5s .15s; touch-action: pan-y; user-select: none;
+}
+/* Yeni rəng seçilən məhsulun yerindən bütün ekrana yayılır */
+.flood {
+  position: absolute; inset: 0; background: radial-gradient(circle at var(--cx) 42%, var(--light), var(--bg) 62%);
+  animation: flood .8s cubic-bezier(.6, 0, .2, 1) both;
+}
+.flood[data-first] { animation: none; }
+.stage :focus-visible { outline-color: var(--ink); }
+
+.product {
+  position: absolute; z-index: 2; left: calc(var(--cx) - var(--w) / 2); bottom: calc(var(--bar-h) - 34px);
+  --w: min(47cqw, 860px); width: var(--w); height: calc(var(--h) - var(--bar-h) - 24px); opacity: 0; pointer-events: none; will-change: transform, opacity; transform-origin: 50% 62%;
+}
+.product img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 16px 12px rgb(20 4 0 / .38)); }
+/* Yeni məhsul yerindəcə birdən böyüyüb çıxır, köhnəsi kiçilib yox olur */
+.product[data-state=on] { opacity: 1; animation: pop-up .55s .14s both; }
+.product[data-state=out] { animation: pop-out .2s cubic-bezier(.5, 0, .9, .5) both; }
+
+/* Uçan inqrediyentlər */
+.bits { display: contents; }
+.bit {
+  position: absolute; z-index: 1; left: calc(var(--x) * 1cqw); top: calc(var(--y) * calc(var(--h) * 0.01)); width: calc(var(--size) * 1vmin); translate: -50% -50%; pointer-events: none;
+  --far-x: calc(var(--cx) - var(--x) * 1cqw); --far-y: calc(calc(var(--h) * 0.66) - var(--y) * calc(var(--h) * 0.01));
+  transform: translate(calc(var(--mx) * var(--depth) * -34px), calc(var(--my) * var(--depth) * -26px)); transition: transform .5s cubic-bezier(.2, .7, .3, 1);
+}
+.bit[data-front] { z-index: 3; }
+.bit > span { display: block; width: 100%; height: 100%; will-change: transform, opacity; }
+.bit img { display: block; width: 100%; height: 100%; rotate: var(--turn); filter: drop-shadow(0 10px 8px rgb(20 4 0 / .32)); --amp: calc(9px + var(--depth) * 5px); animation: float calc(5.5s + var(--depth) * .9s) ease-in-out calc(var(--k) * -1.3s) infinite; }
+.bits[data-state=on] .bit > span { animation: burst .7s cubic-bezier(.14, 1.28, .36, 1) calc(.24s + var(--k) * 16ms) backwards; }
+.bits[data-state=out] .bit > span { animation: gather .22s cubic-bezier(.6, 0, .9, .6) both; }
+
+.copy { position: absolute; z-index: 3; left: var(--side); top: 0; bottom: var(--bar-h); width: 40cqw; display: flex; flex-direction: column; justify-content: center; padding-top: 1rem; }
+.copy h2 { font-family: "Sansita Swashed", serif; font-weight: 800; font-size: min(9.2cqw, calc(var(--h) * 0.22)); line-height: 1; letter-spacing: -.02em; }
+.copy h2.long { font-size: min(7.2cqw, calc(var(--h) * 0.16)); line-height: .94; }
+.word { display: block; white-space: nowrap; }
+.word b { display: inline-block; font-weight: inherit; animation: letter .75s cubic-bezier(.2, 1.1, .3, 1) calc(.2s + var(--i) * 24ms) backwards; }
+.text { max-width: 24em; margin-top: 1.7rem; font-size: 1.1875rem; font-weight: 500; text-wrap: pretty; animation: rise .7s cubic-bezier(.16, .8, .24, 1) .38s backwards; }
+.buy { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem 1.6rem; margin-top: 1.5rem; animation: rise .7s cubic-bezier(.16, .8, .24, 1) .46s backwards; }
+.buy strong { font-family: "Sansita Swashed", serif; font-size: clamp(2.8rem, 4.4cqw, 4.2rem); line-height: 1; white-space: nowrap; }
+.buy small { font-size: .5em; }
+.buy button { min-height: 58px; padding: .8rem 2.1rem; border-radius: 29px; background: var(--ink); color: var(--bg); font-size: 1.125rem; font-weight: 700; transition: transform .2s; }
+.buy button:hover { transform: translateY(-3px); }
+.buy button:active { transform: scale(.96); }
+
+/* Məhsul seçimi */
+.picker { position: absolute; z-index: 4; inset: auto var(--side) 0; height: calc(var(--bar-h) - 42px); display: flex; justify-content: center; align-items: center; }
+.picker ul { display: grid; grid-template-columns: repeat(var(--n), var(--gap)); }
+.picker li button { width: 100%; padding: 0 .4rem; display: grid; justify-items: center; gap: .3rem; }
+.picker img { height: 52px; width: 62px; object-fit: contain; object-position: 50% 100%; transform-origin: 50% 100%; scale: .84; filter: drop-shadow(0 5px 4px rgb(20 4 0 / .45)); transition: scale .5s cubic-bezier(.2, 1.5, .4, 1); }
+.picker button:hover img { scale: .95; }
+.picker button[aria-current] img { scale: 1.14; }
+.picker[data-beat=a] img { animation: hop-a .45s .24s both; }
+.picker[data-beat=b] img { animation: hop-b .45s .24s both; }
+.picker li span { font-size: 1rem; font-weight: 500; white-space: nowrap; }
+.picker button[aria-current] span { font-weight: 700; }
+.picker i { width: 64px; height: 4px; border-radius: 2px; overflow: hidden; }
+.picker button[aria-current] i { background: color-mix(in srgb, currentColor 30%, transparent); }
+.picker em { display: block; height: 100%; background: currentColor; transform-origin: 0 50%; animation: fill 3s linear both paused; }
+.stage[data-playing] .picker em { animation-play-state: running; }
+.round { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 2px solid currentColor; }
+.round svg { width: 22px; fill: currentColor; }
+.picker .round { position: absolute; left: 0; }
+
+
+@keyframes flood { from { clip-path: circle(0 at calc(50% + var(--from) * var(--gap)) calc(100% - 76px)); } to { clip-path: circle(142% at calc(50% + var(--from) * var(--gap)) calc(100% - 76px)); } }
+@keyframes pop-up {
+  0% { opacity: 0; transform: scale(.1); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  15% { opacity: 1; }
+  50% { transform: scale(1.12); animation-timing-function: ease-in-out; }
+  76% { transform: scale(.965); animation-timing-function: ease-in-out; }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes pop-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.45); } }
+@keyframes burst { from { opacity: 0; transform: translate(var(--far-x), var(--far-y)) rotate(-200deg) scale(.15); } 30% { opacity: 1; } }
+@keyframes gather { to { opacity: 0; transform: translate(calc(var(--far-x) * .8), calc(var(--far-y) * .8)) rotate(120deg) scale(.2); } }
+/* Siçandan asılı olmayan daimi üzmə: hər parça öz istiqamətində qapalı dövrə cızır */
+@keyframes float {
+  0%, 100% { transform: translate(calc(var(--ax) * var(--amp)), calc(var(--ay) * var(--amp))) rotate(-6deg); }
+  25% { transform: translate(calc(var(--ay) * var(--amp) * -.7), calc(var(--ax) * var(--amp) * .7 - 6px)) rotate(3deg); }
+  50% { transform: translate(calc(var(--ax) * var(--amp) * -1), calc(var(--ay) * var(--amp) * -1)) rotate(8deg); }
+  75% { transform: translate(calc(var(--ay) * var(--amp) * .7), calc(var(--ax) * var(--amp) * -.7 + 6px)) rotate(1deg); }
+}
+@keyframes hop-a { 35% { translate: 0 -11px; } 70% { translate: 0 0; } 84% { translate: 0 -3px; } }
+@keyframes hop-b { 35% { translate: 0 -11px; } 70% { translate: 0 0; } 84% { translate: 0 -3px; } }
+@keyframes letter { from { opacity: 0; transform: translateY(70%) rotate(9deg); } }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+@keyframes fill { from { transform: scaleX(0); } }
+
+@media (max-width: 820px), (max-aspect-ratio: 1/1) {
+  .stage { --cx: 50cqw; --bar-h: 112px; --h: clamp(560px, 73svh, 700px); --gap: min(18cqw, 68px); --copy-h: 255px; }
+  .flood { background: radial-gradient(circle at 50% 30%, var(--light), var(--bg) 58%); }
+  .product { --w: min(88cqw, 640px); bottom: calc(var(--bar-h) + var(--copy-h)); height: calc(calc(var(--h) ) - var(--bar-h) - var(--copy-h) - 40px); }
+  .bit { left: calc(var(--sx) * 1cqw); top: calc(var(--sy) * calc(var(--h) * 0.01)); --far-x: calc(var(--cx) - var(--sx) * 1cqw); --far-y: calc(calc(var(--h) * 0.4) - var(--sy) * calc(var(--h) * 0.01)); }
+  .copy { top: auto; width: auto; right: var(--side); height: var(--copy-h); justify-content: flex-start; padding-top: .9rem; }
+  .copy h2 { font-size: min(16cqw, 5.2rem); }
+  .copy h2.long { font-size: min(10.8cqw, 4rem); line-height: 1; }
+  .text { margin-top: .85rem; font-size: 1.0625rem; line-height: 1.4; }
+  .buy { margin-top: .9rem; flex-wrap: nowrap; }
+  .buy button { min-height: 54px; flex: 1; max-width: 20rem; }
+  .picker { inset: auto 2cqw 0; height: calc(var(--bar-h) - 16px); }
+  .picker li button { padding: 0; }
+  .picker img { width: 46px; height: 40px; }
+  .picker li span { font-size: .875rem; }
+  .picker i { width: 44px; }
+  .picker .round { left: auto; right: 3cqw; bottom: calc(var(--h) - 60px); color: var(--ink); width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage * { animation: none !important; transition: none !important; }
+  .picker .round { display: none; }
+}

@@ -1,0 +1,42 @@
+/* Səbət, ödəniş, sifariş və qəhrəmanlar səhifələrinin ortaq hissələri */
+.btn, .ghost { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 48px; padding: .6rem 1.5rem; border-radius: 99px; font-weight: 700; text-align: center; transition: background .2s; }
+.btn { background: var(--pink); color: #fff; }
+.btn:hover { background: var(--pink-hover); }
+.btn:disabled { background: var(--surface-hover); color: var(--muted); cursor: not-allowed; }
+.ghost { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.ghost:hover { background: var(--surface-hover); }
+.link { display: inline-flex; align-items: center; min-height: 44px; color: var(--pink-text); font-weight: 600; text-align: left; }
+.link:hover { text-decoration: underline; text-underline-offset: .25em; }
+
+.panel { min-width: 0; padding: 1.25rem 1.5rem 1.5rem; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.panel h2, .radios legend { font-size: 19px; font-weight: 700; line-height: 1.3; }
+.empty { max-width: 640px; margin-top: 1.4rem; padding: 1.5rem; border-radius: 20px; background: var(--surface); }
+.empty p { margin-bottom: 1.1rem; font-size: 18px; line-height: 1.4; }
+.empty > :is(a, button) { margin: 0 .4rem .4rem 0; }
+
+.stepper { display: inline-flex; align-items: center; border-radius: 99px; background: var(--surface-hover); color: var(--ink); }
+.stepper button { width: 44px; height: 44px; border-radius: 50%; font-size: 1.4rem; line-height: 1; }
+.stepper button:hover:not(:disabled) { color: var(--pink-text); }
+.stepper button:disabled { opacity: .4; cursor: not-allowed; }
+.stepper output { min-width: 1.6rem; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Formalar */
+.field label, .radios legend { display: block; margin-bottom: .35rem; font-weight: 600; }
+.field input, .area, .select { display: block; width: 100%; min-height: 48px; padding: .6rem 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: inherit; font: inherit; }
+.area { resize: vertical; }
+:is(.field input, .area)::placeholder { color: var(--muted); opacity: 1; }
+:is(.field input, .area, .select):focus-visible { outline: 0; border-color: var(--pink-text); box-shadow: var(--ring); }
+.field input[aria-invalid] { border-color: var(--pink-text); }
+.field small { display: block; margin-top: .3rem; font-size: 14px; color: var(--muted); }
+.field small[data-error], .error { color: var(--pink-text); font-weight: 600; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 1rem; }
+
+.radios { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.radios label { position: relative; }
+.radios input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.radios span { display: grid; place-items: center; min-height: 46px; padding: .3rem 1.2rem; border: 1px solid var(--line); border-radius: 99px; font-weight: 600; }
+.radios input:hover + span { background: var(--surface-hover); }
+.radios input:checked + span { background: var(--pink); border-color: var(--pink); color: #fff; }
+.radios input:focus-visible + span { outline: 3px solid var(--pink-text); outline-offset: 2px; }
+
+@media (max-width: 560px) { .panel { padding: 1rem 1.1rem 1.2rem; } }

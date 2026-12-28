@@ -1,0 +1,51 @@
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import Icon from "@/components/Icon";
+import OpenStatus from "@/components/OpenStatus";
+import VenueMenu from "@/components/VenueMenu";
+import { menuOf, sectionsOf } from "@/lib/catalog";
+import { hoursText, money, rateText } from "@/lib/format";
+import { cover, venueOf, venues } from "@/lib/venues";
+
+export const dynamicParams = false;
+export const generateStaticParams = () => venues.map(({ id }) => ({ id }));
+
+export async function generateMetadata({ params }: PageProps<"/mekan/[id]">) {
+  const v = venueOf((await params).id);
+  return v ? { title: `${v.name} – ozio`, description: `${v.text}. Çatdırılma ${v.time.join("–")} dəqiqə.` } : {};
+}
+
+export default async function Page({ params }: PageProps<"/mekan/[id]">) {
+  const v = venueOf((await params).id);
+  if (!v) notFound();
+  const food = v.kind === "restoran";
+
+  return (
+    <main className="v-page">
+      <Link className="m-back" href={food ? "/restoranlar" : "/marketplace"}>
+        <Icon name="arrow" />{food ? "Bütün restoranlar" : "Bütün mağazalar"}
+      </Link>
+      <header className="m-head">
+        <Image className="m-cover" src={cover(v, true)} alt="" width={1280} height={400} preload style={{ background: v.color }} />
+        <div className="m-about">
+          {v.logo && !v.banner && <Image className="v-logo" src={`/brands/${v.id}.webp`} alt="" width={320} height={200} />}
+          <div className="m-name">
+            <h1>{v.name}</h1>
+            <p>{v.text}</p>
+            <OpenStatus venue={v} />
+          </div>
+          <dl>
+            <div><dt>Reytinq</dt><dd className="v-rate"><Icon name="starfill" />{rateText(v)}</dd></div>
+            <div><dt>Müddət</dt><dd>{v.time.join("–")} dəq</dd></div>
+            <div><dt>Çatdırılma</dt><dd>{money(v.fee)}</dd></div>
+            <div><dt>Pulsuz çatdırılma</dt><dd>{money(v.freeFrom)}-dan</dd></div>
+            <div><dt>Minimum</dt><dd>{money(v.min)}</dd></div>
+            <div><dt>İş saatı</dt><dd>{hoursText(v)}</dd></div>
+          </dl>
+        </div>
+      </header>
+      <VenueMenu venue={v.id} sections={sectionsOf(v.id)} items={menuOf(v)} />
+    </main>
+  );
+}
