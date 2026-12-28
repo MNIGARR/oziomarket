@@ -1,0 +1,24 @@
+.view { display: grid; }
+.stage { position: relative; display: grid; aspect-ratio: 4 / 3; max-height: 62dvh; width: 100%; background: radial-gradient(circle at 50% 40%, #efe7dd, #cbbcab); overflow: hidden; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .4s; cursor: grab; touch-action: none; }
+.stage canvas[data-ready] { opacity: 1; }
+.stage canvas:active { cursor: grabbing; }
+.stage > p { place-self: center; color: #4a3a33; font-weight: 600; }
+.stage > small { position: absolute; left: 50%; bottom: 12px; translate: -50%; padding: .3rem .9rem; border-radius: 99px; background: rgb(28 18 23 / .72); color: #fff; font-size: 14px; white-space: nowrap; pointer-events: none; }
+.info { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; padding: 1.3rem 1.5rem 1.5rem; line-height: 1.4; }
+.info > div { flex: 1 1 240px; }
+.info p { margin-top: .35rem; color: var(--muted); }
+.info p b { color: var(--ink); }
+.info img { flex: none; border-radius: 14px; }
+.quick { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+
+/* Kameranın üstündəki yazı və düymələr: brauzer bu qutunu AR-da bütün ekrana açır */
+.hud:empty { display: block; position: absolute; width: 0; height: 0; }
+.hud:not(:empty) { position: fixed; inset: 0; display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: center; gap: .7rem; padding: 1.5rem 1.2rem calc(1.8rem + env(safe-area-inset-bottom)); background: none; }
+.hud > p { flex: 0 1 100%; max-width: 420px; padding: .7rem 1.2rem; border-radius: 18px; background: rgb(28 18 23 / .78); color: #fff; font-weight: 600; line-height: 1.35; text-align: center; }
+.hud > button:first-of-type { order: 1; }
+
+/* Ayrıca səhifə: telefonda QR koddan açılır */
+.page { max-width: 760px; margin: 1rem auto 3rem; border-radius: 26px; overflow: hidden; background: var(--bar); }
+@media (max-width: 560px) { .stage { aspect-ratio: 1; } .info > button { flex: 1 1 100%; } }
+@media (prefers-reduced-motion: reduce) { .stage canvas { transition: none; } }

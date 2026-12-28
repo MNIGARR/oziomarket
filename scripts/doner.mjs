@@ -9,22 +9,36 @@ import sharp from "sharp";
 
 const from = process.argv[2];
 const out = "public/qatlar/doner";
-const W = 1120, H = 747, COLS = 6, CELL = [560, 374];
+const W = 1120, H = 747, COLS = 6, CELL = [560, 374], LID = 1.4;
 await mkdir(out, { recursive: true });
 const json = async (file) => JSON.parse(await readFile(path.join(from, file), "utf8"));
 
 await sharp(path.join(from, "fon/fon.png")).resize(W, H).flatten().webp({ quality: 80 }).toFile(`${out}/fon.webp`);
 
 /** Kölgə kadrın kənarında sönür: kiçildiləndə düz kəsilmiş xətt görünməsin */
-async function faded(src) {
+async function faded(src, edge = 48) {
   const { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width: w, height: h } = info;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const d = Math.min(x, y, w - 1 - x, h - 1 - y) / 48;
+    const d = Math.min(x, y, w - 1 - x, h - 1 - y) / edge;
     if (d < 1) data[(y * w + x) * 4 + 3] *= d * d * (3 - 2 * d);
   }
   return sharp(data, { raw: { width: w, height: h, channels: 4 } }).png().toBuffer();
 }
+
+/** İçliyin və qapağın altındakı yemək üstünə saldığı kölgə: zəiflədilir ki, qatlar yığılanda qaralmasın, yan ucları sönür */
+async function lighter(src, much, soft = 0) {
+  const { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const w = info.width, dark = (i) => data[i] + data[i + 1] + data[i + 2] < 12 && data[i + 3] < 250;
+  let [a, b] = [w, 0];
+  if (soft) for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 12 && dark(i)) { const x = (i / 4) % w; a = Math.min(a, x); b = Math.max(b, x); }
+  for (let i = 0; i < data.length; i += 4) if (dark(i)) {
+    const x = (i / 4) % w, t = soft ? Math.max(0, Math.min(1, (x - a) / soft, (b - x) / soft)) : 1;
+    data[i + 3] *= much * t * t * (3 - 2 * t);
+  }
+  return sharp(data, { raw: { width: w, height: info.height, channels: 4 } }).png().toBuffer();
+}
+const ready = (src, name) => (name.includes("-qapaq") ? lighter(src, 0.75, 260) : path.basename(path.dirname(src)) === "corek" ? faded(src) : lighter(src, 0.35));
 
 // Menyu şəkilləri: dönər bütöv render olunub, roll isə saytdakı kimi qatlardan yığılır
 await sharp(path.join(from, "kart/doner.png")).resize(640, 480).flatten().webp({ quality: 86 }).toFile("public/qatlar/doner.webp");
@@ -37,26 +51,31 @@ const files = {};
 const layers = (await Promise.all(["corek", "iclik"].map(async (dir) => (await readdir(path.join(from, dir))).filter((f) => f.endsWith(".png")).map((f) => path.join(from, dir, f))))).flat();
 await Promise.all(layers.map(async (src) => {
   const name = path.parse(src).name;
-  const k = (await sharp(src).metadata()).width / W;
-  const { data, info } = await sharp(path.basename(path.dirname(src)) === "corek" ? await faded(src) : src).trim({ background: "#00000000", threshold: 2 }).webp({ quality: 82, alphaQuality: 88 }).toBuffer({ resolveWithObject: true });
+  const wide = name.endsWith("-ust") ? LID : 1; // açıq qapaq daha geniş kadrdadır
+  const k = (await sharp(src).metadata()).width / (W * wide);
+  const { data, info } = await sharp(await ready(src, name)).trim({ background: "#00000000", threshold: 2 }).webp({ quality: 82, alphaQuality: 88 }).toBuffer({ resolveWithObject: true });
   await writeFile(`${out}/${name}.webp`, data);
-  files[name] = [-info.trimOffsetLeft / k, -info.trimOffsetTop / k, info.width / k, info.height / k].map((n) => Math.round(n * 10) / 10);
+  files[name] = [-info.trimOffsetLeft / k - (W * (wide - 1)) / 2, -info.trimOffsetTop / k - (H * (wide - 1)) / 2, info.width / k, info.height / k].map((n) => Math.round(n * 10) / 10);
 }));
 
 /** Bükülmə kadrları bir vərəqdə: hər kadrda [içliyin altındakı xana, üstündəki xana] */
 const plan = {};
 for (const f of await readdir(path.join(from, "kadr"))) if (f.endsWith(".json")) plan[path.parse(f).name] = await json(`kadr/${f}`);
-const folds = {};
-for (const [bread, frames] of Object.entries(plan)) {
+const folds = {}, degs = {};
+for (const [bread, p] of Object.entries(plan)) {
+  const frames = p.cells ?? p;
+  if (p.degs) degs[bread] = p.degs;
   const names = frames.flat().filter(Boolean);
   folds[bread] = frames.map((f) => f.map((n) => (n ? names.indexOf(n) : null)));
   await sharp({ create: { width: CELL[0] * COLS, height: CELL[1] * Math.ceil(names.length / COLS), channels: 4, background: "#00000000" } })
-    .composite(names.map((n, i) => ({ input: path.join(from, "kadr", `${n}.png`), left: (i % COLS) * CELL[0], top: Math.floor(i / COLS) * CELL[1] })))
+    .composite((await Promise.all(names.map((n) => faded(path.join(from, "kadr", `${n}.png`), 26)))).map((input, i) => ({ input, left: (i % COLS) * CELL[0], top: Math.floor(i / COLS) * CELL[1] })))
     .webp({ quality: 72, alphaQuality: 80 }).toFile(`${out}/${bread}-kadr.webp`);
 }
 
+const lift = {};
+for (const f of await readdir(path.join(from, "iclik"))) if (f.endsWith(".json")) lift[path.parse(f).name] = await json(`iclik/${f}`);
 const lines = (o) => `{\n${Object.keys(o).sort().map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(o[k])}`).join(",\n")}\n }`;
-await writeFile("lib/doner.json", `{\n "cols": ${COLS},\n "files": ${lines(files)},\n "lift": ${lines(await json("iclik/qaldirma.json"))},\n "folds": ${lines(folds)}\n}\n`);
+await writeFile("lib/doner.json", `{\n "cols": ${COLS},\n "files": ${lines(files)},\n "lift": ${lines(lift)},\n "folds": ${lines(folds)},\n "degs": ${lines(degs)}\n}\n`);
 
 // Seçimlərin kiçik şəkilləri. Burger və pizzada da olan inqrediyentlərin öz şəkli qalır.
 const thumb = { pendir: "erimis-pendir", ...Object.fromEntries(["et-doner", "toyuq-doner", "strips", "kelem", "goyerti", "teze-xiyar", "lavas", "lahmacun", "tendir", "turk", "tombik"].map((n) => [n, n])) };

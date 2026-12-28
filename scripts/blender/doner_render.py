@@ -1,6 +1,6 @@
 """blender -b --factory-startup -P scripts/blender/doner_render.py -- ÇIXIŞ_QOVLUĞU fon|corek|kadr|iclik|kicik|kart [ad ...]
-fon: boş masa. corek: açıq və bağlı lavaş və çörəklər. kadr: bükülmə və bağlanma kadrları. iclik: hər içlik üç görünüşdə
-(uzun, girdə, rulonun ucu). kicik: seçimlərin şəkli. kart: hazır dönər, menyu şəkli. Bütün şəkillər eyni kadrdadır, node scripts/doner.mjs onları kəsib sayta qoyur."""
+fon: boş masa. corek: açıq və bağlı lavaş və çörəklər. kadr: bükülmə və bağlanma kadrları. iclik: hər içlik dörd görünüşdə
+(uzun: lavaşda, corek: uzun çörəkdə, girde: tombikdə, uc: rulonun ağzında). kicik: seçimlərin şəkli. kart: hazır dönər, menyu şəkli. Bütün şəkillər eyni kadrdadır, node scripts/doner.mjs onları kəsib sayta qoyur."""
 import json
 import os
 import sys
@@ -20,9 +20,10 @@ if os.environ.get("TEZ"):  # yoxlama üçün sürətli qaralama
 
 
 def studio(wide=1.0):
-    light((-55, 30, 75), (0, 2, 0), (60, 60), 4.6, (1, 0.96, 0.9))     # əsas, sol arxadan
-    light((-20, -90, 45), (0, 2, 0), (80, 46), 2.3, (1, 0.98, 0.95))   # qabaqdan yumşaq
+    light((-62, 4, 70), (0, 2, 0), (52, 52), 5.4, (1, 0.95, 0.87))     # əsas, soldan
+    light((-20, -90, 45), (0, 2, 0), (80, 46), 3.0, (1, 0.95, 0.88))   # qabaqdan yumşaq
     light((80, -20, 45), (0, 2, 0), (56, 66), 1.5, (1, 0.98, 0.96))
+    light((8, -90, 12), (0, 5, 7), (80, 30), 1.5, (1, 0.88, 0.72))      # açıq qapağın içinə düşən isti işıq
     camera(ELEV, (0, 2.6, 0.9), ortho=WIDE * wide)
 
 
@@ -55,6 +56,28 @@ breads = [n for n in names if n in doner.BREADS or n in WRAPS] or [*WRAPS, *done
 ease = lambda x: x * x * (3 - 2 * x)
 
 
+def catcher(o):
+    """Özü görünmür, üstünə düşən kölgə qalır"""
+    o.is_shadow_catcher = True
+    return o
+
+
+def trough(view):
+    """İçliyin altındakı səth, dibi z=0-dadır"""
+    if view == "uzun":
+        bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0))
+        o = bpy.context.object
+        o.data.materials.append(plain("alt", lin(236, 214, 176)))
+        return catcher(o)
+    kind = doner.TROUGH[view]
+    return catcher(doner.turned(kind, doner.dish(view)))
+
+
+def filling(name, view, seed=0):
+    o = doner.pile(name, view, seed)
+    return doner.turned(doner.TROUGH[view], o) if view in doner.TROUGH else o
+
+
 def table_color():
     nx, ny = 1300, 900
     x, y = np.meshgrid(np.linspace(-24, 24, nx), np.linspace(-32, 38, ny), indexing="ij")
@@ -75,23 +98,28 @@ if mode == "fon":
     save("fon")
 
 elif mode == "kart":
+    # names: çörək, sonra içliklər. Hamısı bir səhnədədir
+    kind, *what = names or ["tendir", "kahi", "toyuq-doner", "mayonez", "pomidor", "sogan"]
+    view = "girde" if kind == "tombik" else "corek"
     reset(128)
-    studio(0.88)
-    table_color()
-    doner.bottom("tendir")
-    z = 1.4
-    for f in ("kahi", "et-doner", "mayonez", "pomidor", "sogan"):
-        o = doner.pile(f, "uzun")
-        o.location.z, o.scale = z, (0.9, 0.9, 0.9)
-        z += doner.FILL[f][5] if f in doner.FILL else 0.12
-    doner.lid("tendir", 12).location.z = z - 1.9
-    save("doner", (960, 720))
+    studio(0.9 if view == "corek" else 0.66)
+    table() if os.environ.get("TEZ") else table_color()
+    doner.bottom(kind)
+    z = doner.floor(kind)
+    for f in what:
+        o = filling(f, view)
+        o.location.z = z
+        z += o["qalxma"]
+    deg = doner.shut(kind, z)
+    print("RENDER bucaq", deg, round(z, 2))
+    doner.lid(kind, deg)
+    save("doner" if not names else kind, (960, 720))
 
 elif mode == "corek":
     for n in breads:
-        for part in ("", "-son") if n in WRAPS else ("", "-ust", "-qapaq"):
+        for part in ("", "-son") if n in WRAPS else ("", "-ust", "-on", *(f"-qapaq{d}" for d in doner.SHUT)):
             reset(96)
-            studio()
+            studio(LID if part == "-ust" else 1.0)
             if part == "-son":
                 closed(n)
                 bpy.ops.mesh.primitive_uv_sphere_add(radius=2.6, location=(-14.4, 0, 0))  # ağızdakı içliyin masaya kölgəsi
@@ -102,11 +130,17 @@ elif mode == "corek":
                 roll(n, 0.0, doner.NEAR - 1)
             elif part == "":
                 doner.bottom(n)
+            elif part == "-on":
+                doner.lip(n)
+            elif part == "-ust":
+                doner.lid(n, doner.OPEN)
             else:
-                doner.lid(n, 180 if part == "-ust" else 12)
-            if part != "-qapaq":
+                deg = int(part[6:])
+                doner.lid(n, deg)
+                catcher(doner.under_lid(n, deg))
+            if part in ("", "-ust", "-son"):
                 table()
-            save(n + part)
+            save(n + part, tuple(round(v * LID) for v in FULL) if part == "-ust" else FULL)
 
 elif mode == "kadr":
     # hər kadr: içliyin altındakı şəkil və üstündəki şəkil
@@ -132,38 +166,38 @@ elif mode == "kadr":
                     save(cell[-1], SMALL)
                 plan.append(cell if split else [cell[0], None] if i < 8 else [None, cell[0]])
         else:
-            for i in range(1, 11):
-                deg = 180 - 168 * ease(i / 11)
+            degs = [66, 58, 50, 42, 35, 30, 26, 22.5, 19, 15.5, 12]
+            for i, deg in enumerate(degs):
                 reset(40)
                 studio(LID)
                 doner.lid(n, deg)
-                if deg > 100:
+                if deg > 30:  # kamera 30° yuxarıdan baxır: bundan aşağıda qapaq içliyin önünə keçir
                     table()
                 name = f"{n}-{i:02d}"
                 save(name, SMALL)
-                plan.append([name, None] if deg > 80 else [None, name])
+                plan.append([name, None] if deg > 30 else [None, name])
+            plan = {"cells": plan, "degs": degs}
         json.dump(plan, open(os.path.join(out, "kadr", n + ".json"), "w"))
 
 elif mode == "iclik":
     os.makedirs(os.path.join(out, "iclik"), exist_ok=True)
-    json.dump({**{n: f[5] for n, f in doner.FILL.items()}, **{n: 0.12 for n in doner.SAUCES}}, open(os.path.join(out, "iclik", "qaldirma.json"), "w"))
-    views = [v for v in names if v in ("uzun", "girde", "uc")] or ["uzun", "girde", "uc"]
+    VIEWS = ("uzun", "corek", "girde", "uc")
+    views = [v for v in names if v in VIEWS] or VIEWS
     for n in fills:
         for view in views:
-            reset(72)
-            studio()
-            if view == "uc":
-                closed("lavas").is_holdout = True
-                o = doner.tip(n)
-                o.data.transform(doner.pose(1.0))
-                o.data.update()
-            else:
-                doner.pile(n, view)
-                bpy.ops.mesh.primitive_plane_add(size=26, location=(0, 0, -0.7))  # altdakı çörəkdən qayıdan işıq
-                o = bpy.context.object
-                o.data.materials.append(plain("alt", lin(226, 196, 150)))
-                o.visible_camera = False
-            save(f"{view}-{n}")
+            for seed in (0, 50) if view != "uc" and n in ("et-doner", "toyuq-doner") else (0,):  # ikiqat ətin ikinci qatı başqa cür düzülür
+                reset(72)
+                studio()
+                if view == "uc":
+                    closed("lavas").is_holdout = True
+                    o = doner.tip(n)
+                    o.data.transform(doner.pose(1.0))
+                    o.data.update()
+                else:
+                    o = filling(n, view, seed)
+                    json.dump(round(o["qalxma"], 3), open(os.path.join(out, "iclik", f"{view}-{n}.json"), "w"))
+                    trough(view)
+                save(f"{view}-{n}" + ("-2" if seed else ""))
 
 elif mode == "kicik":
     def bread(n):

@@ -10,6 +10,8 @@ type Box = number[];
 const files = data.files as Record<string, Box>;
 const lift = data.lift as Record<string, number>;
 const folds = data.folds as Record<string, (number | null)[][]>;
+/** Qapağın hər kadrda neçə dərəcə açıq olduğu */
+const degs = data.degs as Record<string, number[]>;
 
 const FRAME = { w: 1120, h: 747 };
 /** Kadrda 1 sm neçə pikseldir. Kamera 30° yuxarıdan baxır: 1 sm hündürlük ekranda cos 30° qədərdir. */
@@ -21,14 +23,18 @@ const O = { x: FRAME.w / 2, y: FRAME.h / 2 + 2.08 * CM };
 /** Qapağın kadrları bu qədər geniş çəkilib (scripts/blender/doner_render.py, LID) */
 const LID = 1.4;
 
-/** z: içliyin oturduğu hündürlük. fill: içliyin ensizləşməsi. zoom, dy: çörəyin kadrdakı ölçüsü və yeri. */
-const breads: Record<string, { flat?: boolean; z: number; view: "uzun" | "girde"; fill: number; zoom: number; dy: number }> = {
-  lavas: { flat: true, z: 0.1, view: "uzun", fill: 1, zoom: 1, dy: 0 },
-  lahmacun: { flat: true, z: 0.15, view: "uzun", fill: 1, zoom: 1, dy: 0 },
-  tendir: { z: 1.4, view: "uzun", fill: 0.9, zoom: 1.08, dy: 40 },
-  turk: { z: 1.7, view: "uzun", fill: 0.95, zoom: 1.08, dy: 40 },
-  tombik: { z: 1.5, view: "girde", fill: 1, zoom: 1.4, dy: 85 },
+/** Çörəyin ölçüləri scripts/blender/doner.py-dakı BREADS və TURN ilə eynidir: yarımuzunluq, yarımen, alt yarının hündürlüyü, çəp duruşu */
+type Loaf = { half: number; wide: number; low: number; turn: number; near: { k: number; dy: number } };
+/** z: içliyin oturduğu hündürlük. zoom, dy: açıq çörəyin kadrdakı ölçüsü və yeri. loaf: yarılmış çörək, olmasa düz lavaşdır. */
+const breads: Record<string, { z: number; view: "uzun" | "corek" | "girde"; zoom: number; dy: number; loaf?: Loaf }> = {
+  lavas: { z: 0.1, view: "uzun", zoom: 1, dy: 0 },
+  lahmacun: { z: 0.15, view: "uzun", zoom: 1, dy: 0 },
+  tendir: { z: 1.13, view: "corek", zoom: 1, dy: 20, loaf: { half: 12.9, wide: 5.3, low: 2.3, turn: 9, near: { k: 1.13, dy: 5 } } },
+  turk: { z: 1.18, view: "corek", zoom: 1, dy: 20, loaf: { half: 12.4, wide: 4.8, low: 2.4, turn: 9, near: { k: 1.15, dy: 5 } } },
+  tombik: { z: 1.07, view: "girde", zoom: 0.84, dy: 42, loaf: { half: 7.2, wide: 7, low: 2.2, turn: 0, near: { k: 1.65, dy: -50 } } },
 };
+/** Bağlı qapağın mümkün bucaqları (doner.py, SHUT) */
+const SHUT = [12, 19, 26];
 export const isWrapBread = (name: string) => name in breads;
 
 const sauces = ["mayonez", "ranc", "ketcup", "barbekyu", "aci"];
@@ -58,33 +64,51 @@ function scene(bread: string | undefined, fillings: string[], closed: boolean, z
   const sauce = fillings.filter((f) => sauces.includes(f));
   const rest = fillings.filter((f) => !sauces.includes(f));
   const at = rest.findLastIndex((f) => meats.includes(f)) + 1 || rest.length;
-  const names = b.flat ? [...rest, ...sauce] : rest.toSpliced(at, 0, ...sauce);
+  const names = !b.loaf ? [...rest, ...sauce] : rest.toSpliced(at, 0, ...sauce);
 
   const seen: Record<string, number> = {};
   let z = b.z;
   const pile = names.map((name) => {
     const n = (seen[name] = (seen[name] ?? 0) + 1);
-    const l = around(layer(`${name}-${n}`, `${b.view}-${name}`), b.fill);
-    // Eyni içliyin ikinci qatı güzgü əksidir ki, birincinin surəti kimi görünməsin
-    const placed = { ...l, x: n % 2 ? l.x : FRAME.w - l.x - l.w, y: l.y - z * UP, flip: n % 2 === 0 };
-    z += lift[name];
-    return placed;
+    // Eyni içliyin ikinci qatı başqa cür düzülüb ki, birincinin surəti kimi görünməsin
+    const file = `${b.view}-${name}`;
+    const l = layer(`${name}-${n}`, n % 2 === 0 && `${file}-2` in files ? `${file}-2` : file, 0, -z * UP);
+    z += lift[file];
+    return l;
   });
   const fit = (l: Layer) => around(l, b.zoom * zoom, b.dy);
   const common = { ...FRAME, base: "/qatlar/doner/fon.webp", wrap: true };
   if (!bread) return { ...common, layers: pile.map(fit) };
 
-  const rise = Math.max(0, z - b.z - 0.5) * UP;
-  const done = b.flat
-    ? [layer(`${bread}-son`, `${bread}-son`), ...mouth.filter((m) => names.includes(m)).map((m) => layer(`uc-${m}`, `uc-${m}`))]
-    : [layer(`${bread}-qapaq`, `${bread}-qapaq`, 0, -rise)];
+  const cell = { key: "", src: "", x: 0, y: 0, ...FRAME };
+  const sheet = { closed, sheet: `/qatlar/doner/${bread}-kadr.webp`, cols: data.cols };
+  if (!b.loaf) return {
+    ...common, layers: [fit(layer(`${bread}-acq`, bread)), ...pile.map(fit)],
+    fold: { ...sheet, frames: folds[bread], at: fit(cell), whole: true, done: [layer(`${bread}-son`, `${bread}-son`), ...mouth.filter((m) => names.includes(m)).map((m) => layer(`uc-${m}`, `uc-${m}`))].map(fit) },
+  };
+
+  // Qapaq içliyin üstünə söykənir: içlik hündürdürsə, çörək daha aralı qalır
+  const { half, wide, low, turn, near } = b.loaf;
+  const need = (Math.atan2(Math.max(0, z - low + 0.4), 1.15 * wide) * 180) / Math.PI;
+  const shut = SHUT.reduce((a, d) => (Math.abs(d - need) < Math.abs(a - need) ? d : a));
+  const steps = degs[bread].filter((d) => d >= shut);
+  const t = (turn * Math.PI) / 180;
+  /** Qapağın ucunun modeldəki yeri çəp duruşla birgə ekrana köçürülür */
+  const tip = (deg: number, side: number) => {
+    const a = (deg * Math.PI) / 180;
+    const [x, y, h] = [half * side, wide * (1 - Math.cos(a)), low + wide * Math.sin(a) + 0.4];
+    const back = x * Math.sin(t) + y * Math.cos(t);
+    const p = fit({ key: "", src: "", x: O.x + (x * Math.cos(t) - y * Math.sin(t)) * CM, y: O.y - (back / 2) * CM - h * UP, w: 0, h: 0 });
+    return [p.x, p.y];
+  };
   return {
     ...common,
-    layers: [fit(layer(`${bread}-acq`, b.flat ? bread : `${bread}-ust`)), ...(b.flat ? [] : [fit(layer(bread, bread))]), ...pile.map(fit)],
+    // Alt çörəyin ön kənarı ("-on") sonda çəkilir: içlik onun arxasında, çörəyin içində oturur
+    layers: [layer(`${bread}-acq`, `${bread}-ust`), layer(bread, bread), ...pile, layer(`${bread}-on`, `${bread}-on`)].map(fit),
     fold: {
-      closed, sheet: `/qatlar/doner/${bread}-kadr.webp`, cols: data.cols, frames: folds[bread],
-      at: fit(b.flat ? { key: "", src: "", x: 0, y: 0, ...FRAME } : { key: "", src: "", x: (FRAME.w * (1 - LID)) / 2, y: (FRAME.h * (1 - LID)) / 2, w: FRAME.w * LID, h: FRAME.h * LID }), rise: b.flat ? 0 : rise * b.zoom * zoom,
-      whole: !!b.flat, done: done.map(fit),
+      ...sheet, frames: folds[bread].slice(0, steps.length), near, edges: steps.map((d) => [...tip(d, -1), ...tip(d, 1)]), whole: false,
+      at: fit({ ...cell, x: (FRAME.w * (1 - LID)) / 2, y: (FRAME.h * (1 - LID)) / 2, w: FRAME.w * LID, h: FRAME.h * LID }),
+      done: [fit(layer(`${bread}-qapaq`, `${bread}-qapaq${shut}`))],
     },
   };
 }

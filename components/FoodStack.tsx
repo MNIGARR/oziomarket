@@ -3,17 +3,26 @@
 import { useEffect, useRef } from "react";
 import { CENTER, type Layer, type Scene } from "@/lib/builder";
 import { load } from "./loadImage";
-import { duration, pour } from "./pizzaMotion";
+import { cutOf, duration, gap, isLoose, only, pour, type Poured } from "./pizzaMotion";
 import WrapStack from "./WrapStack";
 import css from "./FoodStack.module.css";
 
-type Placed = Layer & { img: HTMLImageElement; particle?: HTMLImageElement };
+/** Qatın şəkli. Pizzanın üstlüyü tikələrə bölünür: düşəndə (moves) və ya yalnız bir rübə səpiləndə lazımdır. */
+async function place(l: Layer, moves: boolean): Promise<Poured> {
+  const img = await load(l.src);
+  if (!isLoose(l) || (!moves && l.quarter === undefined)) return { ...l, img };
+  await new Promise((done) => setTimeout(done)); // bir neçə qat ardıcıl bölünəndə səhifə donmasın
+  const cut = cutOf(l, img);
+  if (l.quarter === undefined) return { ...l, img, cut };
+  return { ...l, ...only(l, cut, (x, y) => +(x >= CENTER.x) + 2 * +(y >= CENTER.y) === l.quarter) };
+}
+
 type Seen = { y: number; alpha: number };
 
 /** Canvas-ın eni, piksellə */
 const RES = 1120;
 
-function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Placed[], at: Map<string, Seen>, zoom: number, clip?: HTMLImageElement, shade?: HTMLImageElement) {
+function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Poured[], at: Map<string, Seen>, zoom: number, clip?: HTMLImageElement, shade?: HTMLImageElement) {
   const k = RES / scene.w;
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.clearRect(0, 0, scene.w, scene.h);
@@ -27,11 +36,6 @@ function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Placed[], at
     if (!alpha || (cover === 1 && filling)) return;
     const draw = (dx: number) => {
       ctx.save();
-      if (l.quarter !== undefined) {
-        ctx.beginPath();
-        ctx.rect(l.quarter % 2 * CENTER.x, l.quarter < 2 ? 0 : CENTER.y, CENTER.x, CENTER.y);
-        ctx.clip();
-      }
       ctx.translate(l.x + dx + (l.flip ? l.w : 0), y);
       if (l.flip) ctx.scale(-1, 1);
       ctx.drawImage(l.img, 0, 0, l.w, l.h);
@@ -52,7 +56,7 @@ function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Placed[], at
     }
     if (alpha < 1 && duration(l) > 320) {
       ctx.globalAlpha = 1;
-      pour(ctx, alpha, l, () => draw(0));
+      pour(ctx, alpha, l);
     } else draw(0);
   });
   // Masadakı kölgə yeməyin altına ən sonda çəkilir ki, qatların öz kölgəsi ona düşməsin. Birinci qat masaya çatanda tündləşir.
@@ -88,23 +92,23 @@ function PileStack({ scene, still }: { scene: Scene; still?: boolean }) {
     let off = false;
     let frame = 0;
     const now: Scene = JSON.parse(key);
-    Promise.all([Promise.all(now.layers.map(async (l) => ({ ...l, img: await load(l.src), particle: !still && l.particleSrc ? await load(l.particleSrc).catch(() => undefined) : undefined }))), now.clip ? load(now.clip) : undefined, now.ground?.[0] ? load(now.ground[0].src) : undefined]).then(([ready, clip, shade]) => {
+    const calm = still || (!drawn.current && !now.assemble) || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    Promise.all([Promise.all(now.layers.map((l) => place(l, !calm))), now.clip ? load(now.clip) : undefined, now.ground?.[0] ? load(now.ground[0].src) : undefined]).then(([ready, clip, shade]) => {
       const ctx = canvas.current?.getContext("2d");
       if (off || !ctx) return;
       const old = shown.current;
-      const calm = still || (!drawn.current && !now.assemble) || matchMedia("(prefers-reduced-motion: reduce)").matches;
       // Yeni qat yuxarıdan düşür, qalanları öz yeni hündürlüyünə sürüşür
       const from = new Map(ready.map((l) => [l.key, calm ? { y: l.y, alpha: 1 } : (old.get(l.key) ?? { y: l.y - now.h * 0.12, alpha: 0 })]));
       // Ölçü dəyişəndə pizza yerində böyüyüb kiçilir
       const size = now.zoom ?? 1;
       const oldSize = calm || !drawn.current ? size : zoomed.current;
-      let offset = 0;
-      const delays = ready.map(layer => {
-        const delay = offset;
-        if (now.assemble && !drawn.current && !calm) {
-          const d = duration(layer);
-          offset += d === 320 ? 225 : d === 1050 ? 870 : 460;
-        }
+      let offset = 0, last = 0;
+      const delays = ready.map((layer) => {
+        if (!now.assemble || drawn.current || calm) return 0;
+        // Kalzone içliyin hamısı düşəndən sonra bağlanır
+        const delay = layer.key === "bagli-1" ? last : offset;
+        offset += gap(layer);
+        last = Math.max(last, delay + duration(layer));
         return delay;
       });
       const start = performance.now();

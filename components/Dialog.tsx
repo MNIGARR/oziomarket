@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 import Icon from "./Icon";
 import css from "./Dialog.module.css";
 
-/** wide: "board" geniş ekranda iki sütunluq yer açır */
-type Props = { title: string; onClose: () => void; wide?: boolean | "board"; children: ReactNode };
+/** wide: "board" geniş ekranda iki sütunluq yer açır, "table" 3D görünüş üçündür */
+type Props = { title: string; onClose: () => void; wide?: boolean | "board" | "table"; children: ReactNode };
 
 /** Brauzerin öz <dialog>-u: Esc, fokus və arxa fon hazır gəlir. Body-də açılır ki, kartın stilləri ona keçməsin. */
 export default function Dialog({ title, onClose, wide, children }: Props) {

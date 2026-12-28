@@ -11,7 +11,9 @@ type Seen = { y: number; alpha: number };
 const RES = 1120;
 const sauces: Record<string, string> = { mayonez: "#fbf0d2", ranc: "#f6e8c6", ketcup: "#b01a0c", barbekyu: "#4e1a0c", aci: "#e05a14" };
 /** Açıq lavaşın və ya çörəyin üstünə çəkilən sousun rəngi */
-const sauceOf = (l: Layer) => sauces[l.src.match(/\/(?:uzun|girde)-(\w+)\.webp$/)?.[1] ?? ""];
+const sauceOf = (l: Layer) => sauces[l.src.match(/\/(?:uzun|corek|girde)-(\w+)\.webp$/)?.[1] ?? ""];
+/** Alt çörəyin ön kənarı: çörəklə birgə gəlir, amma içliyin üstündən çəkilir */
+const isLip = (l: Layer) => l.key.endsWith("-on");
 const duration = (l: Layer) => (sauceOf(l) ? 760 : 320);
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
@@ -20,7 +22,8 @@ const clamp = (t: number) => Math.min(1, Math.max(0, t));
 function drizzle(ctx: CanvasRenderingContext2D, l: Layer, t: number, draw: () => void) {
   const u = clamp(t / 0.92);
   const x = l.x + l.w * u;
-  const y = l.y + l.h * (0.5 + 0.4 * Math.cos(u * Math.PI * (l.src.includes("girde") ? 10 : 18)));
+  const lean = l.src.includes("/corek-") ? 0.45 : 0; // uzun çörək çəp durur, sousun yolu da
+  const y = l.y + l.h * (0.5 + (0.4 - lean / 2) * Math.cos(u * Math.PI * (l.src.includes("girde") ? 10 : 18)) - lean * (u - 0.5));
   ctx.save();
   ctx.beginPath();
   ctx.rect(l.x, l.y, l.w * u, l.h);
@@ -39,23 +42,41 @@ function drizzle(ctx: CanvasRenderingContext2D, l: Layer, t: number, draw: () =>
   ctx.restore();
 }
 
+/** Kadrın ortasına görə böyüdür */
+function grow(ctx: CanvasRenderingContext2D, k: number) {
+  ctx.translate(CENTER.x * (1 - k), CENTER.y * (1 - k));
+  ctx.scale(k, k);
+}
+
+/** Bağlı qapağın orta xəttindən yuxarıda içlik görünmür: qapaq onu örtür */
+function below(ctx: CanvasRenderingContext2D, edge: number[] | undefined, { w, h }: Scene) {
+  if (!edge) return;
+  const [x1, y1, x2, y2] = edge;
+  const at = (x: number) => y1 + ((y2 - y1) * (x - x1)) / (x2 - x1);
+  ctx.beginPath();
+  ctx.moveTo(-w, at(-w));
+  ctx.lineTo(2 * w, at(2 * w));
+  ctx.lineTo(2 * w, 2 * h);
+  ctx.lineTo(-w, 2 * h);
+  ctx.clip();
+}
+
 /** fold: 0 açıq, 1 bükülmüş və ya bağlanmış */
 function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Placed[], done: Placed[], sheet: HTMLImageElement | undefined, at: Map<string, Seen>, fold: number, zoom: number) {
   const k = RES / scene.w;
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.clearRect(0, 0, scene.w, scene.h);
-  ctx.translate(CENTER.x * (1 - zoom), CENTER.y * (1 - zoom));
-  ctx.scale(zoom, zoom);
+  grow(ctx, zoom);
 
   /** Şəkil altındakı yeməyə kölgə salır, masaya yox: masadakı kölgə çörəyin öz şəklindədir */
   const cast = (draw: (dx: number) => void) => {
     ctx.save();
     ctx.globalCompositeOperation = "source-atop";
-    ctx.shadowColor = "rgb(30 10 0 / .5)";
-    ctx.shadowBlur = 14;
+    ctx.shadowColor = "rgb(30 10 0 / .35)";
+    ctx.shadowBlur = 12;
     ctx.shadowOffsetX = RES * 2; // canvas pikseli ilədir, miqyasa tabe deyil
     ctx.shadowOffsetY = 7;
-    draw((-RES * 2) / (k * zoom));
+    draw((-RES * 2) / ctx.getTransform().a);
     ctx.restore();
     draw(0);
   };
@@ -71,28 +92,39 @@ function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Placed[], do
     };
     if (alpha < 1 && sauceOf(l)) return drizzle(ctx, l, alpha, () => draw(0));
     ctx.globalAlpha = alpha;
-    if (first) draw(0);
+    if (first || isLip(l)) draw(0);
     else cast(draw);
     ctx.globalAlpha = 1;
   };
 
   const f = scene.fold;
+  if (f?.near) {
+    ctx.translate(0, f.near.dy * smooth(fold));
+    grow(ctx, 1 + (f.near.k - 1) * smooth(fold));
+  }
   if (!f || !fold) return layers.forEach((l, i) => put(l, i === 0));
   if (fold === 1) {
-    if (!f.whole) layers.slice(1).forEach((l, i) => put(l, i === 0));
+    if (!f.whole) {
+      ctx.save();
+      below(ctx, f.edges?.at(-1), scene);
+      layers.slice(1).forEach((l, i) => put(l, i === 0));
+      ctx.restore();
+    }
     return done.forEach((l, i) => put(l, f.whole && i === 0));
   }
   const now = smooth(fold);
-  const [under, over] = f.frames[Math.min(f.frames.length - 1, Math.floor(now * f.frames.length))];
+  const nth = Math.min(f.frames.length - 1, Math.floor(now * f.frames.length));
+  const [under, over] = f.frames[nth];
   const cell = (n: number) => (dx: number) => {
     if (!sheet) return;
     const w = sheet.naturalWidth / f.cols, h = (w * scene.h) / scene.w;
-    ctx.drawImage(sheet, (n % f.cols) * w, Math.floor(n / f.cols) * h, w, h, f.at.x + dx, f.at.y - f.rise * now, f.at.w, f.at.h);
+    ctx.drawImage(sheet, (n % f.cols) * w, Math.floor(n / f.cols) * h, w, h, f.at.x + dx, f.at.y, f.at.w, f.at.h);
   };
   if (under !== null) cell(under)(0);
   // Lavaş içliyi tam örtəndən sonra içlik çəkilmir
   if (under !== null || !f.whole) {
     ctx.save();
+    if (over !== null) below(ctx, f.edges?.[nth], scene);
     if (f.whole) {
       // Qatlanan kənar içliyin önündəki uclarını da yığır: lavaşın ön xəttindən aşağıda heç nə görünmür
       ctx.beginPath();
@@ -134,7 +166,8 @@ export default function WrapStack({ scene, still }: { scene: Scene; still?: bool
       const hidden = calm || (f?.whole && fold0 === 1);
       const from = layers.map((l) => (hidden ? { y: l.y, alpha: 1 } : old.get(l.key) ?? { y: l.y - now.h * 0.12, alpha: 0 }));
       let wait = 0;
-      const delays = layers.map((l) => {
+      const delays = layers.map((l, i) => {
+        if (isLip(l) || (i === 1 && f && !f.whole)) return 0; // çörəyin iki yarısı birgə gəlir
         const delay = wait;
         if (now.assemble && !drawn) wait += sauceOf(l) ? 640 : 260;
         return delay;

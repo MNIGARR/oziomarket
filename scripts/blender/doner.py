@@ -1,6 +1,8 @@
 """Roll və dönər modelləri: lavaş (düz, bükülən, bükülmüş), çörəklər (təndir, türk, tombik) və içliklər.
 Ölçü vahidi santimetrdir. İçlik x oxu boyunca uzanır, kamera -y tərəfdədir."""
 import math
+import os
+from functools import lru_cache
 import numpy as np
 from mathutils import Matrix
 from baza import *
@@ -47,33 +49,58 @@ def wavy(seed, amp=0.35, curl=0.0, side=0.0, freq=1.0):
 
 # İçliklər: hər funksiya bir neçə fərqli tikə qaytarır ------------------------
 
-def beef():
-    """Şişdən nazik kəsilmiş ət"""
-    m = material("et-doner", sss=0.05, sss_scale=0.1, spec=0.5, coat=0.28, coat_rough=0.25, bumps=[(9, 0.35, 0.05), (26, 0.25, 0.02)])
+def shaving(L, W, T, mat, tone, seed, ripple=0.3, freq=1.0, curl=0.0, seg=44, n=110):
+    """Şişdən bıçaqla kəsilmiş nazik tikə: kənarı cırıq, lifi uzununa, bir üzü qızarmış"""
+    a = np.linspace(0, TAU, seg, endpoint=False)[:, None]
+    t = np.sin(np.linspace(-math.pi / 2, math.pi / 2, n))[None, :]
+    side = np.sign(np.cos(a)) * 3.0
+    e = np.clip(1 - np.abs(t) ** 2.4, 0.0004, 1) ** 0.5
+    v = np.sign(np.cos(a)) * np.abs(np.cos(a)) ** 0.75
+    along = np.broadcast_to(t * L / 2, (seg, n))
+    q = np.stack([along * 0.55, np.broadcast_to(side, (seg, n)), along * 0 + seed * 7.3], -1)
+    y = v * e * W / 2 * (1 + 0.55 * perlin(q, seed) + 0.28 * perlin(q * 3.1, seed + 5) + 0.16 * perlin(q * 8, seed + 6))
+    q2 = np.stack([y * 1.9, along * 0 + np.sign(t) * 4, along * 0 + seed], -1)
+    x = along * (1 + (0.22 * perlin(q2, seed + 7) + 0.10 * perlin(q2 * 3, seed + 8)) * np.abs(t))  # uclar da cırılır
+    flat = np.stack([x, y, x * 0 + seed * 9.1], -1)
+    thick = T * (0.75 + 0.7 * fbm(flat * 0.9, 2, seed + 11)) * (1 - 0.55 * np.abs(np.cos(a)) ** 3)
+    z = np.sin(a) * e * np.maximum(thick, T * 0.25) / 2
+    fib = perlin(flat * np.array([0.7, 7.5, 1]), seed + 13) + 0.5 * perlin(flat * np.array([1.4, 16, 1]), seed + 14)
+    z = z + np.sin(a) * e * 0.05 * fib
+    r = perlin(np.stack([x * 0.55 * freq, y * 0.3, x * 0 + seed * 3.1], -1), seed + 15) + 0.5 * perlin(np.stack([x * 1.3 * freq, y * 0.7, x * 0 + seed], -1), seed + 16)
+    z = z + ripple * 1.8 * r + curl * np.abs(y) ** 1.6 * np.sign(perlin(flat * 0.05, seed + 17) + 0.2)
+    P = np.stack([x, y, z], -1)
+    return mesh("tike", P, faces(seg, n, wrap_u=True), tone(flat, np.sin(a) * np.ones_like(x), fib, seed, v * np.ones_like(x)), mat)
 
-    def color(P, N, d):
-        fib = perlin(P * np.array([0.9, 5.0, 3.0]), 71)
-        n = fbm(P * 1.1, 3, 72)
-        c = mix(lin(170, 108, 68), lin(122, 68, 38), smooth(-0.35, 0.4, fib + 0.6 * n))
-        c = mix(c, lin(198, 140, 98), 0.45 * smooth(0.15, 0.5, n))
-        return rgba(mix(c, lin(66, 34, 18), 0.7 * smooth(0.12, 0.5, fbm(P * 0.8, 3, 75))), 0.4)
+
+def beef():
+    m = material("et-doner", sss=0.04, sss_scale=0.08, spec=0.5, coat=0.5, coat_rough=0.24, bumps=[(9, 0.4, 0.05), (30, 0.3, 0.02)])
+
+    def tone(P, up, fib, seed, v):
+        n = fbm(P * 0.9, 4, 72)
+        k = rng(seed + 400).random()
+        c = mix(lin(172, 108, 70), lin(108, 58, 34), smooth(-0.45, 0.45, 0.6 * fib + 0.8 * n + 1.1 * (k - 0.5)))
+        c = mix(c, lin(204, 156, 118), 0.55 * smooth(0.35, 0.8, fib - 0.4 * n))
+        crust = smooth(0.2, 0.8, v + 0.5 * n) + 0.8 * smooth(0.05, 0.45, n + 0.5 * (k - 0.5)) * (up > 0)  # şişin odda qalan kənarı
+        return rgba(mix(c, lin(58, 27, 14), 0.85 * np.clip(crust, 0, 1)), 0.38)
 
     r = rng(1)
-    return [ribbon(r.uniform(3.6, 5.6), r.uniform(1.5, 2.3), 0.2, m, color, i, wavy(i, 0.42, r.uniform(0.0, 0.05), r.uniform(-0.06, 0.06), 1.5), edge=0.35, p=3) for i in range(9)]
+    return [shaving(r.uniform(2.6, 5.0), r.uniform(1.1, 2.0), r.uniform(0.13, 0.2), m, tone, i, 0.2, 1.5, r.uniform(-0.02, 0.12)) for i in range(16)]
 
 
 def chicken():
-    m = material("toyuq-doner", sss=0.18, sss_scale=0.18, sss_radius=(1, 0.6, 0.35), spec=0.5, coat=0.25, coat_rough=0.22, bumps=[(8, 0.35, 0.06), (22, 0.2, 0.03)])
+    m = material("toyuq-doner", sss=0.08, sss_scale=0.14, sss_radius=(1, 0.55, 0.3), spec=0.45, coat=0.22, coat_rough=0.28, bumps=[(8, 0.4, 0.06), (26, 0.3, 0.02)])
 
-    def color(P, N, d):
-        n = fbm(P * 0.9, 4, 81)
-        c = mix(lin(236, 186, 122), lin(208, 130, 60), smooth(-0.25, 0.25, n))
-        c = mix(c, lin(176, 88, 34), 0.85 * smooth(0.08, 0.42, n + 0.2 * perlin(P * np.array([1, 4, 3]), 82)))
-        return rgba(mix(c, lin(98, 44, 20), 0.7 * smooth(0.38, 0.62, n)), 0.38)
+    def tone(P, up, fib, seed, v):
+        n = fbm(P * 0.85, 4, 81)
+        k = rng(seed + 300).random()
+        pale = mix(lin(228, 170, 108), lin(206, 136, 74), smooth(-0.4, 0.5, fib + n))
+        spice = mix(lin(200, 108, 42), lin(162, 74, 26), smooth(-0.35, 0.35, n + 0.35 * fib))
+        roast = smooth(-0.25, 0.25, n + 0.9 * (k - 0.42) + 0.35 * v) * np.where(up > 0, 1.0, 0.55)
+        c = mix(pale, spice, roast)
+        return rgba(mix(c, lin(96, 44, 16), 0.8 * smooth(0.7, 1.15, 0.8 * v + 1.1 * n + 0.4 * k)), 0.36)
 
     r = rng(2)
-    lump = lambda P, N: 0.10 * fbm(P * np.array([1.0, 2.6, 2.0]), 3, 84)
-    return [ribbon(r.uniform(3.0, 5.0), r.uniform(1.2, 2.0), r.uniform(0.38, 0.6), m, color, i, wavy(i + 20, 0.3, r.uniform(-0.03, 0.07), r.uniform(-0.08, 0.08), 1.4), lump, edge=0.4, p=2.6) for i in range(9)]
+    return [shaving(r.uniform(2.0, 4.8), r.uniform(0.6, 1.3), r.uniform(0.28, 0.5), m, tone, i + 30, 0.15, 1.3, r.uniform(-0.03, 0.12)) for i in range(18)]
 
 
 def crumbed(kind):
@@ -212,15 +239,15 @@ def slivers(kind):
     out, r = [], rng(9 if onion else 10)
     for i in range(8):
         n, k = 90, 22
-        a = np.linspace(-1, 1, n) * r.uniform(0.9, 1.4)
-        R0, w = (r.uniform(1.3, 2.0), 0.12) if onion else (r.uniform(2.0, 3.2), 0.13)
+        a = np.linspace(-1, 1, n) * (r.uniform(0.9, 1.4) if onion else r.uniform(0.35, 0.8))
+        R0, w = (r.uniform(1.3, 2.0), 0.12) if onion else (r.uniform(1.6, 3.4), r.uniform(0.11, 0.22))
         end = np.sin(np.linspace(0.03, math.pi - 0.03, n)) ** 0.4
         ang = np.linspace(0, TAU, k, endpoint=False)
         rr = R0 + np.cos(ang)[None] * w * end[:, None]
-        zz = np.sin(ang)[None] * (0.24 if onion else 0.16) * end[:, None] + 0.25 * np.sin(a * 2 + i)[:, None]
+        zz = np.sin(ang)[None] * (0.24 if onion else 0.05) * end[:, None] + 0.07 * np.sin(a * 2 + i)[:, None]
         P = np.stack([rr * np.sin(a)[:, None], rr * np.cos(a)[:, None] - R0 * 0.8, zz], -1)
         o = np.broadcast_to(smooth(-0.02, 0.10, np.cos(ang) * w)[None], (n, k))
-        c = mix(lin(248, 232, 240), lin(158, 42, 108), o) if onion else mix(lin(246, 246, 222), lin(204, 222, 150), o * (i % 3) / 2)
+        c = mix(lin(248, 232, 240), lin(158, 42, 108), o) if onion else mix(lin(250, 250, 232), lin(214, 230, 164), 0.3 * (i % 4) + 0.3 * o)
         out.append(mesh("z", P, faces(n, k, wrap_v=True)[:, ::-1], rgba(c, 0.26), m))
     return out
 
@@ -236,7 +263,7 @@ def herbs():
         rad = r.uniform(0.75, 1.15) * lob * t
         x, y = rad * np.cos(a), rad * np.sin(a)
         z = 0.22 * np.sin(x * 3 + i) * t + 0.18 * t * np.cos(a * 4)
-        c = mix(lin(122, 172, 62), lin(44, 108, 30), smooth(0.05, 0.7, t + 0.2 * perlin(np.stack([x * 3, y * 3, x * 0 + i], -1), 4)))
+        c = mix(lin(130, 176, 60), lin(54, 112, 24), smooth(0.05, 0.7, t + 0.2 * perlin(np.stack([x * 3, y * 3, x * 0 + i], -1), 4)))
         out.append(mesh("g", np.stack([x, y, z], -1), faces(nu, nv), rgba(c, 0.4), m))
     return out
 
@@ -295,69 +322,196 @@ def drizzle(kind, path, wide=0.36):
     return mesh("sous", P, faces(26, len(p), wrap_u=True)[:, ::-1], rgba(np.asarray(c), rough), m)
 
 
-def zigzag(half, wide, turns, round_=False):
-    """Sousun ilan yolu. Dairəvi çörəkdə eni kənara doğru daralır."""
-    pts = []
+def zigzag(half, wide, turns, round_=False, taper=False):
+    """Sousun əl ilə çəkilmiş ilan yolu. Çörəkdə eni kənara doğru daralır."""
+    pts, r = [], rng(5)
     for i in range(turns * 2 + 1):
         x = -half + 2 * half * i / (turns * 2)
-        w = wide * (math.sqrt(max(0.05, 1 - (x / (half * 1.08)) ** 2)) if round_ else 1)
-        pts.append((x, w * (1 if i % 2 else -1), 0.3))
+        w = wide * (math.sqrt(max(0.05, 1 - (x / (half * 1.08)) ** 2)) if round_ else 1 - 0.45 * (x / half) ** 2 if taper else 1)
+        pts.append((x + r.uniform(-0.18, 0.18), w * (1 if i % 2 else -1) * r.uniform(0.78, 1.08), 0.3))
     return pts
 
 
-# ad: (tikələr, uzun içlikdəki sayı, qalağın hündürlüyü, x-ə düzülmə 0..1, əyilmə, üstündəkini qaldırması)
+# ad: (tikələr, uzun içlikdəki sayı, yumşaqlıq: altındakının formasını nə qədər alır 0..1, x-ə düzülmə 0..1, qalağın eni)
 FILL = {
-    "kahi": (lettuce, 46, 0.9, 0.0, 0.25, 0.75),
-    "kelem": (lambda: slivers("kelem"), 120, 0.9, 0.0, 0.35, 0.6),
-    "goyerti": (herbs, 90, 0.5, 0.0, 0.5, 0.25),
-    "et-doner": (beef, 84, 1.8, 0.45, 0.42, 1.35),
-    "toyuq-doner": (chicken, 92, 1.8, 0.4, 0.4, 1.35),
-    "strips": (lambda: crumbed("strips"), 7, 0.9, 0.8, 0.1, 1.5),
-    "baliq": (lambda: crumbed("baliq"), 8, 0.6, 0.8, 0.08, 1.3),
-    "kotlet": (patty, 9, 0.6, 0.6, 0.1, 1.1),
-    "kartof": (hashbrown, 5, 0.3, 0.9, 0.06, 0.9),
-    "fri": (fries, 34, 0.9, 0.6, 0.12, 0.8),
-    "pendir": (melted, 20, 0.5, 0.35, 0.1, 0.3),
-    "ag-pendir": (feta, 30, 0.6, 0.0, 0.4, 0.5),
-    "pomidor": (tomato, 11, 0.35, 0.0, 0.14, 0.5),
-    "xiyar": (pickle, 15, 0.4, 0.0, 0.16, 0.45),
-    "teze-xiyar": (cucumber, 13, 0.4, 0.0, 0.16, 0.45),
-    "sogan": (lambda: slivers("sogan"), 58, 0.7, 0.0, 0.3, 0.5),
-    "zeytun": (olives, 24, 0.35, 0.0, 0.3, 0.3),
-    "xalapenyo": (jalapeno, 18, 0.35, 0.0, 0.25, 0.3),
+    "kahi": (lettuce, 34, 0.8, 0.0, 1.0),
+    "kelem": (lambda: slivers("kelem"), 190, 0.85, 0.1, 0.85),
+    "goyerti": (herbs, 90, 0.8, 0.0, 0.95),
+    "et-doner": (beef, 150, 0.8, 0.3, 1.0),
+    "toyuq-doner": (chicken, 210, 0.75, 0.3, 1.0),
+    "strips": (lambda: crumbed("strips"), 7, 0.15, 0.85, 0.8),
+    "baliq": (lambda: crumbed("baliq"), 8, 0.05, 0.85, 0.8),
+    "kotlet": (patty, 9, 0.1, 0.6, 0.8),
+    "kartof": (hashbrown, 5, 0.05, 0.9, 0.6),
+    "fri": (fries, 40, 0.12, 0.55, 0.95),
+    "pendir": (melted, 22, 1.0, 0.35, 0.9),
+    "ag-pendir": (feta, 46, 0.0, 0.0, 0.95),
+    "pomidor": (tomato, 12, 0.3, 0.0, 0.85),
+    "xiyar": (pickle, 16, 0.25, 0.0, 0.9),
+    "teze-xiyar": (cucumber, 15, 0.25, 0.0, 0.9),
+    "sogan": (lambda: slivers("sogan"), 60, 0.85, 0.15, 0.85),
+    "zeytun": (olives, 26, 0.0, 0.0, 0.95),
+    "xalapenyo": (jalapeno, 18, 0.05, 0.0, 0.95),
 }
+CELL = 0.09
 
 
-def pile(name, kind):
-    """kind: uzun (lavaş və uzun çörək), girde (tombik), kicik (seçimin şəkli)"""
-    if name in SAUCES:
-        path = {"uzun": zigzag(8.8, 2.1, 9), "girde": zigzag(4.9, 4.2, 5, True)}[kind]
-        return drizzle(name, path)
-    make, n, H, align, tilt, _ = FILL[name]
-    models, r, out = make(), rng(len(name) * 7 + 3), []
-    n = {"uzun": n, "girde": round(n * 0.86), "kicik": max(3, round(n * 0.3))}[kind]
-    big = n <= 11  # iri tikələr bərabər aralıqla düzülür
-    size = max(np.ptp(points(m)[:, 0]) for m in models)
+def blur(a, s):
+    """Qauss yayması, s xana ilə"""
+    n = max(1, int(2.5 * s))
+    k = np.exp(-0.5 * (np.arange(-n, n + 1) / s) ** 2)
+    k /= k.sum()
+    for _ in (0, 1):
+        p = np.pad(a, [(n, n), (0, 0)], "edge")
+        a = sum(w * p[i:i + len(a)] for i, w in enumerate(k)).T
+    return a
+
+
+class Bed:
+    """Hündürlük xəritəsi: hər tikə altındakının üstünə oturur və yumşaqlığına görə onun formasını alır. Havada qalan və bir-birini deşən tikə olmur."""
+
+    def __init__(self, H, half):
+        self.H, self.half = H.astype(float), half
+        self.start = self.H.copy()
+
+    def cells(self, x, y):
+        nx, ny = self.H.shape
+        return np.clip(((x + self.half[0]) / CELL).astype(int), 0, nx - 1), np.clip(((y + self.half[1]) / CELL).astype(int), 0, ny - 1)
+
+    def drop(self, V, soft, sink=0.06):
+        """V: tikənin nöqtələri, x və y yerində, z öz qalınlığı ilə. Oturmuş nöqtələri qaytarır."""
+        i, j = self.cells(V[:, 0], V[:, 1])
+        m = 14
+        i0, i1, j0, j1 = max(0, i.min() - m), i.max() + m, max(0, j.min() - m), j.max() + m
+        H = self.H[i0:i1, j0:j1]
+        i, j = np.minimum(i - i0, H.shape[0] - 1), np.minimum(j - j0, H.shape[1] - 1)
+        low, top = np.full(H.shape, np.inf), np.full(H.shape, -np.inf)
+        np.minimum.at(low, (i, j), V[:, 2])
+        np.maximum.at(top, (i, j), V[:, 2])
+        on = np.isfinite(low)
+        # sərt tikə altındakının ümumi mailliyini, yumşaq tikə qabarıqlarını da alır
+        a, b = np.nonzero(on)
+        A = np.stack([a, b, np.ones(len(a))], 1)
+        k = np.linalg.lstsq(A, H[on], rcond=None)[0]
+        g = np.hypot(k[0], k[1]) / CELL
+        k[:2] *= min(1, 0.5 / max(g, 1e-6))
+        gi, gj = np.meshgrid(np.arange(H.shape[0]), np.arange(H.shape[1]), indexing="ij")
+        plane = k[0] * gi + k[1] * gj
+        S = plane * (1 - soft) + blur(H, 4 + 5 * (1 - soft)) * soft if soft else plane
+        c = np.quantile((H - S - low)[on], 0.94 if soft > 0.4 else 0.985) - sink
+        sheet = S + c
+        self.H[i0:i1, j0:j1] = np.where(on, np.maximum(H, sheet + np.where(on, top, 0)), H)
+        W = V.copy()
+        fi, fj = (V[:, 0] + self.half[0]) / CELL - i0 - 0.5, (V[:, 1] + self.half[1]) / CELL - j0 - 0.5
+        fi, fj = np.clip(fi, 0, H.shape[0] - 1.001), np.clip(fj, 0, H.shape[1] - 1.001)
+        a, b = fi.astype(int), fj.astype(int)
+        u, v = fi - a, fj - b
+        W[:, 2] += sheet[a, b] * (1 - u) * (1 - v) + sheet[a + 1, b] * u * (1 - v) + sheet[a, b + 1] * (1 - u) * v + sheet[a + 1, b + 1] * u * v
+        return W
+
+    def rise(self):
+        """Qalağın ortasının nə qədər qalxdığı: üstündəki qat bu qədər yuxarıda durur"""
+        d = self.H - self.start
+        return 0.48 * float(np.quantile(d[d > 0.05], 0.6))  # üstündəki qat onu basıb yastılayır
+
+
+def bed(view):
+    """view: uzun və kicik düz səthdir, corek və girde çörəyin çuxurudur"""
+    half = (14.5, 9.0)
+    nx, ny = int(2 * half[0] / CELL), int(2 * half[1] / CELL)
+    if view in ("uzun", "kicik"):
+        return Bed(np.zeros((nx, ny)), half)
+    V, kind = half_bread(TROUGH[view], False)
+    V = V[kind[:, 0] > 0.5].copy()  # yalnız içi
+    H = np.full((nx, ny), -np.inf)
+    b = Bed(H, half)
+    np.maximum.at(b.H, b.cells(V[:, 0], V[:, 1]), V[:, 2])
+    rim = float(np.median(V[kind[kind[:, 0] > 0.5][:, 1] > 0.92, 2]))
+    b.H = np.where(np.isfinite(b.H), b.H, rim) - floor(TROUGH[view])  # çuxurun dibi sıfırdır, çölü kənarın hündürlüyündədir: heç nə çörəkdən aşağı sallanmır
+    b.start = b.H.copy()
+    return b
+
+
+def dish(view):
+    """Çuxurun hamar səthi: içliyin kölgəsi bunun üstünə düşür"""
+    b = bed(view)
+    nx, ny = b.H.shape
+    x, y = np.meshgrid((np.arange(nx) + 0.5) * CELL - b.half[0], (np.arange(ny) + 0.5) * CELL - b.half[1], indexing="ij")
+    A, B = BREADS[TROUGH[view]][:2]
+    inside = (np.abs(x) / A) ** 1.9 + (np.abs(y) / B) ** 1.6 < 0.9
+    P = np.stack([x, y, blur(b.H, 6) - 0.12], -1)
+    F = faces(nx, ny)
+    return mesh("cuxur", P, F[inside.ravel()[F].all(1)], np.ones(P.shape) * lin(250, 230, 190), plain("cuxur", lin(250, 230, 190)))
+
+
+TROUGH = {"corek": "tendir", "girde": "tombik"}
+
+
+def spots(view, n, wide, size, r, big):
+    """Tikələrin yeri"""
     for i in range(n):
-        if kind == "uzun":
+        if view in ("uzun", "corek"):
             half = 9.7 - size * (0.5 if big else 0.3)
             x = -half + 2 * half * (i + 0.5 + (0 if big else r.uniform(-0.5, 0.5))) / n
-            y = (0.9 * (1 if i % 2 else -1) if big else np.clip(r.normal(0, 1.55), -3, 3))
-            dome = 1 - (y / 3.8) ** 2
+            room = 3.4 if view == "uzun" else 4.0 * max(0.25, 1 - (abs(x) / 12.4) ** 2.2)
+            y = room * wide * (0.32 * (1 if i % 2 else -1) if big else np.clip(r.normal(-0.06, 0.52), -0.95, 0.95))
         else:
-            R = 5.0 - (size * 0.32 if big else 0) if kind == "girde" else (1.2 if big else 2.1)
-            d, a = R * math.sqrt((i + 0.5) / n), i * 2.4
+            R = (5.6 if view == "girde" else (1.2 if big else 2.1)) * (1 - 0.3 * big) * wide
+            d, a = R * math.sqrt((i + 0.5) / n), i * 2.4 + r.uniform(-0.3, 0.3)
             x, y = d * math.cos(a), d * math.sin(a)
-            dome = 1 - 0.7 * (d / (R + 0.5)) ** 2
+        yield x, y
+
+
+def pile(name, view, seed=0):
+    """view: uzun (lavaş), corek (uzun çörəyin çuxuru), girde (tombik), kicik (seçimin şəkli). Qalağın qalxmasını ob["qalxma"]da saxlayır."""
+    b = bed(view)
+    if name in SAUCES:
+        path = {"uzun": zigzag(8.8, 2.1, 9), "corek": zigzag(9.0, 2.2, 9, taper=True), "girde": zigzag(4.7, 3.7, 5, True)}[view]
+        ob = drizzle(name, path)
+        V = points(ob).astype(float)
+        # sous altındakı tikələrin qabarıqlarına yatır
+        lump = 0.32 * fbm(np.stack([V[:, 0] * 0.75, V[:, 1] * 0.75, V[:, 0] * 0], -1), 2, 40)
+        i, j = b.cells(V[:, 0], V[:, 1])
+        V[:, 2] += lump + 0.25 + blur(b.H, 8)[i, j] * 0.6
+        put(ob, V)
+        ob["qalxma"] = 0.1
+        return ob
+    _, n, soft, align, wide = FILL[name]
+    models, r, parts = FILL[name][0](), rng(len(name) * 7 + 3 + seed), []
+    n = {"uzun": n, "corek": n, "girde": round(n * 0.92), "kicik": max(3, round(n * 0.3))}[view]
+    big = n <= 9 or name in ("strips", "baliq", "kotlet", "kartof")
+    size = max(np.ptp(points(m)[:, 0]) for m in models)
+    ready = [points(m).astype(float) for m in models]
+    if view == "girde":  # ət ortada, altındakı göyərti kənardan görünür
+        wide *= 1.04 if name in ("kahi", "kelem") else 0.84
+    where = list(spots(view, n, wide, size, r, big))
+    if not big:
+        r.shuffle(where)
+    for i, (x, y) in enumerate(where):
+        k = (i + seed) % len(models)
         yaw = r.uniform(-1, 1) * math.pi * (1 - align) + (math.pi if r.random() < 0.5 and name != "kahi" else 0)
-        lift = i / n if big else r.random() ** 0.6
-        out.append(copy(models[i % len(models)], (x, y, 0.2 + H * dome * lift), (r.normal(0, tilt), r.normal(0, tilt), yaw), r.uniform(0.92, 1.08)))
+        if name == "fri":
+            yaw = r.normal(0, 0.45)
+        V = ready[k] * r.uniform(0.85, 1.1)
+        if name in ("et-doner", "toyuq-doner") and r.random() < 0.3:
+            V = V * np.array([1, -1, -1])  # bəzi tikələr tərs üzü üstə düşür
+        c, s = math.cos(yaw), math.sin(yaw)
+        V = np.stack([V[:, 0] * c - V[:, 1] * s + x, V[:, 0] * s + V[:, 1] * c + y, V[:, 2] - V[:, 2].min() * (0.4 if soft > 0.4 else 1)], 1)
+        ob = models[k].copy()
+        ob.data = models[k].data.copy()
+        bpy.context.collection.objects.link(ob)
+        put(ob, b.drop(V, soft))
+        parts.append(ob)
     for m in models:
         bpy.data.objects.remove(m)
-    ob = merge(name, bake(out))
-    V = points(ob)
-    ob.location.z = -float(np.quantile(V[:, 2], 0.02))
-    return bake([ob])[0]
+    ob = merge(name, parts)
+    ob["qalxma"] = b.rise()
+    return ob
+
+
+def put(ob, V):
+    ob.data.vertices.foreach_set("co", np.asarray(V, np.float32).ravel())
+    ob.data.update()
 
 
 def points(ob):
@@ -377,11 +531,15 @@ def bread_color(P, side, kind):
     """P: açıq lavaşdakı yer. side 1 yuxarı (iç) üzdür."""
     q = np.stack([P[..., 0], P[..., 1], P[..., 0] * 0 + side * 9], -1)
     n = fbm(q * 0.35, 3, 3)
-    c = mix(lin(246, 228, 194), lin(236, 208, 160), smooth(-0.3, 0.5, n))
-    f1, _, cid = worley(q * 0.62 + 0.5 * np.stack([fbm(q * 0.9, 2, s) for s in (1, 2, 3)], -1), 17 + side)
-    spot = smooth(0.52, 0.08, f1) * (cid > 0.4)
-    c = mix(c, lin(206, 146, 82), 0.75 * spot)
-    c = mix(c, lin(158, 98, 52), 0.5 * smooth(0.6, 1.1, spot + 0.5 * fbm(q * 2.2, 3, 8)))
+    c = mix(lin(250, 236, 208), lin(240, 216, 174), smooth(-0.3, 0.5, n))
+    warp = 0.6 * np.stack([fbm(q * 0.9, 3, s) for s in (1, 2, 3)], -1)
+    fine = fbm(q * 2.4, 4, 8)
+    c = mix(c, lin(228, 190, 134), 0.5 * smooth(0.1, 0.6, fbm(q * 0.8 + warp, 4, 28)))  # sacın açıq izi
+    for freq, seed, few, much in ((0.55, 17, 0.62, 0.75), (1.3, 37, 0.7, 0.6)):  # iri və xırda yanıq ləkələr
+        f1, _, cid = worley(q * freq + warp, seed + side)
+        spot = smooth(0.5, 0.05, f1 + 0.25 * fine) * smooth(few, few + 0.3, cid)
+        c = mix(c, lin(204, 146, 84), much * spot)
+        c = mix(c, lin(142, 84, 42), 0.75 * smooth(0.5, 1.0, spot + 0.35 * fine) * spot)
     if kind == "lahmacun" and side:  # iç üzdə qiymə
         e = 1 - np.maximum(np.abs(P[..., 0]) / HALF, np.abs((P[..., 1] - 3) / 13))
         m = smooth(0.02, 0.07, e + 0.03 * fbm(q * 1.2, 3, 9))
@@ -514,17 +672,41 @@ def tip(name):
 
 # yarımuzunluq, yarımen, alt və üst yarının hündürlüyü, konturun iki üstü
 BREADS = {
-    "tendir": (12.9, 5.4, 1.7, 2.5, 1.9, 0.72),
-    "turk": (12.4, 4.7, 2.0, 3.3, 3.6, 0.55),
-    "tombik": (7.2, 7.2, 1.8, 2.7, 2.0, 0.5),
+    "tendir": (12.9, 5.3, 2.3, 2.5, 1.9, 0.68),
+    "turk": (12.4, 4.8, 2.4, 3.2, 3.2, 0.55),
+    "tombik": (7.2, 7.0, 2.2, 2.8, 2.0, 0.5),
 }
+TURN = {"tendir": 9, "turk": 9, "tombik": 0}  # uzun çörək masada bir az çəp durur
+OPEN = 74  # yığılanda qapaq bu qədər açıqdır
+SHUT = (12, 19, 26)  # bağlı qapaq içliyin hündürlüyünə görə bu bucaqlardan birində durur
 
 
+@lru_cache(maxsize=None)
 def half_bread(kind, top):
-    """Çörəyin yarısı, kəsik üzü z=0-da: alt yarı aşağı, üst yarı yuxarı qabarır"""
+    """Çörəyin yarısı: (nöqtələr, [içidir?, kənara yaxınlıq, bucaq]). Alt yarı masada oturur, üst yarının kəsik üzü z=0-dadır."""
+    return _half(kind, top)[:2]
+
+
+@lru_cache(maxsize=None)
+def _half(kind, top):
+    """Çörəyin hesabı uzundur, nəticəsi müvəqqəti qovluqda saxlanır. Kod dəyişəndə ad da dəyişir."""
+    import hashlib, inspect, tempfile
+    tag = hashlib.md5((inspect.getsource(_make_half) + repr(BREADS)).encode()).hexdigest()[:10]
+    path = os.path.join(tempfile.gettempdir(), f"doner-{kind}-{int(top)}-{tag}.npz")
+    try:
+        with np.load(path) as f:
+            return f["V"], f["info"], f["F"], f["C"]
+    except (OSError, ValueError, KeyError):
+        V, info, F, C = _make_half(kind, top)
+        np.savez(f"{path}.{os.getpid()}.npz", V=V.astype(np.float32), info=info.astype(np.float32), F=F.astype(np.int32), C=C.astype(np.float32))
+        os.replace(f"{path}.{os.getpid()}.npz", path)
+        return V, info, F, C
+
+
+def _make_half(kind, top):
     A, B, low, high, p, q = BREADS[kind]
     H = high if top else low
-    nu, nr = 620, 300
+    nu, nr = 1200, 460
     a = np.linspace(0, TAU, nu, endpoint=False)[:, None]
     # kontur: |x/A|^p + |y/B|^(1/q) = 1
     ca, sa = np.cos(a), np.sin(a)
@@ -534,57 +716,125 @@ def half_bread(kind, top):
         ins = np.abs(mid * ca / A) ** p + np.abs(mid * sa / B) ** (1 / q) < 1
         lo, hi = np.where(ins, mid, lo), np.where(ins, hi, mid)
     ring3 = np.stack([ca, sa, ca * 0], -1)
-    R = lo * (1 + 0.02 * perlin(ring3 * 2.2, 3) + 0.012 * perlin(ring3 * 6, 4))
+    R = lo * (1 + 0.035 * perlin(ring3 * 1.6, 3) + 0.02 * perlin(ring3 * 4, 4) + 0.007 * perlin(ring3 * 13, 5))
     # profil: kəsik üzün mərkəzindən kənara, sonra qabıq boyunca mərkəzə
-    n1 = nr // 3
-    t1 = np.linspace(0.001, 0.97, n1)
+    n1 = nr // 2
+    t1 = np.linspace(0.001, 0.965, n1)
     ang = np.linspace(0, math.pi / 2, nr - n1)
-    rad = np.concatenate([t1, np.maximum(np.cos(ang) ** 0.7, 0.001)])
-    hgt = np.concatenate([np.zeros(n1), np.sin(ang) ** 0.9 * 1.0])
+    rad = np.concatenate([t1, np.maximum(np.cos(ang) ** 0.62, 0.001)])[None, :]
+    hgt = np.concatenate([np.zeros(n1), np.sin(ang) ** 0.92])[None, :]
     crumb = np.concatenate([np.ones(n1), np.zeros(nr - n1)])[None, :] * np.ones((nu, 1))
-    x, y = R * ca * rad[None, :], R * sa * rad[None, :]
-    thin = np.clip(1 - 0.45 * (np.abs(x) / A) ** 3, 0.3, 1)
-    z = hgt[None, :] * H * thin
-    P = np.stack([x, y, z], -1)
-    n = fbm(P * 0.35, 3, 11 + top)
-    f1, _, cid = worley(P * 0.55, 19)
-    bubble = smooth(0.5, 0.12, f1) * (cid > 0.5)
-    flat = {"tendir": 1.0, "turk": 0.35, "tombik": 0.7}[kind]
-    z = z + (1 - crumb) * smooth(0.1, 0.8, hgt)[None, :] * (0.30 * n + flat * (0.22 * bubble + 0.10 * fbm(P * 1.1, 3, 13)))
+    x, y = R * ca * rad, R * sa * rad
+    thin = np.clip(1 - 0.5 * (np.abs(x) / A) ** 3, 0.3, 1)
+    P = np.stack([x, y, hgt * H * thin], -1)
+    Q = P + np.array([0, 0, 20.0 * top])
+    n = fbm(Q * 0.28, 3, 11)
+    warp = 0.35 * np.stack([fbm(Q * 0.8, 2, s) for s in (41, 42, 43)], -1)
+    f1, _, cid = worley((Q + warp) * 0.42, 19)
+    g1, _, gid = worley((Q + warp) * 1.05, 20)
+    bubble = smooth(0.62, 0.08, f1) * smooth(0.35, 0.8, cid)  # iri və xırda qabarcıqlar
+    small = smooth(0.55, 0.1, g1) * smooth(0.45, 0.9, gid)
+    rough = fbm(Q * 1.5, 4, 13)
+    flat = {"tendir": 1.0, "turk": 0.25, "tombik": 0.75}[kind]
+    skin = smooth(0.12, 0.75, hgt) * (1 - crumb)
+    z = P[..., 2] + skin * (1.0 if top else 0.35) * (0.42 * n + flat * (0.34 * bubble + 0.13 * small) + 0.05 * rough)
+    # xırda qırışlar
+    wr = np.abs(perlin(Q * np.array([0.9, 2.2, 1.0]) + warp, 27))
+    z = z - skin * 0.022 * smooth(0.10, 0.0, wr)
+    cut = 0 * x + 9
     if kind == "turk" and top:  # çəpinə kəsiklər
-        cut = np.abs(((x + 0.55 * y) / 4.2 + 0.5) % 1 - 0.5) * 4.2
-        z = z - 0.32 * smooth(0.5, 0.05, cut) * smooth(0.55, 0.9, hgt[None, :]) * smooth(9.5, 8.5, np.abs(x))
-    # yumşaq içi: kənara doğru qalxan çuxur
-    w1, _, _ = worley(P * 2.6, 6)
-    hollow = 0.55 * np.clip(1 - (rad[None, :] / 0.9) ** 4, 0, 1)
-    z = z + crumb * (hollow * (0.8 if not top else 0.6) - 0.02 + 0.10 * fbm(P * 1.5, 3, 7) + 0.10 * smooth(0.4, 0.1, w1))
-    gold = {"tendir": (lin(240, 200, 140), lin(214, 150, 84), lin(150, 80, 36)), "turk": (lin(238, 184, 104), lin(218, 140, 60), lin(172, 92, 34)), "tombik": (lin(242, 208, 152), lin(222, 164, 96), lin(160, 90, 42))}[kind]
-    c = mix(gold[0], gold[1], smooth(0.05, 0.75, hgt[None, :] + 0.5 * n))
+        cut = np.abs(((x + 0.7 * y + 0.4 * n) / 4.2 + 0.5) % 1 - 0.5) * 4.2
+        z = z - 0.34 * smooth(0.55, 0.05, cut) * smooth(0.5, 0.9, hgt) * smooth(10, 8.5, np.abs(x))
+    # məsaməli yumşaq iç: ortası çökük, kənarı qalxır
+    big, _, bid = worley((Q + warp * 0.5) * 1.5, 6)
+    tiny, _, tid = worley(Q * 4.2, 7)
+    pores = smooth(0.42, 0.12, big) * (bid > 0.55) + 0.55 * smooth(0.45, 0.15, tiny) * (tid > 0.4)
+    hollow = (0.5 if not top else 0.42) * H * thin * np.clip(1 - (rad / 0.93) ** (4 if not top else 5), 0, 1)
+    z = z + crumb * (hollow + 0.10 * fbm(Q * 0.9, 4, 7) + 0.13 * pores * smooth(1.0, 0.85, rad))
+
+    base, gold, brown = {"tendir": (lin(240, 206, 152), lin(222, 164, 98), lin(168, 96, 44)), "turk": (lin(238, 186, 108), lin(216, 142, 64), lin(166, 88, 34)), "tombik": (lin(242, 210, 156), lin(224, 170, 104), lin(166, 98, 46))}[kind]
+    c = mix(base, gold, smooth(-0.05, 0.75, 0.75 * hgt + 0.7 * n + 0.25 * rough))
     if kind == "turk":
-        c = mix(c, gold[2], 0.55 * smooth(0.5, 1.1, hgt[None, :] + 0.6 * n))
-        c = mix(c, lin(248, 218, 160), (0.8 * smooth(0.45, 0.1, cut) * smooth(0.55, 0.9, hgt[None, :]) * smooth(9.5, 8.5, np.abs(x))) if top else 0 * x)
+        c = mix(c, brown, 0.6 * smooth(0.55, 1.15, hgt + 0.6 * n + 0.2 * rough))
+        if top:
+            c = mix(c, lin(246, 216, 160), 0.8 * smooth(0.5, 0.1, cut) * smooth(0.5, 0.9, hgt) * smooth(10, 8.5, np.abs(x)))
     else:
-        toast = smooth(0.15, 0.6, 0.7 * fbm(P * 0.7, 4, 23) + 0.55 * bubble)
-        c = mix(c, gold[2], 0.75 * toast * smooth(0.2, 0.6, hgt[None, :]))
-        c = mix(c, lin(70, 38, 22), 0.55 * smooth(0.6, 1.0, toast * (0.6 + bubble)) * flat)
-    soft = mix(lin(252, 238, 206), lin(243, 218, 172), smooth(-0.1, 0.6, fbm(P * 0.9, 4, 31) + 0.6 * smooth(0.75, 1, rad)[None, :]))
+        toast = smooth(0.25, 0.95, 0.85 * bubble + 0.55 * small + 0.55 * rough + 0.35 * n)
+        c = mix(c, brown, 0.8 * toast * smooth(0.15, 0.55, hgt))
+        c = mix(c, lin(82, 42, 20), 0.7 * smooth(0.95, 1.5, bubble + 0.6 * small + 0.6 * rough) * flat)
+        flour = smooth(0.15, 0.55, fbm(Q * 0.55, 3, 33)) * smooth(-0.1, 0.4, perlin(Q * 7, 34))
+        c = mix(c, lin(250, 238, 216), 0.32 * flour * (1 - toast) * skin)
+    if not top:
+        c = mix(c, brown, 0.35 * smooth(0.5, 1.0, hgt))
+    soft = mix(lin(255, 240, 206), lin(250, 224, 176), smooth(-0.2, 0.5, fbm(Q * 0.7, 4, 31)))
+    soft = mix(soft, lin(236, 200, 146), 0.5 * np.clip(pores, 0, 1))
+    soft = mix(soft, lin(226, 172, 106), 0.75 * smooth(0.84, 0.965, rad + 0.04 * n + 0.02 * rough))  # kənar qızarıb
     c = mix(c, soft, crumb)
-    m = material(f"corek-{kind}", sss=0.12, sss_scale=0.25, sss_radius=(1, 0.6, 0.3), spec=0.35, coat=0.25 if kind == "turk" else 0.04, coat_rough=0.35, bumps=[(3, 0.12, 0.1), (13, 0.18, 0.03)])
+    # bütöv əyilmə: çörək heç vaxt düz oval olmur
+    y = y + 0.4 * np.sin(x * 0.17 + 0.6)
+    lift = 0.0035 * x * x if kind != "tombik" else 0 * x
+    V = np.stack([x, y, (z + lift * 0.5) if top else (low - z + lift)], -1).reshape(-1, 3)
     F = faces(nu, nr, wrap_u=True)
-    return mesh("corek", np.stack([x, y, z if top else -z], -1), F if top else F[:, ::-1], rgba(c, 0.55 + 0.25 * crumb), m)
+    info = np.stack([crumb, np.broadcast_to(rad, crumb.shape), np.broadcast_to(sa, crumb.shape)], -1).reshape(-1, 3)
+    return V, info, (F if top else F[:, ::-1]), rgba(c, 0.52 + 0.3 * crumb)
+
+
+def bread_mesh(kind, top, keep=None):
+    V, info, F, C = _half(kind, top)
+    m = material(f"corek-{kind}", sss=0.14, sss_scale=0.25, sss_radius=(1, 0.6, 0.3), spec=0.35, coat=0.22 if kind == "turk" else 0.05, coat_rough=0.4, bumps=[(4, 0.16, 0.1), (16, 0.25, 0.03), (45, 0.2, 0.01)])
+    return mesh("corek", V, F if keep is None else F[keep(info)[F].all(1)], C, m)
+
+
+def floor(kind):
+    """Alt yarının içindəki çuxurun dibi masadan nə qədər yuxarıdır"""
+    V, info = half_bread(kind, False)
+    return float(np.median(V[(info[:, 0] > 0.5) & (info[:, 1] < 0.15), 2]))
+
+
+def shut(kind, z):
+    """z: içliyin üstü. Qapaq onun üstünə söykənir"""
+    need = math.degrees(math.atan2(max(0.0, z - BREADS[kind][2] + 0.4), 1.15 * BREADS[kind][1]))
+    return min(SHUT, key=lambda d: abs(d - need))
+
+
+def turned(kind, ob):
+    ob.data.transform(Matrix.Rotation(math.radians(TURN[kind]), 4, "Z"))
+    ob.data.update()
+    return ob
 
 
 def bottom(kind):
-    o = half_bread(kind, False)
-    o.location.z = BREADS[kind][2]
-    return bake([o])[0]
+    return turned(kind, bread_mesh(kind, False))
+
+
+def lip(kind):
+    """Alt yarının ön kənarı: içliyin önündə durur. Qalan hissəsi görünmür, amma arxasını örtür."""
+    front = lambda i: (i[:, 2] < -0.06) & ((i[:, 0] < 0.5) | (i[:, 1] > 0.925))
+    turned(kind, bread_mesh(kind, False, lambda i: ~front(i))).is_holdout = True
+    return turned(kind, bread_mesh(kind, False, front))
+
+
+def hinge(kind, deg):
+    y, z = BREADS[kind][1] * 0.95, BREADS[kind][2]
+    return Matrix.Translation((0, y, z)) @ Matrix.Rotation(-math.radians(deg), 4, "X") @ Matrix.Translation((0, -y, 0))
 
 
 def lid(kind, deg):
     """Üst yarı arxadakı menteşə ətrafında açılır: 180 kitab kimi açıq, 0 bağlı"""
-    o = half_bread(kind, True)
-    y, low, high = BREADS[kind][1] * 0.94, *BREADS[kind][2:4]
-    z = low + (high - low + 0.2) * (1 - math.cos(math.radians(deg))) / 2  # açıq qapaq masaya girməsin
-    o.data.transform(Matrix.Translation((0, y, z)) @ Matrix.Rotation(-math.radians(deg), 4, "X") @ Matrix.Translation((0, -y, 0)))
-    o.data.update()
-    return o
+    o = bread_mesh(kind, True)
+    V = points(o).astype(float)
+    # açılanda çörək menteşənin yanında bükülür, ucu isə öz ağırlığından bir az geri qalır
+    V[:, 2] += 0.012 * math.sin(math.radians(min(deg, 90))) * (V[:, 1] - BREADS[kind][1]) ** 2
+    put(o, V)
+    o.data.transform(hinge(kind, deg))
+    return turned(kind, o)
+
+
+def under_lid(kind, deg):
+    """İçliyin ön divarı: qapağın kölgəsi bunun üstünə düşür"""
+    A, B, low = BREADS[kind][:3]
+    a, t = np.meshgrid(np.linspace(math.pi * 1.02, math.pi * 1.98, 160), np.linspace(0, 1, 30), indexing="ij")
+    y = 0.78 * B * np.sin(a)
+    top = low + (0.95 * B - y) * math.tan(math.radians(deg)) + 0.35
+    P = np.stack([0.86 * A * np.cos(a), y + 0.8 * t, low + (top - low) * t], -1)
+    return turned(kind, mesh("divar", P, faces(160, 30), np.ones(P.shape) * lin(150, 100, 70), plain("divar", lin(150, 100, 70))))

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { customMeal } from "@/lib/customMeal";
 import { picOf } from "@/lib/builder";
@@ -14,9 +15,12 @@ import Dialog from "./Dialog";
 import FavButton from "./FavButton";
 import FoodStack from "./FoodStack";
 import { Stepper } from "./Form";
-import { sceneOf } from "./ItemPhoto";
+import { sceneOf, tableOf } from "./ItemPhoto";
 import css from "./ProductDialog.module.css";
 import ui from "./ui.module.css";
+
+/** 3D görünüşün kodu yalnız düymə basılanda yüklənir */
+const TableView = dynamic(() => import("./TableView"), { ssr: false });
 
 export default function ProductDialog({ item: p, onClose }: { item: Item; onClose: () => void }) {
   const [custom, setCustom] = useState(false);
@@ -29,12 +33,15 @@ function ProductForm({ item: p, original, toggle, onClose }: { item: Item; origi
   const [step, setStep] = useState(0);
   /** Bükülmüş rollun, bağlı dönərin içinə baxmaq */
   const [open, setOpen] = useState(false);
+  /** Yemək 3D-də və müştərinin öz masasında */
+  const [table, setTable] = useState(false);
   const [chosen, setChosen] = useState(() => p.build ? [] : groups.filter((g) => g.required).map((g) => g.choices[0].id));
   const [qty, setQty] = useState(1);
   const picked = (g: Group) => g.choices.some((c) => chosen.includes(c.id));
   /** Seçilməmiş birinci məcburi qrupun sırası. Hamısı seçiləndə burgerin üst çörəyi qoyulur. */
   const missing = groups.findIndex((g) => g.required && !picked(g));
   const scene = sceneOf(p, chosen, missing < 0, open);
+  const food = missing < 0 ? tableOf(p, chosen) : undefined;
 
   // Telefonda qruplar yan-yanadır və sürüşdürülür, geniş ekranda alt-alta görünür (ProductDialog.module.css)
   const track = useRef<HTMLDivElement>(null);
@@ -81,6 +88,7 @@ function ProductForm({ item: p, original, toggle, onClose }: { item: Item; origi
       {scene?.fold && missing < 0 && <button type="button" className={css.mode} data-fold onClick={() => setOpen(!open)}>
         {!open ? "İçinə bax" : scene.fold.whole ? "Bük" : "Bağla"}
       </button>}
+      {food && <button type="button" className={css.mode} data-table onClick={() => setTable(true)}>Masamda göstər</button>}
       {original.customizable && <button type="button" className={css.mode} onClick={toggle}>
         {p.build ? "← Hazır reseptə qayıt" : "Sıfırdan yığ →"}
       </button>}
@@ -129,8 +137,9 @@ function ProductForm({ item: p, original, toggle, onClose }: { item: Item; origi
   // Solda məhsulun özü, sağda seçimləri. Seçimi olmayan məhsulun məlumatı sağa keçir.
   const plain = !groups.length;
   return (
-    <Dialog title={p.name} onClose={onClose} wide="board">
-      <div className={css.board} data-plain={plain || undefined}>
+    <Dialog title={p.name} onClose={table ? () => setTable(false) : onClose} wide={table ? "table" : "board"}>
+      {table && food && <TableView item={p} chosen={chosen} food={food} />}
+      <div className={css.board} data-plain={plain || undefined} style={table ? { display: "none" } : undefined}>
         <div className={css.dish}>
           <div className={css.stage}>
             {scene ? <FoodStack key={replay} scene={scene} /> : <img className={css.photo} src={imageOf(p, chosen)} alt="" width={480} height={360} />}
