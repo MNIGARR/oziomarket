@@ -9,8 +9,13 @@
 @keyframes dim { from { opacity: 0; } }
 .sheet { position: relative; }
 .close { position: absolute; z-index: 2; right: 12px; top: 12px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); }
-/* Yığılan yeməyin şəkli yuxarıda qalır, bağlama düyməsi də onunla */
-.sheet:has(canvas) > .close { position: sticky; float: right; margin: 12px 12px -56px 0; }
+/* Məhsulun şəkli yuxarıda qalır, bağlama düyməsi də onunla */
+.dialog[data-wide="board"] .sheet > .close { position: sticky; float: right; margin: 12px 12px -56px 0; }
+/* İki sütunlu pəncərə: enini içindəki verir, sütunlar özü sürüşür */
+@media (min-width: 900px) {
+  .dialog[data-wide="board"] { width: fit-content; overflow: hidden; }
+  .dialog[data-wide="board"] .sheet > .close { position: absolute; float: none; margin: 0; }
+}
 .close:hover { background: var(--surface-hover); }
 
 @media (max-width: 560px) {

@@ -131,6 +131,13 @@ img { display: block; }
 .action:hover { color: var(--pink-text); }
 /* Düymə keçiləcək temanı göstərir: tünddə günəş, açıqda ay */
 [data-theme="light"] .to-light, [data-theme="dark"] .to-dark { display: none; }
+/* Radio .actions-dan kənardadır ki, telefonda axtarışın yanına düşsün */
+.radio { flex: none; margin-left: calc(24 * var(--u)); }
+.radio + audio + .actions { margin-left: calc(18 * var(--u)); }
+.radio[aria-pressed="true"] { color: var(--pink-text); }
+/* Mahnı səslənəndə radiodan notlar qalxır */
+.radio[data-playing]::before, .radio[data-playing]::after { content: "♪" / ""; position: absolute; top: -4px; right: -4px; font-size: 15px; line-height: 1; pointer-events: none; }
+.radio[data-playing]::before { content: "♫" / ""; right: auto; left: -4px; opacity: 0; }
 .has-dot::after {
   content: ""; position: absolute; top: calc(-3 * var(--u)); right: calc(-1 * var(--u));
   width: calc(11 * var(--u)); height: calc(11 * var(--u)); border-radius: 50%; background: var(--pink-text);
@@ -286,6 +293,8 @@ img { display: block; }
   .action, .burger { width: 44px; height: 44px; }
   .burger { display: grid; place-items: center; }
   .burger .icon { width: 28px; height: 28px; }
+  .radio { margin-left: 12px; }
+  .radio + audio + .actions { margin-left: 6px; }
   .has-dot::after { top: 6px; right: 7px; }
 
   .hero { --t: var(--u); height: auto; display: grid; grid-template-columns: minmax(0, 1fr) 46%; align-items: center; }
@@ -333,11 +342,13 @@ img { display: block; }
   .header { height: 116px; padding: 0 8px 10px 16px; flex-wrap: wrap; align-content: space-between; }
   .logo { margin-right: 0; }
   .logo svg { width: clamp(80px, 26.6cqw, 104px); height: 46px; margin-top: 7px; }
-  .search { order: 1; flex: 0 0 calc(100% - 8px); max-width: none; }
+  .search { order: 1; flex: 0 0 calc(100% - 56px); max-width: none; margin-right: 0; }
   .menu { padding: 12px 16px 20px; max-height: calc(100vh - 116px); }
   .cat-list { grid-template-columns: 1fr; }
   .actions { gap: 0; margin-left: auto; height: 60px; }
   .action, .burger { width: clamp(29px, 9.2cqw, 40px); }
+  .radio { order: 2; width: 44px; margin: 0 8px 0 4px; }
+  .radio + audio + .actions { margin-left: auto; }
   .cart { width: 52px; height: 38px; margin: 0 2px 0 4px; }
   .cart .icon, .action .icon { width: 25px; height: 25px; }
 

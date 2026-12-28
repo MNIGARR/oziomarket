@@ -15,6 +15,7 @@ import CategoryIcon from "./CategoryIcon";
 import Icon from "./Icon";
 import Login from "./Login";
 import NoticeWatch from "./NoticeWatch";
+import Radio from "./Radio";
 import SearchForm from "./SearchForm";
 import SmartLink from "./SmartLink";
 import ThemeToggle from "./ThemeToggle";
@@ -120,6 +121,7 @@ export default function Header() {
         <UrlSearch />
       </Suspense>
 
+      <Radio />
       <div className="actions">
         <ThemeToggle />
         <Link className="action" href="/sevimliler" aria-label={likes ? `Sevimlilər: ${likes}` : "Sevimlilər"} onClick={closeAll}>

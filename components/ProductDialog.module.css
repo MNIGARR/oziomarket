@@ -1,4 +1,4 @@
-.photo { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; background: #fff; }
+.photo { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: #fff; }
 .body { padding: 1.3rem 1.5rem 1.5rem; line-height: 1.4; }
 .price { display: flex; align-items: baseline; gap: .6rem; margin: .2rem 0 .7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .price b { color: var(--pink-text); font-size: 19px; }
@@ -13,7 +13,7 @@
 .bar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 1rem; padding: 1rem 1.5rem; background: var(--bar); border-top: 1px solid var(--line); }
 .bar > button { flex: 1; font-variant-numeric: tabular-nums; }
 
-/* Yığılan burger və ya pizza: seçim edəndə göz qabağında qalır */
+/* Məhsulun şəkli: seçim edəndə göz qabağında qalır */
 .stage { position: sticky; top: 0; z-index: 1; border-bottom: 1px solid var(--line); }
 @media (max-height: 640px) { .stage { position: static; } }
 
@@ -28,3 +28,31 @@
 .body .tiles label:has(:checked) { border-color: var(--pink-text); box-shadow: inset 0 0 0 1px var(--pink-text); }
 .body .tiles label:has(:focus-visible) { outline: 3px solid var(--pink-text); outline-offset: 2px; }
 .body .tiles input:focus-visible { outline: none; }
+/* Əlavənin işarəsi: "+" əlavə edir, "−" çıxarır */
+.body .tiles input[type="checkbox"] { appearance: none; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(currentColor 0 0) center / 10px 2px no-repeat, linear-gradient(currentColor 0 0) center / 2px 10px no-repeat, var(--surface-hover); color: var(--ink); cursor: pointer; }
+.body .tiles input[type="checkbox"]:checked { background: linear-gradient(currentColor 0 0) center / 10px 2px no-repeat, var(--pink); color: #fff; }
+
+/* Dar ekranda bir sütun: şəkil yuxarıda qalır, seçimlər altından sürüşür */
+.dish, .parts { display: contents; }
+.parts h3 { display: none; }
+.dish .body { padding-bottom: 0; }
+.board:not([data-plain]) .parts .body { padding-top: 0; }
+
+/* Geniş ekranda solda məhsul, sağda seçimlər. Hündürlüyü sol sütun verir, sağdakı siyahı özü sürüşür. */
+@media (min-width: 900px) {
+  .board { width: min(1240px, 100vw - 48px); display: grid; grid-template-columns: min(680px, 56%, (90dvh - 200px) * 4 / 3) minmax(0, 1fr); grid-template-rows: minmax(min(90dvh, 700px), auto); max-height: min(90dvh, 860px); }
+  .board[data-plain] { width: min(1040px, 100vw - 48px); grid-template-columns: min(580px, 56%, 90dvh * 4 / 3) minmax(0, 1fr); grid-template-rows: auto; }
+  .board[data-plain] .stage { border-bottom: 0; }
+  .board[data-plain] .parts .body { padding-top: 1.7rem; }
+  .board[data-plain] .parts :global(.fav-title) { margin-right: 3.2rem; }
+  .board[data-plain] .parts h2 { font-size: 26px; }
+  .dish { display: block; min-height: 0; overflow: auto; }
+  .dish .stage { position: static; }
+  .dish .body { padding-bottom: 1.5rem; }
+  .parts { display: flex; flex-direction: column; min-height: 0; contain: size; border-left: 1px solid var(--line); }
+  .parts h3 { display: flex; flex: none; align-items: center; height: 69px; margin: 0; padding: 0 4.5rem 0 1.5rem; border-bottom: 1px solid var(--line); font-size: 19px; font-weight: 700; }
+  .parts .body { flex: 1; min-height: 0; overflow: auto; }
+  .parts .body .tiles { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .parts .tiles img { width: 88px; height: 88px; }
+  .parts .bar { position: static; }
+}

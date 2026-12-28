@@ -18,5 +18,8 @@ fx-wave::before {
 
 @media (prefers-reduced-motion: no-preference) {
   .dropdown-panel { transform-origin: 50% 0; animation: fx-drop .24s cubic-bezier(.2, 1.2, .4, 1); }
+  .radio[data-playing]::before, .radio[data-playing]::after { animation: fx-note 1.8s ease-out infinite both; }
+  .radio[data-playing]::before { animation-delay: .9s; }
 }
+@keyframes fx-note { from { opacity: 0; transform: translateY(10px) scale(.6); } 30% { opacity: 1; } to { opacity: 0; transform: translateY(-9px) rotate(14deg); } }
 @keyframes fx-drop { from { opacity: 0; transform: translateY(-10px) scale(.95); } }

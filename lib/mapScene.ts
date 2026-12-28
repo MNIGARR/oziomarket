@@ -26,7 +26,9 @@ const [FLAT, TALL] = [Math.sin(TILT), Math.cos(TILT)];
 /** Xırda və orta küçələr bu miqyasdan görünür, piksel/metr */
 const SMALL = 0.24, MID = 0.05;
 /** Bəzək toru: bir xana ekranda neçə pikseldir */
-const CELL = 86;
+const CELL = 100;
+/** Kuryerin bir metri neçə pikseldir: binalardan aydın kiçik qalmalıdır */
+const RIDER = 25;
 const STEP = 1.8;
 
 type Spot = { x: number; z: number };
@@ -177,7 +179,7 @@ export function createMapScene(canvas: HTMLCanvasElement, { marks, area, ride, o
     world.add(mesh);
     return mesh;
   };
-  const halos = { home: halo(22), rider: halo(38) };
+  const halos = { home: halo(18), rider: halo(20) };
   halos.home.position.set(last.x, 0, last.z);
 
   /* İşıq və kölgə ---------------------------------------------------------- */
@@ -341,15 +343,15 @@ export function createMapScene(canvas: HTMLCanvasElement, { marks, area, ride, o
       const kind = kinds.find((k) => (pick -= k.often) < 0) ?? kinds[3];
       if (!area.land.some((l) => inside(l, x, z)) || [...area.water, ...area.green].some((l) => inside(l, x, z))) return;
       const { far, dir } = nearest(shown, x, z);
-      const size = Math.min(1.4, (far * s - 4) / kind.r);
-      if (size < 0.5 || covers({ x, z }, kind.r * size, kind.h * size)) return;
+      const size = Math.min(1.9, (far * s - 4) / kind.r);
+      if (size < 0.8 || covers({ x, z }, kind.r * size, kind.h * size)) return;
       items.push({ mesh: kind.mesh, x, z, turn: Number.isFinite(far) ? dir : 0.6, size });
     });
     const parks = area.green;
-    cells(24 / s, (x, z, i, j) => {
+    cells(28 / s, (x, z, i, j) => {
       if (hash(i, j, 4) > 0.62 || !parks.some((l) => inside(l, x, z))) return;
       if (nearest(shown, x, z).far * s < 9 || covers({ x, z }, 6, 20)) return;
-      items.push({ mesh: trees[hash(i, j, 5) > 0.3 ? 0 : 1], x, z, turn: 0, size: 0.75 + hash(i, j, 6) * 0.4 });
+      items.push({ mesh: trees[hash(i, j, 5) > 0.3 ? 0 : 1], x, z, turn: 0, size: 1 + hash(i, j, 6) * 0.5 });
     });
   };
 
@@ -400,10 +402,10 @@ export function createMapScene(canvas: HTMLCanvasElement, { marks, area, ride, o
 
     // Dönəndə istiqamət kəskin dəyişməsin deyə qabaqdakı və arxadakı nöqtəyə baxılır
     const at = part * track.length;
-    const p = track.at(at), a = track.at(at - 16 * px), b = track.at(at + 16 * px);
+    const p = track.at(at), a = track.at(at - 9 * px), b = track.at(at + 9 * px);
     rider.position.set(p.x, 0, p.z);
     if (a.x !== b.x || a.z !== b.z) rider.rotation.y = Math.atan2(a.x - b.x, a.z - b.z);
-    rider.scale.setScalar(px * (W > 600 ? 56 : 46));
+    rider.scale.setScalar(px * RIDER);
     halos.rider.position.copy(rider.position);
     for (const h of Object.values(halos)) h.scale.setScalar(px);
     const more = track.length - at;
@@ -421,7 +423,7 @@ export function createMapScene(canvas: HTMLCanvasElement, { marks, area, ride, o
   const side = () => {
     const q = turned(track.at(Math.min(track.length, 60 / fit)));
     const [x, y] = seen(first);
-    const [above, below] = [y > 200, y < H - 125 || x > 330];
+    const [above, below] = [y > 165, y < H - 125 || x > 330];
     marks.venue.dataset.side = (q.z > turned(first).z && above) || !below ? "up" : "down";
   };
 

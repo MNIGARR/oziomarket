@@ -29,7 +29,7 @@
 
 .shop, .goal { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
 .shop b { position: absolute; left: 0; display: flex; align-items: center; gap: .45rem; padding: .25rem .8rem .25rem .3rem; border-radius: 99px; background: #fff; color: #2a151d; font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 10px rgb(0 0 0 / .22); transform: translate(-50%, 20px); }
-.shop[data-side="up"] b { transform: translate(-50%, calc(-100% - 92px)); }
+.shop[data-side="up"] b { transform: translate(-50%, calc(-100% - 48px)); }
 .shop img { width: 28px; height: 28px; border-radius: 50%; object-fit: contain; }
 .shop :global(.icon) { width: 24px; height: 24px; margin: 2px; color: #cc1053; }
 .goal :global(.icon) { position: absolute; left: -29px; top: -55px; width: 58px; height: 58px; color: var(--map-route); filter: drop-shadow(0 3px 5px rgb(0 0 0 / .3)); }
