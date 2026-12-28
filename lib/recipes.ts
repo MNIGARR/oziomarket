@@ -56,7 +56,7 @@ export const recipes: Recipe[] = [
       own("Qaynar su", 100, "ml"),
       buy("Sadə peçenye", 100, "q", "market.277", 175),
       buy("Həll olunan kofe", 1, "xörək qaşığı", "market.035", 9),
-      buy("Bal", 2, "xörək qaşığı", "pendir.bal", 24, true),
+      own("Bal", 2, "xörək qaşığı"),
       own("Kakao", 1, "xörək qaşığı"),
     ],
     steps: [
@@ -118,8 +118,8 @@ export const recipes: Recipe[] = [
     time: 40, wait: "1 saat soyuducuda", serves: 4,
     ingredients: [
       buy("Südlü şokolad", 300, "q", "sirniyyat.sokolad2", 100),
-      buy("Püstə", 150, "q", "pendir.puste", 200),
-      buy("Kərə yağı", 30, "q", "pendir.kere", 200),
+      own("Püstə", 150, "q"),
+      buy("Kərə yağı", 30, "q", "market.430", 180),
       own("Kadayıf", 100, "q"),
       own("Tahin", 1, "xörək qaşığı"),
       buy("Günəbaxan yağı", 2, "xörək qaşığı", "market.415", 130, true),
@@ -138,7 +138,7 @@ export const recipes: Recipe[] = [
     text: "Finlandiyalı bloger Jenni Häyrinen bu resepti 2019-cu ildə paylaşdı. 2021-də isə resept TikTok-a düşdü və mağazalarda feta qıtlığı yaratdı. Bütün işi soba görür.",
     time: 40, serves: 4,
     ingredients: [
-      buy("Feta", 200, "q", "pendir.feta", 200),
+      own("Feta", 200, "q"),
       buy("Pomidor", 600, "q", "goyerti.pomidor", 1000),
       buy("Qısa makaron", 350, "q", "market.256", 500),
       buy("Reyhan", 0.5, "dəstə", "goyerti.reyhan", 1),
@@ -201,10 +201,10 @@ export const recipes: Recipe[] = [
     ingredients: [
       buy("Qısa makaron", 220, "q", "market.256", 500),
       buy("Tomat pastası", 4, "xörək qaşığı", "market.153", 20),
-      buy("Parmezan", 30, "q", "pendir.parmezan", 150),
+      own("Parmezan", 30, "q"),
       buy("Reyhan", 0.5, "dəstə", "goyerti.reyhan", 1),
       buy("Zeytun yağı", 2, "xörək qaşığı", "market.425", 50, true),
-      buy("Kərə yağı", 15, "q", "pendir.kere", 200, true),
+      buy("Kərə yağı", 15, "q", "market.430", 180, true),
       buy("Pul bibər", 1, "çay qaşığı", "market.210", 25, true),
       own("Qaymaq, 20%", 120, "ml"),
       own("Soğan", 0.5, "baş"),

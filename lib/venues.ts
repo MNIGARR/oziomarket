@@ -98,7 +98,7 @@ const restaurants: Row[] = [
 ];
 
 const shops: Row[] = [
-  ["market", "OZİO Market", "supermarket", "Gündəlik ərzaq və ev üçün mallar", "#cc1053", 4.8, [30, 45], 2.5, 15, 50, [8, 24], O],
+  ["market", "OZİO onlayn marketi", "supermarket", "Gündəlik ərzaq və ev üçün mallar", "#cc1053", 4.8, [30, 45], 2.5, 15, 50, [8, 24], { ...O, banner: true }],
   ["grandmart", "Grandmart", "supermarket", "Supermarket", "#e85a1c", 4.7, [30, 40], 2, 15, 45, [0, 24], { ...O, banner: true }],
   ["bolmart", "Bolmart", "supermarket", "Supermarket", "#c22026", 4.5, [30, 45], 2, 15, 45, [8, 24], { ...O, banner: true }],
   ["vumart", "Vumart", "supermarket", "Supermarket", "#ffc000", 4.6, [30, 45], 2, 15, 45, [8, 24], { ...O, banner: true }],
@@ -114,7 +114,6 @@ const shops: Row[] = [
   ["vereq", "Vərəq", "kitab", "Kitab, dəftər, qələm", "#6b4a2b", 4.6, [30, 45], 2, 8, 40, [9, 22]],
   ["gul", "Gül köşkü", "gul", "Buket və dibçək gülləri", "#a31246", 4.8, [35, 50], 4, 20, 80, [9, 24]],
   ["goyerti", "Göyərti bazarı", "dukan", "Tərəvəz, meyvə, göyərti", "#37702b", 4.6, [25, 35], 2, 10, 35, [8, 22]],
-  ["pendir", "Pendir dükanı", "dukan", "Pendir, kərə yağı, bal", "#a06a00", 4.8, [30, 40], 2.5, 12, 45, [9, 24]],
   ["sirniyyat", "Şirniyyat qutusu", "dukan", "Tort, ekler, şokolad", "#b0466f", 4.7, [25, 35], 2, 8, 30, [9, 24]],
 ];
 

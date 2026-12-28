@@ -44,7 +44,7 @@ const make = (size: Size, base: Partial<Hero>) => ([id, name, power, what, where
 
 /** Şəkil: public/heroes/{id}.webp */
 const small: Row[] = [
-  ["hero", "Hero", "Lider", "OZİO Market məhsulları", at("market")],
+  ["hero", "Hero", "Lider", "OZİO onlayn marketinin məhsulları", at("market")],
   ["girl", "Girl", "Gözəllik", "Makiyaj və dəriyə baxım", section(/Makiyaj|Dəriyə/)],
   ["bot", "Bot", "Robot", "Klaviatura, siçan və adapter", section(/Klaviatura|Siçan|Hab və/)],
   ["dog", "Dog", "Sədaqət", "İt yemi və ləzzətlər", both(tag("heyvan"), section(/^İt /))],
@@ -54,7 +54,7 @@ const small: Row[] = [
   ["bunny", "Bunny", "Vitamin", "Tərəvəz və göyərti", section(/^(Tərəvəz|Göyərti)$/)],
   ["penguin", "Penguin", "Buz", "Su", section(/^Su$/)],
   ["unicorn", "Unicorn", "Sehr", "Tort və desert", section(/[Tt]ort|^Desert$|Cookie|Donat|Rulet|Şirniyyat(?! bişirmək)/)],
-  ["bear", "Bear", "Bal", "Pendir, kərə yağı və bal", at("pendir")],
+  ["bear", "Bear", "Süd", "Süd və kərə yağı", section(/^Süd və kərə/)],
   ["fox", "Fox", "Hiylə", "Dünya mətbəxi", tag("dunya")],
   ["shark", "Shark", "Okean", "Suşi və roll", tag("susi")],
   ["lion", "Lion", "Şah", "Dönər və kabab", tag("doner")],

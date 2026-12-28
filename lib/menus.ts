@@ -1546,23 +1546,6 @@ export const menus: Record<string, Menu> = {
       ["ciyelek", "Çiyələk", "500 q", 6.5, "İstixana.", { out: true }],
     ],
   },
-  pendir: {
-    Pendir: [
-      ["mozzarella", "Mozzarella", "250 q", 5.9, "Duzlu suda, yumşaq."],
-      ["mocarella-top", "Burrata", "200 q", 8.5, "İçi qaymaqlı."],
-      ["feta", "Feta", "200 q", 4.8, "Qoyun südündən.", { was: 5.6 }],
-      ["cedar", "Çedar", "200 q", 5.4, "Dörd ay yetişib."],
-      ["brinza", "Bri", "150 q", 7.2, "Ağ qabıqlı, yumşaq."],
-      ["parmezan", "Parmezan", "150 q", 9.8, "24 ay yetişib."],
-      ["qoyun-pendiri", "Qauda", "250 q", 6.4, "Bütöv başdan kəsilir."],
-    ],
-    "Yanına": [
-      ["kere", "Kərə yağı", "200 q", 5, "Duzsuz."],
-      ["bal", "Bal", "500 q", 12.5, "Çöl çiçəkləri."],
-      ["qoz", "Qoz", "250 q", 5.2, "Qabıqlı."],
-      ["puste", "Püstə", "200 q", 7.9, "Duzlu, qovrulmuş."],
-    ],
-  },
   sirniyyat: {
     "Tort və xəmir": [
       ["tort", "Şokoladlı tort", "1 kq", 24, "8–10 nəfərlik."],

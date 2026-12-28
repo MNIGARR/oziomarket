@@ -2,9 +2,12 @@
 /* Qəhrəman kartları müdirin afişindəki kimi hər iki rejimdə axşam şəhəri fonundadır */
 .head, .face, .stage, .back { --dusk: linear-gradient(180deg, #4a2160, #a63a78 52%, #f08c86 80%, #4b1a3f); }
 
-.head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.5rem; overflow: clip; padding: 0 2.4rem; border-radius: 26px; background: url("/heroes/qalaktika.webp") right -225px top -118px / 1000px 422px no-repeat, url("/heroes/ulduzlar.webp") 0 0 / 600px 400px, linear-gradient(100deg, #2a0f33, #5c0d3a 60%, #8a0f43); background-blend-mode: screen; color: #fff; }
+.head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.5rem; overflow: clip; padding: 0 2.4rem; border-radius: 26px; background: url("/heroes/qalaktika.webp") right -225px top -118px / 1000px 422px no-repeat, linear-gradient(100deg, #2a0f33, #5c0d3a 60%, #8a0f43); background-blend-mode: screen; color: #fff; position: relative; isolation: isolate; }
+/* Ulduzlar iki qatdır, növbə ilə sönüb-yanır */
+.head::before, .head::after { content: ""; position: absolute; inset: 0; z-index: -1; background: url("/heroes/ulduzlar.webp") 0 0 / 600px 400px; mix-blend-mode: screen; pointer-events: none; animation: twinkle 3.5s ease-in-out infinite alternate; }
+.head::after { background-position: 310px 170px; background-size: 720px 480px; animation-duration: 5s; animation-delay: -5s; }
 /* Öz səhifəsində lövhə enlidir: nüvə yazı ilə heyət arasındakı boşluqda görünür */
-@media (min-width: 1360px) { .head:not([data-home]) { background-position: right 110px top -100px, 0 0, 0 0; } }
+@media (min-width: 1360px) { .head:not([data-home]) { background-position: right 110px top -100px, 0 0; } }
 .head > div { padding: 2.2rem 0; }
 .head .headTitle { font-size: clamp(27px, 3.2cqw, 44px); font-weight: 800; line-height: 1.1; letter-spacing: -.03em; text-wrap: balance; }
 .head > div p { margin-top: .6rem; font-size: 1.125rem; }
@@ -126,6 +129,7 @@
 @keyframes shake { 0%, 100% { transform: none; } 15%, 45%, 75% { transform: rotate(-5deg) scale(1.03); } 30%, 60%, 90% { transform: rotate(5deg) scale(1.05); } }
 @keyframes lid { to { transform: scaleY(0); } }
 @keyframes inside { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes twinkle { from { opacity: .15; } to { opacity: 1; } }
 @keyframes show { to { opacity: 1; } }
 @keyframes turn { to { rotate: 360deg; } }
 @keyframes leave { to { transform: translateY(70%) scale(.8); opacity: 0; } }
@@ -137,7 +141,7 @@
 @media (max-width: 767px) { .home { padding: 24px 16px 0; } }
 @media (max-width: 1100px) { .grid[data-size=big] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
-  .head { grid-template-columns: 1fr; gap: 0; padding: 0 1.4rem; background-position: 50% 30px, 0 0, 0 0; background-size: 720px 304px, 600px 400px, auto; }
+  .head { grid-template-columns: 1fr; gap: 0; padding: 0 1.4rem; background-position: 50% 30px, 0 0; background-size: 720px 304px, auto; }
   .head > div { padding: 1.6rem 0 .8rem; }
   .crew { justify-content: center; height: 190px; }
   .grid, .grid[data-size=big] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -146,7 +150,7 @@
   .box { grid-template-columns: 110px minmax(0, 1fr); gap: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .art, .art *, .stage, .stage * { animation: none !important; }
+  .head::before, .head::after, .art, .art *, .stage, .stage * { animation: none !important; }
   .stage[data-open] .chest { opacity: 0; }
   .stage[data-open] .spin { transform: rotateY(180deg); }
 }

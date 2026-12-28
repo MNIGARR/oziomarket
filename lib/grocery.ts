@@ -1,5 +1,5 @@
 /**
- * Marketlərin ortaq rəfi: Vumart-ın 500 məhsulu. OZİO Market, Grandmart, Bolmart, Vumart və Megastore eyni siyahını göstərir.
+ * Marketlərin ortaq rəfi: Vumart-ın 500 məhsulu. OZİO onlayn marketi, Grandmart, Bolmart, Vumart və Megastore eyni siyahını göstərir.
  * Qiymət cədvəldəki pərakəndə qiymətdir (₼). Şəkil: public/foods/market/{nömrə}.webp.
  * Kisə ilə gələn bəzi mallarda (un, şəkər tozu, düyü) cədvəldəki qiymət 1 kq üçündür, vahid də ona görə "1 kq" yazılıb.
  */
