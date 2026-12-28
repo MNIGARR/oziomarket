@@ -1,11 +1,12 @@
 import type { Layer } from "@/lib/builder";
 
 const sauces: Record<string, string> = {
+  "sari-1": "#e7aa36", "baffalo-1": "#db5317", "cili-1": "#b22015",
   "pomidor-sousu-1": "#d93413", "ranc-1": "#fff2cf", "barbekyu-1": "#792913",
 };
 
 export function duration(layer: Layer) {
-  if (!layer.src.startsWith("/qatlar/pizza/") || /^(nazik|klassik)-/.test(layer.key)) return 320;
+  if (!layer.src.startsWith("/qatlar/pizza/") || /^(nazik|klassik|qab|bagli|kruassan)-/.test(layer.key)) return 320;
   return sauces[layer.key] ? 1050 : 840;
 }
 

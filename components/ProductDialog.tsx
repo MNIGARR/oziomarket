@@ -24,6 +24,7 @@ export default function ProductDialog({ item: p, onClose }: { item: Item; onClos
 
 function ProductForm({ item: p, original, toggle, onClose }: { item: Item; original: Item; toggle: () => void; onClose: () => void }) {
   const groups = p.groups ?? [];
+  const [replay, setReplay] = useState(0);
   const [step, setStep] = useState(0);
   const [chosen, setChosen] = useState(() => p.build ? [] : groups.filter((g) => g.required).map((g) => g.choices[0].id));
   const [qty, setQty] = useState(1);
@@ -50,6 +51,7 @@ function ProductForm({ item: p, original, toggle, onClose }: { item: Item; origi
     <>
       <div className="fav-title"><h2>{p.name}</h2><FavButton kind="items" id={original.id} name={p.name} /></div>
       <p className={css.price}><b>{money(p.price)}</b>{p.was && <s>{money(p.was)}</s>}<span>{p.unit}</span></p>
+      {p.recipe && <button type="button" className={css.replay} onClick={() => setReplay(n => n + 1)}>↻ Yenidən göstər</button>}
       {original.customizable && <button type="button" className={css.mode} onClick={toggle}>
         {p.build ? "← Hazır reseptə qayıt" : "Sıfırdan yığ →"}
       </button>}
@@ -98,7 +100,7 @@ function ProductForm({ item: p, original, toggle, onClose }: { item: Item; origi
       <div className={css.board} data-plain={plain || undefined}>
         <div className={css.dish}>
           <div className={css.stage}>
-            {scene ? <FoodStack scene={scene} /> : <img className={css.photo} src={imageOf(p, chosen)} alt="" width={480} height={360} />}
+            {scene ? <FoodStack key={replay} scene={scene} /> : <img className={css.photo} src={imageOf(p, chosen)} alt="" width={480} height={360} />}
           </div>
           {!plain && <div className={css.body}>{about}</div>}
         </div>

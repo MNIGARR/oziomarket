@@ -31,16 +31,24 @@ function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Placed[], at
   const k = RES / scene.w;
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.clearRect(0, 0, scene.w, scene.h);
+  const cover = at.get("bagli-1")?.alpha ?? 0;
   layers.forEach((l, i) => {
     const { y, alpha } = at.get(l.key)!;
+    const filling = l.key !== "bagli-1" && l.key !== "qab-1";
+    if (!alpha || (cover === 1 && filling)) return;
     const draw = (dx: number) => {
       ctx.save();
+      if (l.quarter !== undefined) {
+        ctx.beginPath();
+        ctx.rect(l.quarter % 2 * 560, l.quarter < 2 ? 0 : 375, 560, 375);
+        ctx.clip();
+      }
       ctx.translate(l.x + dx + (l.flip ? l.w : 0), y);
       if (l.flip) ctx.scale(-1, 1);
       ctx.drawImage(l.img, 0, 0, l.w, l.h);
       ctx.restore();
     };
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = filling ? alpha * (1 - cover) : alpha;
     // Qatın altdakılara kölgəsi: yalnız artıq çəkilmiş yeməyin üstünə düşür
     if (scene.shadow && i > 0) {
       ctx.save();
@@ -81,15 +89,24 @@ export default function FoodStack({ scene, still }: { scene: Scene; still?: bool
       const ctx = canvas.current?.getContext("2d");
       if (off || !ctx) return;
       const old = shown.current;
-      const calm = still || !drawn.current || matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const calm = still || (!drawn.current && !now.assemble) || matchMedia("(prefers-reduced-motion: reduce)").matches;
       // Yeni qat yuxarıdan düşür, qalanları öz yeni hündürlüyünə sürüşür
       const from = new Map(ready.map((l) => [l.key, calm ? { y: l.y, alpha: 1 } : (old.get(l.key) ?? { y: l.y - now.h * 0.12, alpha: 0 })]));
+      let offset = 0;
+      const delays = ready.map(layer => {
+        const delay = offset;
+        if (now.assemble && !drawn.current && !calm) {
+          const d = duration(layer);
+          offset += d === 320 ? 225 : d === 1050 ? 870 : 460;
+        }
+        return delay;
+      });
       const start = performance.now();
       const step = (time: number) => {
         let pending = false;
-        shown.current = new Map(ready.map((l) => {
+        shown.current = new Map(ready.map((l, i) => {
           const f = from.get(l.key)!;
-          const elapsed = Math.max(0, time - start);
+          const elapsed = Math.max(0, time - start - delays[i]);
           const d = duration(l);
           const t = Math.min(1, elapsed / d);
           const k = 1 - (1 - t) ** 3;

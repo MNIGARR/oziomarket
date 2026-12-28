@@ -63,3 +63,5 @@
 .bar > .back { flex: none; }
 .bar > button:disabled { opacity: .48; cursor: not-allowed; }
 .mode { margin: .2rem 0 .85rem; padding: .65rem 1rem; border-radius: 99px; color: var(--pink-text); border: 1px solid currentColor; font-weight: 700; }
+.replay { margin: .2rem .7rem .85rem 0; padding: .65rem 1rem; border-radius: 99px; background: var(--pink); color: white; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .replay { display: none; } }

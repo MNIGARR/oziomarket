@@ -25,6 +25,7 @@ export type Item = {
   /** Müştərinin özü yığdığı məhsul: şəkli seçimlərdən qurulur (components/FoodStack.tsx) */
   build?: Build;
   customizable?: Build;
+  recipe?: string;
 };
 
 const optionsText = (groups: Group[]) =>
@@ -51,6 +52,7 @@ export const menuOf = (v: Venue): Item[] =>
         groups: more?.groups,
         build: more?.build,
         customizable: more?.customizable,
+        recipe: more?.recipe,
       };
     }),
   );

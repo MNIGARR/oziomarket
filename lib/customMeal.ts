@@ -32,7 +32,7 @@ export function customMeal(item: Item): Item {
   if (!build) return item;
   const fixed = item.groups?.filter(g => g.id !== "elave") ?? [];
   return {
-    ...item, build, customizable: undefined, id: item.id + customSuffix,
+    ...item, build, recipe: undefined, customizable: undefined, id: item.id + customSuffix,
     text: "Hazır resept əvəzinə inqrediyentləri özünüz seçin.",
     groups: [...fixed, ...(build === "pizza" ? pizzaLayers : burgerLayers)],
   };
