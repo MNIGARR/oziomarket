@@ -277,7 +277,7 @@ def lettuce(seed=0):
     m = material("kahi", sss=0.0, spec=0.5, coat=0.15, coat_rough=0.2, translucent=0.32, bumps=[(3.2, 0.35, 0.12), (11, 0.15, 0.04)])
     r0 = rng(seed + 5)
     parts = []
-    for ring, (inner, outer, z0) in enumerate([(2.5, 6.25, 0.02), (2.8, 6.0, 0.24)]):
+    for ring, (inner, outer, z0) in enumerate([(2.5, 6.25, 0.02), (2.8, 6.0, 0.24), (0.1, 3.7, 0.12)]):  # üçüncü halqa ortanı örtür
         leaves = 6
         for k in range(leaves):
             nu, nv = 760, 110

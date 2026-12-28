@@ -143,8 +143,8 @@ def resample(pts, m):
     return np.stack([np.interp(t, s, pts[:, k]) for k in range(pts.shape[1])], 1)
 
 
-def denser(pr, r0, inner=40):
-    """Profilin r0-dan içəridə qalan, burgerdə görünməyən hissəsini seyrəldir"""
+def denser(pr, r0, inner=160):
+    """Profilin r0-dan içəridə qalan, kənardan az detallı hissəsini seyrəldir"""
     pr = np.asarray(pr)
     far = pr[:, 0] >= r0
     i, j = np.argmax(far), len(pr) - np.argmax(far[::-1])

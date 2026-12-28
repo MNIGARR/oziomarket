@@ -66,20 +66,21 @@ else:
     for n in names:
         t = time.time()
         reset(96)
-        cached(burger.LAYERS, n, cache)
-        h = burger.LAYERS[n][1]
+        ob = cached(burger.LAYERS, n, cache)
         studio()
-        # kameraya görünməyən qonşu qatlar: altda və üstdə kölgə salır
-        for top, on in ((True, not n.startswith("qapaq")), (False, not n.startswith("alt"))):
-            if on:
-                bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=5.0, depth=2.5, location=(0, 0, h + 1.27 if top else -1.27))
-                o = bpy.context.object
-                o.data.materials.append(plain("qonsu", lin(190, 130, 76)))
-                # yandan baxanda pendirin arxa küncü altdan görünməsin
-                if ELEV < 8 and not top:
-                    o.is_holdout = True
-                else:
-                    o.visible_camera = False
+        # kameraya görünməyən qonşu qat yalnız altdadır. Üstdə olmamalıdır: burger addım-addım yığılanda
+        # hər qatın üstü açıq görünür, üst qonşu isə onu qapqara edir. Qatlar arası kölgəni FoodStack çəkir.
+        # Kahının ucları aşağı sallanır, qonşunun içində qalıb qaralmasın deyə onun altında da yoxdur.
+        if not n.startswith(("alt", "kahi")):
+            low = min((v.co.z for v in ob.data.vertices if v.co.xy.length < 5.1), default=0)
+            bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=5.0, depth=2.5, location=(0, 0, min(low, 0) - 1.27))
+            o = bpy.context.object
+            o.data.materials.append(plain("qonsu", lin(190, 130, 76)))
+            # yandan baxanda pendirin arxa küncü altdan görünməsin
+            if ELEV < 8:
+                o.is_holdout = True
+            else:
+                o.visible_camera = False
         camera(ELEV, (0, 0, 0), ortho=15)
         shoot(os.path.join(out, n + ".png"), 1200, 960)
         print("RENDER", n, round(time.time() - t, 1), flush=True)
