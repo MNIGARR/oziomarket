@@ -6,7 +6,7 @@ import { addLine } from "@/lib/cartStore";
 import type { Item } from "@/lib/catalog";
 import { flyToBasket } from "@/lib/fly";
 import { money } from "@/lib/format";
-import { MAX_QTY, imageOf, unitPrice, venueIdOf } from "@/lib/order";
+import { MAX_QTY, choicesOf, choicesValid, imageOf, unitPrice, venueIdOf } from "@/lib/order";
 import { venueOf, type Group } from "@/lib/venues";
 import Dialog from "./Dialog";
 import FavButton from "./FavButton";
@@ -18,10 +18,15 @@ import ui from "./ui.module.css";
 
 export default function ProductDialog({ item: p, onClose }: { item: Item; onClose: () => void }) {
   const groups = p.groups ?? [];
-  // Məcburi qruplarda birinci variant hazır seçilir
-  const [chosen, setChosen] = useState(() => groups.filter((g) => g.required).map((g) => g.choices[0].id));
+  const [step, setStep] = useState(0);
+  const [chosen, setChosen] = useState(() => p.build ? [] : groups.filter((g) => g.required).map((g) => g.choices[0].id));
   const [qty, setQty] = useState(1);
-  const scene = sceneOf(p, chosen);
+  const current = p.build ? groups[step] : undefined;
+  const visible = current ? groups.slice(0, step + 1).flatMap((g) =>
+    g.choices.filter((c) => chosen.includes(c.id)).map((c) => c.id)
+  ) : chosen;
+  const scene = sceneOf(p, visible, !current);
+  const ready = !current?.required || current.choices.some((c) => chosen.includes(c.id));
 
   const pick = (g: Group, id: string) =>
     setChosen((now) => {
@@ -29,6 +34,7 @@ export default function ProductDialog({ item: p, onClose }: { item: Item; onClos
       return [...now.filter((c) => !g.choices.some((x) => x.id === c)), id];
     });
   const add = (e: MouseEvent) => {
+    if (p.build && (current || !choicesValid(p, chosen))) return;
     flyToBasket(e.currentTarget.closest("dialog")?.querySelector("canvas, img"), { src: imageOf(p, chosen) });
     addLine(p, chosen, qty);
     onClose();
@@ -42,7 +48,7 @@ export default function ProductDialog({ item: p, onClose }: { item: Item; onClos
       <p className={css.from}>{venueOf(venueIdOf(p))?.name}</p>
     </>
   );
-  const options = groups.map((g) => (
+  const options = (current ? [current] : groups).map((g) => (
     <fieldset key={g.id} className={g.choices.some((c) => c.pic) ? css.tiles : undefined}>
       <legend>{g.name}{g.many && <small>istəyə görə</small>}</legend>
       {g.choices.map((c) => (
@@ -59,6 +65,14 @@ export default function ProductDialog({ item: p, onClose }: { item: Item; onClos
     <div className={css.bar}>
       {p.out ? (
         <p>Bu məhsul hazırda bitib.</p>
+      ) : current ? (
+        <>
+          {step > 0 && <button type="button" className={css.back} onClick={() => setStep(step - 1)}>← Geri</button>}
+          <button type="button" className={ui.btn} disabled={!ready} onClick={() => setStep(step + 1)}>
+            {groups[step + 1] ? "Davam et" : p.build === "burger" ? "Üst çörəyi qoy" : "Tamamla"}
+            <span>{money(unitPrice(p, visible) * qty)}</span>
+          </button>
+        </>
       ) : (
         <>
           <Stepper name={p.name} qty={qty} min={1} onChange={(n) => setQty(Math.min(MAX_QTY, n))} />
@@ -81,7 +95,20 @@ export default function ProductDialog({ item: p, onClose }: { item: Item; onClos
         </div>
         <div className={css.parts}>
           {!plain && <h3>{scene ? "İnqrediyentlər" : "Seçimlər"}</h3>}
-          <div className={css.body}>{plain ? about : options}</div>
+          <div className={css.body} key={step}>
+            {p.build && (
+              <div className={css.progress} aria-live="polite">
+                {current ? `Addım ${step + 1} / ${groups.length} · ${current.id === "bulka" ? "Alt çörəyi seçin" : current.name}` : "Hazırdır!"}
+                <progress value={step} max={groups.length} />
+              </div>
+            )}
+            {p.build && !current ? (
+              <>
+                <p>{choicesOf(p, chosen).map((c) => c.name).join(", ")}</p>
+                <button type="button" className={css.back} onClick={() => setStep(step - 1)}>← Seçimləri dəyiş</button>
+              </>
+            ) : plain ? about : options}
+          </div>
           {bar}
         </div>
       </div>

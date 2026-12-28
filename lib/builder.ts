@@ -20,7 +20,8 @@ const lift: Record<string, number> = {
   ketcup: 0.18, mayonez: 0.18, barbekyu: 0.18, aci: 0.18, xiyar: 0.42, xalapenyo: 0.36, pomidor: 0.55, sogan: 0.42, kahi: 0.4,
 };
 
-function burger(has: (pic: string) => boolean): string[] {
+function burger(has: (pic: string) => boolean, finished: boolean): string[] {
+  if (!["bulka-tund", "bulka-sade", "bulka-kuncut"].some(has)) return [];
   const dark = has("bulka-tund");
   const one = (...pics: string[]) => pics.filter(has);
   const cheese = one("cedar", "ag-pendir");
@@ -30,7 +31,7 @@ function burger(has: (pic: string) => boolean): string[] {
     ...meat,
     ...["ketcup", "mayonez", "barbekyu", "aci"].filter((s) => has(`sous-${s}`)),
     ...one("kahi", "pomidor", "xiyar", "xalapenyo", "sogan"),
-    dark ? "qapaq-tund" : has("bulka-sade") ? "qapaq-sade" : "qapaq-kuncut",
+    ...(finished ? [dark ? "qapaq-tund" : has("bulka-sade") ? "qapaq-sade" : "qapaq-kuncut"] : []),
   ];
 }
 
@@ -44,9 +45,9 @@ const pizza: [pic: string, layer: string][] = [
 ];
 
 /** Seçimlərin şəkillərindən (Choice.pic) üst-üstə çəkiləcək qatlar */
-export function layersOf(build: Build, pics: string[]): Layer[] {
+export function layersOf(build: Build, pics: string[], finished = true): Layer[] {
   const has = (pic: string) => pics.includes(pic);
-  const names = (build === "burger" ? burger(has) : pizza.filter(([pic]) => has(pic)).map(([, layer]) => layer)).filter((name) => `${build}/${name}` in files);
+  const names = (build === "burger" ? burger(has, finished) : pizza.filter(([pic]) => has(pic)).map(([, layer]) => layer)).filter((name) => `${build}/${name}` in files);
   const seen: Record<string, number> = {};
   let z = 0;
   const layers = names.map((name) => {
@@ -63,7 +64,7 @@ export function layersOf(build: Build, pics: string[]): Layer[] {
   return k === 1 ? layers : layers.map((l) => ({ ...l, x: FRAME.w / 2 + (l.x - FRAME.w / 2) * k, y: GROUND + (l.y - GROUND) * k, w: l.w * k, h: l.h * k }));
 }
 
-export const buildScene = (build: Build, pics: string[]): Scene => ({ ...FRAME, base: `/qatlar/${build}/fon.webp`, layers: layersOf(build, pics), shadow: build === "burger" });
+export const buildScene = (build: Build, pics: string[], finished = true): Scene => ({ ...FRAME, base: `/qatlar/${build}/fon.webp`, layers: layersOf(build, pics, finished), shadow: build === "burger" });
 
 /** Seçimin kiçik şəkli */
 export const picOf = (pic: string) => `/qatlar/kicik/${pic}.webp`;

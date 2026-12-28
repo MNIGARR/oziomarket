@@ -56,3 +56,9 @@
   .parts .tiles img { width: 88px; height: 88px; }
   .parts .bar { position: static; }
 }
+
+.progress { display: grid; gap: .6rem; margin-top: 1.25rem; font-weight: 700; }
+.progress progress { width: 100%; height: .5rem; accent-color: var(--pink); }
+.back { padding: .75rem 0; color: var(--pink-text); font-weight: 700; white-space: nowrap; }
+.bar > .back { flex: none; }
+.bar > button:disabled { opacity: .48; cursor: not-allowed; }
