@@ -81,6 +81,16 @@ def sample(name, n):
     return run
 
 
+def pieces(n, gap, size, light_c, deep_c, lump=0.12, box=0.8, rough=0.4):
+    """Pizza üstlüyünün bir ovuc tikəsi: menu_layers.py-dakı qatların kiçik şəkli"""
+    def run():
+        m = material("tike", sss=0.2, sss_scale=0.15, sss_radius=(1, 0.6, 0.4), spec=0.45, coat=0.15, coat_rough=0.25, bumps=[(7, 0.25, 0.06)])
+        color = lambda P, N, d: pizza.rgba(mix(light_c, deep_c, smooth(-0.3, 0.45, fbm(P * 1.8, 4, 91))), rough)
+        pizza.SAMPLE = n
+        pizza.heap([pizza.chunk(size, i + 80, m, color, lump, box) for i in range(5)], gap)
+    return run
+
+
 moz, ced = lin(252, 240, 208), lin(250, 176, 58)
 three = [(-1.5, 0.3, 0, 0, 0), (1.5, 0.6, 0.1, 0.1, -0.05), (0.1, -1.4, 0.35, 0.12, 0)]
 THUMBS = {
@@ -119,6 +129,15 @@ THUMBS = {
     "zeytun": sample("zeytun", 8),
     "qargidali": sample("qargidali", 22),
     "reyhan": sample("reyhan", 4),
+    "sous-sari": lambda: cup(lin(240, 178, 60), lin(206, 128, 26), 0.34),
+    "sous-baffalo": lambda: cup(lin(222, 92, 34), lin(178, 48, 14), 0.32),
+    "sous-cili": lambda: cup(lin(200, 44, 20), lin(140, 18, 8), 0.26),
+    "sosis": pieces(8, 2.6, (0.95, 0.95, 0.24), lin(206, 98, 66), lin(166, 58, 36), 0.05, 0.12),
+    "hinduska": pieces(7, 3.0, (1.3, 0.95, 0.16), lin(244, 188, 172), lin(226, 146, 130), 0.10, 0.8),
+    "tuna": pieces(12, 2.3, (0.85, 0.5, 0.36), lin(222, 172, 146), lin(178, 118, 94), 0.42, 0.3),
+    "enginar": pieces(7, 2.8, (1.05, 0.7, 0.42), lin(206, 204, 134), lin(150, 152, 74), 0.30, 0.3),
+    "parmezan": pieces(14, 2.4, (0.95, 0.5, 0.07), lin(255, 238, 190), lin(240, 212, 140), 0.18, 0.7),
+    "p-ag-pendir": pieces(8, 2.5, (0.68, 0.62, 0.5), lin(255, 251, 238), lin(242, 234, 212), 0.08, 0.95),
 }
 
 if __name__ == "__main__":

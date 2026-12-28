@@ -4,3 +4,5 @@
 .stack[data-still] { width: 72px; height: 56px; aspect-ratio: auto; border-radius: 10px; }
 .stack[data-still] :is(img, canvas) { transform: scale(1.25); }
 @media (max-width: 420px) { .stack[data-still] { width: 56px; height: 48px; } }
+/* Bükülmüş roll kadrı enliliyi boyu tutur, ağzı solda görünməlidir */
+.stack[data-still][data-wide] :is(img, canvas) { transform: none; object-position: 12% 50%; }

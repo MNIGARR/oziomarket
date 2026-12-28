@@ -1,4 +1,4 @@
-import { group, burgerLayers, pizzaLayers } from "./customMeal";
+import { group, burgerLayers, donerLayers, pizzaLayers, rollLayers } from "./customMeal";
 import type { Build } from "./builder";
 import type { Group } from "./venues";
 import { grocery } from "./grocery";
@@ -11,7 +11,9 @@ type Menu = Record<string, Row[]>;
 /* Seçimlər ----------------------------------------------------------------- */
 
 
-const pizzaSize = group("olcu", "Ölçü", "biri", [["25 sm", 0], ["30 sm", 4], ["35 sm", 7]]);
+/** Ölçü seçiləndə şəkildəki pizza da böyüyüb kiçilir */
+const withCm = (g: Group, ...cm: number[]): Group => ({ ...g, choices: g.choices.map((c, i) => ({ ...c, cm: cm[i] })) });
+const pizzaSize = withCm(group("olcu", "Ölçü", "biri", [["25 sm", 0], ["30 sm", 4], ["35 sm", 7]]), 25, 30, 35);
 const pizzaExtra = group("elave", "Əlavələr", "coxu", [["Mozzarella", 2, "mozzarella"], ["Göbələk", 1.5, "gobelek"], ["Qara zeytun", 1, "zeytun"], ["Acı bibər", 0.5, "xalapenyo"]]);
 const burgerSet = group("menyu", "Necə olsun?", "biri", [["Tək", 0], ["Fri və limonadla", 5]]);
 const burgerExtra = group("elave", "Əlavələr", "coxu", [["Əlavə çedar", 1, "cedar"], ["Əlavə kotlet", 4, "mal"], ["Turşu xiyar", 0.5, "xiyar"], ["Soğansız", 0, "sogansiz"]]);
@@ -26,6 +28,14 @@ const ownBurger = (price: number): Row => ["oz-burger", "Burgerinizi yığın", 
 const ownPizza = (price: number): Row => ["oz-pizza", "Pizzanızı yığın", "25 sm", price, "Xəmiri, sousu, pendiri və əlavələri özünüz seçin.", {
   build: "pizza", image: "/qatlar/pizza.webp",
   groups: [pizzaSize, ...pizzaLayers],
+}];
+const ownRoll = (price: number): Row => ["oz-roll", "Rollunuzu yığın", "1 ədəd", price, "Lavaşın içini özünüz seçin: ət, pendir, sous və tərəvəz.", {
+  build: "roll", image: "/qatlar/roll.webp",
+  groups: rollLayers,
+}];
+const ownDoner = (price: number): Row => ["oz-doner", "Dönərinizi yığın", "1 ədəd", price, "Çörəyi, əti, pendiri, sousu və tərəvəzləri özünüz seçin.", {
+  build: "doner", image: "/qatlar/doner.webp",
+  groups: donerLayers,
 }];
 const sauce = group("sous", "Sous", "biri", [["Ketçup", 0], ["Mayonez", 0], ["Sarımsaqlı", 0], ["Acı", 0]]);
 const wings = group("say", "Neçə ədəd?", "biri", [["6 ədəd", 0], ["12 ədəd", 7], ["18 ədəd", 13]]);
@@ -55,8 +65,8 @@ const subRoll = (key: string) => sizeOf("subway")(key, "Necə olsun?", [["Tək",
 const isSize = sizeOf("ispace");
 // Şaurma №1: bütün ölçülərin şəkli eynidir, ona görə seçim şəkli dəyişmir. Həcm isə başqa butulkadır.
 const shSize = sizeOf("saurma-n1");
-const shWrap = group("olcu", "Ölçü", "biri", [["Kiçik", 0], ["Orta", 1], ["Böyük", 2]]);
-const shPizza = group("olcu", "Ölçü", "biri", [["Kiçik", 0], ["Böyük", 5]]);
+const shWrap = withCm(group("olcu", "Ölçü", "biri", [["Kiçik", 0], ["Orta", 1], ["Böyük", 2]]), 26, 28, 30);
+const shPizza = withCm(group("olcu", "Ölçü", "biri", [["Kiçik", 0], ["Böyük", 5]]), 25, 33);
 const shPide = group("olcu", "Ölçü", "biri", [["Kiçik", 0], ["Böyük", 3]]);
 const shKroket = group("say", "Neçə ədəd?", "biri", [["8 ədəd", 0], ["12 ədəd", 2.5], ["20 ədəd", 6.5], ["30 ədəd", 11]]);
 /** Bir neçə məhsulun ortaq şəkli */
@@ -75,7 +85,13 @@ const sbCup = group("olcu", "Ölçü", "biri", [["Kiçik, 354 ml", 0], ["Orta, 4
 const kozSize = sizeOf("koz-manqal");
 /** Köz Manqal kombosu 1–5 nəfərlik, step: hər əlavə nəfərin qiyməti */
 const kozPeople = (key: string, step: number) => kozSize(key, "Neçə nəfərlik?", [1, 2, 3, 4, 5].map((n) => [`${n} nəfərlik`, (n - 1) * step]));
-const kozMeat = group("et", "Ət", "biri", [["Adi", 0], ["İkiqat", 3]]);
+const kozMeat = group("et", "Ət", "biri", [["Adi", 0, "et-doner"], ["İkiqat", 3, "et-doner-2"]]);
+/** Çörəyin öz şəkli var: seçiləndə dönər də o çörəkdə yığılır (lib/wraps.ts) */
+const breadPics: Record<string, string> = { "Təndir çörəyi": "tendir", "Lavaş": "lavas", "Türk çörəyi": "turk", "Tombik": "tombik" };
+const kozBread = (key: string, ...breads: [string, number][]) => {
+  const g = kozSize(key, "Çörək", breads);
+  return { ...g, choices: g.choices.map((c) => ({ ...c, pic: breadPics[c.name] })) };
+};
 
 const kfcSize = sizeOf("kfc");
 /** Acılı variantın öz şəkli varsa kfcHot, şəkil eynidirsə kfcTaste */
@@ -173,8 +189,8 @@ export const menus: Record<string, Menu> = {
       ["tripl-hamburger", "Tripl Hamburger", "1 ədəd", 7.6, "Üç kotlet, turşu xiyar, soğan, ketçup.", { customizable: "burger", recipe: "alt-kuncut mal mal mal xiyar sogan ketcup qapaq-kuncut" }],
       ["cikenburger", "Çikenburger", "1 ədəd", 3.9, "Toyuq kotleti, kahı, mayonez.", { customizable: "burger", recipe: "alt-kuncut toyuq kahi mayonez qapaq-kuncut" }],
       ["dabl-cikenburger", "Dabl Çikenburger", "1 ədəd", 6.2, "İki toyuq kotleti, kahı, mayonez.", { customizable: "burger", recipe: "alt-kuncut toyuq toyuq kahi mayonez qapaq-kuncut" }],
-      ["sezar-roll", "Sezar Roll", "1 ədəd", 7.9, "Toyuq, kahı, pomidor, Sezar sousu, lavaş."],
-      ["saurma-roll", "Şaurma Roll", "1 ədəd", 7.9, "Toyuq, tərəvəz və sous lavaşda."],
+      ["sezar-roll", "Sezar Roll", "1 ədəd", 7.9, "Toyuq, kahı, pomidor, Sezar sousu, lavaş.", { customizable: "roll", recipe: "lavas kahi strips pomidor ranc" }],
+      ["saurma-roll", "Şaurma Roll", "1 ədəd", 7.9, "Toyuq, tərəvəz və sous lavaşda.", { customizable: "roll", recipe: "lavas kahi strips pomidor mayonez" }],
     ],
     "Dünya dadları": [
       ["mcmelt", "Çeddar McMelt", "1 ədəd", 9.5, "Mal əti kotleti, əridilmiş çedar, tünd bulka. Braziliya dadı.", { customizable: "burger", recipe: "alt-tund mal cedar qapaq-tund" }],
@@ -338,12 +354,13 @@ export const menus: Record<string, Menu> = {
       ["cizburger", "Çizburger", "1 ədəd", 4.5, "Toyuq, pendir, turşu xiyar, ketçup.", { customizable: "burger", recipe: "alt-kuncut toyuq cedar xiyar ketcup qapaq-sade" }],
       ["longer", "Longer", "1 ədəd", 3.9, "Uzun bulkada toyuq strips, pendir, sous.", { customizable: "burger", recipe: "alt-kuncut toyuq cedar mayonez qapaq-kuncut" }],
     ],
+    "Özünüz yığın": [ownRoll(6.9)],
     "Tvister və rol": [
-      ["tvister", "Tvister", "1 ədəd", 6.9, "Lavaşda strips, pomidor, kahı, sous.", { groups: [kfcHot("tvister")] }],
-      ["boksmaster", "Boksmaster", "1 ədəd", 8.9, "Lavaşda toyuq filesi, kartof, pendir, kahı.", { groups: [kfcHot("boksmaster")] }],
-      ["meqa-roll", "Meqa Roll", "1 ədəd", 8.5, "İri lavaşda toyuq, tərəvəz, sous.", { groups: [kfcTaste] }],
-      ["i-tvister", "İ-tvister", "1 ədəd", 3.9, "Tvisterin kiçiyi."],
-      ["vegetarian-tvister", "Vegetarian Tvister, pendirli", "1 ədəd", 6.5, "Lavaşda pendir və tərəvəz. Ətsiz."],
+      ["tvister", "Tvister", "1 ədəd", 6.9, "Lavaşda strips, pomidor, kahı, sous.", { customizable: "roll", recipe: "lavas kahi strips pomidor mayonez", groups: [kfcHot("tvister")] }],
+      ["boksmaster", "Boksmaster", "1 ədəd", 8.9, "Lavaşda toyuq filesi, kartof, pendir, kahı.", { customizable: "roll", recipe: "lavas kahi strips kartof pendir", groups: [kfcHot("boksmaster")] }],
+      ["meqa-roll", "Meqa Roll", "1 ədəd", 8.5, "İri lavaşda toyuq, tərəvəz, sous.", { customizable: "roll", recipe: "lavas kahi strips pomidor xiyar mayonez", groups: [kfcTaste] }],
+      ["i-tvister", "İ-tvister", "1 ədəd", 3.9, "Tvisterin kiçiyi.", { customizable: "roll", recipe: "lavas kahi strips pomidor mayonez" }],
+      ["vegetarian-tvister", "Vegetarian Tvister, pendirli", "1 ədəd", 6.5, "Lavaşda pendir və tərəvəz. Ətsiz.", { customizable: "roll", recipe: "lavas kahi pendir pomidor" }],
     ],
     "Yanında": [
       ["fri", "Kartof fri", "kiçik", 2.5, "Duzlu, isti.", { groups: [kfcSize("fri", "Ölçü", [["Kiçik", 0], ["Orta", 1], ["Basket", 2.9]])] }],
@@ -422,9 +439,9 @@ export const menus: Record<string, Menu> = {
       ["ciken-barbekyu", "Çiken Barbekyu", "1 ədəd", 8.9, "Xırtıldayan toyuq, pendir, pomidor, kahı, barbekyu sousu.", { customizable: "burger", recipe: "alt-kuncut toyuq cedar pomidor kahi barbekyu qapaq-kuncut" }],
       ["ciken-tartar", "Çiken Tar-Tar", "1 ədəd", 8.2, "Xırtıldayan toyuq, pomidor, kahı, tartar sousu.", { customizable: "burger", recipe: "alt-kuncut toyuq pomidor kahi mayonez qapaq-kuncut" }],
       ["fis-burger", "Fiş Burger", "1 ədəd", 7.2, "Balıq kotleti, kahı, turşu xiyar, ağ sous.", { customizable: "burger", recipe: "alt-kuncut baliq kahi xiyar mayonez qapaq-kuncut" }],
-      ["vopper-roll", "Vopper Roll", "1 ədəd", 7.9, "Lavaşda Vopper: kotlet, pomidor, kahı, sous."],
-      ["sezar-roll", "Sezar Roll, strips ilə", "1 ədəd", 7.9, "Lavaşda toyuq strips, pomidor, kahı."],
-      ["fis-roll", "Fiş Roll", "1 ədəd", 7.9, "Lavaşda balıq, kahı, sous."],
+      ["vopper-roll", "Vopper Roll", "1 ədəd", 7.9, "Lavaşda Vopper: kotlet, pomidor, kahı, sous.", { customizable: "roll", recipe: "lavas kahi kotlet pomidor mayonez" }],
+      ["sezar-roll", "Sezar Roll, strips ilə", "1 ədəd", 7.9, "Lavaşda toyuq strips, pomidor, kahı.", { customizable: "roll", recipe: "lavas kahi strips pomidor" }],
+      ["fis-roll", "Fiş Roll", "1 ədəd", 7.9, "Lavaşda balıq, kahı, sous.", { customizable: "roll", recipe: "lavas kahi baliq mayonez" }],
     ],
     "Toyuq və qəlyanaltı": [
       ["naggets", "Naggets", "3 ədəd", 2.9, "Xırtıldayan toyuq tikələri.", { groups: [bkSize("naggets", "Neçə ədəd?", [["3 ədəd", 0], ["9 ədəd", 4.5], ["12 ədəd", 6.5]])] }],
@@ -824,9 +841,9 @@ export const menus: Record<string, Menu> = {
       ["veggie", "Veggie Delight", "15 sm", 6.5, "Təzə tərəvəz və göyərti. Ətsiz.", { groups: [subSize("veggie"), subBread] }],
     ],
     Rol: [
-      ["rol-teriyaki", "Teriyaki toyuq rolu", "1 ədəd", 8.5, "Lavaşda toyuq, teriyaki sousu, tərəvəz.", { groups: [subRoll("rol-teriyaki")] }],
-      ["rol-mal-eti", "Qızardılmış mal əti rolu", "1 ədəd", 8.9, "Lavaşda mal əti, tərəvəz.", { groups: [subRoll("rol-mal-eti")] }],
-      ["rol-meksika", "Acılı Meksika rolu", "1 ədəd", 8.5, "Lavaşda acı souslu içlik, tərəvəz.", { groups: [subRoll("rol-meksika")] }],
+      ["rol-teriyaki", "Teriyaki toyuq rolu", "1 ədəd", 8.5, "Lavaşda toyuq, teriyaki sousu, tərəvəz.", { customizable: "roll", recipe: "lavas kahi toyuq-doner pomidor sogan barbekyu", groups: [subRoll("rol-teriyaki")] }],
+      ["rol-mal-eti", "Qızardılmış mal əti rolu", "1 ədəd", 8.9, "Lavaşda mal əti, tərəvəz.", { customizable: "roll", recipe: "lavas kahi et-doner pomidor teze-xiyar", groups: [subRoll("rol-mal-eti")] }],
+      ["rol-meksika", "Acılı Meksika rolu", "1 ədəd", 8.5, "Lavaşda acı souslu içlik, tərəvəz.", { customizable: "roll", recipe: "lavas kahi toyuq-doner pomidor xalapenyo aci", groups: [subRoll("rol-meksika")] }],
     ],
     Salat: [
       ["salat-teriyaki", "Teriyaki toyuq salatı", "1 porsiya", 8.9, "Toyuq, göyərti, soğan, zeytun, pendir."],
@@ -971,18 +988,19 @@ export const menus: Record<string, Menu> = {
     ],
   },
   "saurma-n1": {
+    "Özünüz yığın": [ownDoner(4.5), ownRoll(4.9)],
     "Şaurma": [
-      ["lavasda", "Şaurma lavaşda", "kiçik", 4.5, "Ət, turşu xiyar və sous, nazik lavaşda.", { groups: [shWrap, heat] }],
-      ["corekde", "Şaurma çörəkdə", "kiçik", 4.5, "Ət, kələm və sous, qızardılmış çörəkdə.", { groups: [shWrap, heat] }],
-      ["qabda", "Şaurma qabda", "1 porsiya", 8.9, "Ət, kartof fri və turşu xiyar, altında lavaş.", { groups: [heat] }],
-      ["lahmacunda", "Şaurma №1 lahmacunda", "1 ədəd", 7.5, "Şaurma lahmacuna bükülür.", { groups: [heat] }],
-      ["lahmacun-qarisiqda", "Şaurma №1 qarışıq lahmacunda", "1 ədəd", 8.2, "Şaurma pendirli qarışıq lahmacuna bükülür.", { groups: [heat] }],
+      ["lavasda", "Şaurma lavaşda", "kiçik", 4.5, "Ət, turşu xiyar və sous, nazik lavaşda.", { customizable: "doner", recipe: "lavas et-doner xiyar mayonez", groups: [shWrap, heat] }],
+      ["corekde", "Şaurma çörəkdə", "kiçik", 4.5, "Ət, kələm və sous, qızardılmış çörəkdə.", { customizable: "doner", recipe: "tombik kelem et-doner mayonez", groups: [shWrap, heat] }],
+      ["qabda", "Şaurma qabda", "1 porsiya", 8.9, "Ət, kartof fri və turşu xiyar, altında lavaş.", { customizable: "doner", recipe: "qab fri et-doner xiyar", groups: [heat] }],
+      ["lahmacunda", "Şaurma №1 lahmacunda", "1 ədəd", 7.5, "Şaurma lahmacuna bükülür.", { customizable: "doner", recipe: "lahmacun et-doner xiyar mayonez", groups: [heat] }],
+      ["lahmacun-qarisiqda", "Şaurma №1 qarışıq lahmacunda", "1 ədəd", 8.2, "Şaurma pendirli qarışıq lahmacuna bükülür.", { customizable: "doner", recipe: "lahmacun pendir et-doner xiyar mayonez", groups: [heat] }],
     ],
     "Bükmə": [
-      ["yunan-bukme", "Yunan bükmə", "1 ədəd", 5.9, "Tərəvəz və ağ pendir, lavaşda."],
-      ["vegetarian-bukme", "Vegetarian bükmə", "1 ədəd", 4.9, "Tərəvəz və göyərti, lavaşda. Ətsiz."],
-      ["sade-bukme", "Sadə bükmə", "1 ədəd", 4.5, "Pomidor, xiyar və sous, lavaşda."],
-      ["sezar-bukme", "Sezar bükmə", "1 ədəd", 6.5, "Toyuq, kahı və Sezar sousu, lavaşda."],
+      ["yunan-bukme", "Yunan bükmə", "1 ədəd", 5.9, "Tərəvəz və ağ pendir, lavaşda.", { customizable: "roll", recipe: "lavas kahi ag-pendir pomidor teze-xiyar zeytun" }],
+      ["vegetarian-bukme", "Vegetarian bükmə", "1 ədəd", 4.9, "Tərəvəz və göyərti, lavaşda. Ətsiz.", { customizable: "roll", recipe: "lavas kahi pomidor teze-xiyar goyerti" }],
+      ["sade-bukme", "Sadə bükmə", "1 ədəd", 4.5, "Pomidor, xiyar və sous, lavaşda.", { customizable: "roll", recipe: "lavas pomidor teze-xiyar mayonez" }],
+      ["sezar-bukme", "Sezar bükmə", "1 ədəd", 6.5, "Toyuq, kahı və Sezar sousu, lavaşda.", { customizable: "roll", recipe: "lavas kahi toyuq-doner ranc" }],
     ],
     Lahmacun: [
       ["lahmacun", "Lahmacun", "1 ədəd", 3.9, "Nazik xəmirdə qiymə, limon ilə."],
@@ -990,7 +1008,7 @@ export const menus: Record<string, Menu> = {
       ["lahmacun-qozlu", "Qozlu lahmacun", "1 ədəd", 4.9, "Qiymə və üyüdülmüş qoz."],
       ["lahmacun-qarisiq", "Qarışıq lahmacun", "1 ədəd", 5.5, "Qiymə, pendir və qoz."],
       ["lahmacun-n1", "Lahmacun Şaurma №1", "1 ədəd", 6.5, "Yarıya qatlanmış, içi dolu lahmacun."],
-      ["lahmacun-durum", "Lahmacun dürüm №1", "1 ədəd", 6.9, "Bükülmüş lahmacun, sous ilə."],
+      ["lahmacun-durum", "Lahmacun dürüm №1", "1 ədəd", 6.9, "Bükülmüş lahmacun, sous ilə.", { customizable: "roll", recipe: "lahmacun mayonez" }],
     ],
     Pizza: [
       ["pizza-marqarita", "Marqarita", "kiçik", 8.9, "Pomidor sousu, mozzarella.", { customizable: "pizza", recipe: "klassik pomidor-sousu mozzarella", groups: [shPizza, pizzaExtra] }],
@@ -1118,6 +1136,7 @@ export const menus: Record<string, Menu> = {
     ],
   },
   "koz-manqal": {
+    "Özünüz yığın": [ownDoner(4.9)],
     Kombolar: [
       ["babat", "Babat Kombo", "1 nəfərlik", 8.9, "Təndir çörəyində toyuq dönər, kartof fri, ayran.", { groups: [kozPeople("babat", 8.5)] }],
       ["lavasitos", "Lavaşitos Köz Kombitos", "1 nəfərlik", 8.9, "Lavaşda toyuq dönər, kartof fri, ayran.", { groups: [kozPeople("lavasitos", 8.5)] }],
@@ -1130,27 +1149,27 @@ export const menus: Record<string, Menu> = {
       ["cibobom", "Doyumlu Cibobom menyu", "1 kombo", 11.9, "4 toyuq budu, düyü, Coca-Cola, ketçup."],
     ],
     "Toyuq dönər": [
-      ["ekonom-toyuq", "Ekonom toyuq dönər", "1 ədəd", 3.5, "Közdə toyuq dönər, təndir çörəyində.", { groups: [heat] }],
-      ["toyuq", "Közdə toyuq dönər", "1 ədəd", 4.9, "Toyuq, tərəvəz, sous.", { groups: [kozSize("toyuq", "Çörək", [["Təndir çörəyi", 0], ["Lavaş", 0], ["Tombik", 0.5]]), heat] }],
-      ["pendirli-toyuq", "Pendirli toyuq dönər", "1 ədəd", 5.9, "Toyuq və ərimiş pendir.", { groups: [kozSize("pendirli-toyuq", "Çörək", [["Təndir çörəyi", 0], ["Lavaş", 0]]), heat] }],
-      ["toyuq-saurma", "Közdə toyuq şaurma", "1 ədəd", 5.5, "Toyuq, turşu xiyar, sous.", { groups: [kozSize("toyuq-saurma", "Çörək", [["Türk çörəyi", 0], ["Lavaş", 0]]), heat] }],
+      ["ekonom-toyuq", "Ekonom toyuq dönər", "1 ədəd", 3.5, "Közdə toyuq dönər, təndir çörəyində.", { customizable: "doner", recipe: "tendir kahi toyuq-doner pomidor", groups: [heat] }],
+      ["toyuq", "Közdə toyuq dönər", "1 ədəd", 4.9, "Toyuq, tərəvəz, sous.", { customizable: "doner", recipe: "tendir kahi toyuq-doner pomidor teze-xiyar mayonez", groups: [kozBread("toyuq", ["Təndir çörəyi", 0], ["Lavaş", 0], ["Tombik", 0.5]), heat] }],
+      ["pendirli-toyuq", "Pendirli toyuq dönər", "1 ədəd", 5.9, "Toyuq və ərimiş pendir.", { customizable: "doner", recipe: "tendir toyuq-doner pendir", groups: [kozBread("pendirli-toyuq", ["Təndir çörəyi", 0], ["Lavaş", 0]), heat] }],
+      ["toyuq-saurma", "Közdə toyuq şaurma", "1 ədəd", 5.5, "Toyuq, turşu xiyar, sous.", { customizable: "doner", recipe: "turk toyuq-doner xiyar mayonez", groups: [kozBread("toyuq-saurma", ["Türk çörəyi", 0], ["Lavaş", 0]), heat] }],
       ["toyuq-porsion", "Toyuq dönər porsion", "1 porsiya", 8.9, "Boşqabda toyuq dönər, kartof fri, tərəvəz.", { groups: [heat] }],
       ["toyuq-plov", "Toyuq dönər plovüstü", "1 porsiya", 9.5, "Düyü, toyuq dönər, kartof fri, tərəvəz.", { groups: [heat] }],
     ],
     "Ət dönər": [
-      ["ekonom-et", "Ekonom ət dönər", "1 ədəd", 4.9, "Közdə ət dönər, təndir çörəyində.", { groups: [heat] }],
-      ["hepsteks", "Həpşteks", "1 ədəd", 4.9, "Tez bazar ət dönər, təndir çörəyində.", { groups: [heat], image: "/foods/koz-manqal/ekonom-et.webp" }],
-      ["et", "Közdə ət dönər", "1 ədəd", 6.9, "Ət, tərəvəz, sous.", { groups: [kozSize("et", "Çörək", [["Təndir çörəyi", 0], ["Türk çörəyi", 0], ["Tombik", 0.5]]), heat] }],
-      ["pendirli-et", "Pendirli ət dönər", "1 ədəd", 7.9, "Ət və ərimiş pendir.", { groups: [kozSize("pendirli-et", "Çörək", [["Təndir çörəyi", 0], ["Lavaş", 0]]), kozMeat, heat] }],
-      ["et-saurma", "İkiqat ət şaurma", "1 ədəd", 9.9, "İkiqat ət, turşu xiyar, sous.", { groups: [kozSize("et-saurma", "Çörək", [["Türk çörəyi", 0], ["Təndir çörəyi", 0], ["Lavaş", 0]]), heat] }],
+      ["ekonom-et", "Ekonom ət dönər", "1 ədəd", 4.9, "Közdə ət dönər, təndir çörəyində.", { customizable: "doner", recipe: "tendir kahi et-doner pomidor", groups: [heat] }],
+      ["hepsteks", "Həpşteks", "1 ədəd", 4.9, "Tez bazar ət dönər, təndir çörəyində.", { customizable: "doner", recipe: "tendir kahi et-doner pomidor", groups: [heat], image: "/foods/koz-manqal/ekonom-et.webp" }],
+      ["et", "Közdə ət dönər", "1 ədəd", 6.9, "Ət, tərəvəz, sous.", { customizable: "doner", recipe: "tendir kahi et-doner pomidor teze-xiyar mayonez", groups: [kozBread("et", ["Təndir çörəyi", 0], ["Türk çörəyi", 0], ["Tombik", 0.5]), heat] }],
+      ["pendirli-et", "Pendirli ət dönər", "1 ədəd", 7.9, "Ət və ərimiş pendir.", { customizable: "doner", recipe: "tendir et-doner pendir", groups: [kozBread("pendirli-et", ["Təndir çörəyi", 0], ["Lavaş", 0]), kozMeat, heat] }],
+      ["et-saurma", "İkiqat ət şaurma", "1 ədəd", 9.9, "İkiqat ət, turşu xiyar, sous.", { customizable: "doner", recipe: "turk et-doner et-doner xiyar mayonez", groups: [kozBread("et-saurma", ["Türk çörəyi", 0], ["Təndir çörəyi", 0], ["Lavaş", 0]), heat] }],
       ["et-porsion", "Ət dönər porsion", "1 porsiya", 11.9, "Boşqabda ət dönər, kartof fri, tərəvəz.", { groups: [kozSize("et-porsion", "Ət", [["Adi", 0], ["İkiqat", 4]]), heat] }],
       ["et-plov", "Ət dönər plovüstü", "1 porsiya", 12.5, "Düyü, ət dönər, kartof fri, tərəvəz.", { groups: [kozSize("et-plov", "Ət", [["Adi", 0], ["İkiqat", 4]]), heat] }],
     ],
     "Özəl dönər": [
-      ["bol-bastirma", "Bol bastırma dönər", "1 ədəd", 6.5, "Közdə, təndir çörəyində."],
-      ["bastirma-et", "Bastırma ət dönər", "1 ədəd", 7.9, "Ət dönər, təndir çörəyində."],
-      ["delixana", "Dəlixana dönər", "1 ədəd", 6.9, "Çörəkdə dönər, pomidor, soğan, göyərti."],
-      ["xestexana", "Xəstəxana dönər", "1 ədəd", 6.9, "Çox acı. Pomidor, soğan, göyərti."],
+      ["bol-bastirma", "Bol bastırma dönər", "1 ədəd", 6.5, "Közdə, təndir çörəyində.", { customizable: "doner", recipe: "tendir toyuq-doner goyerti" }],
+      ["bastirma-et", "Bastırma ət dönər", "1 ədəd", 7.9, "Ət dönər, təndir çörəyində.", { customizable: "doner", recipe: "tendir et-doner goyerti" }],
+      ["delixana", "Dəlixana dönər", "1 ədəd", 6.9, "Çörəkdə dönər, pomidor, soğan, göyərti.", { customizable: "doner", recipe: "turk et-doner pomidor sogan goyerti" }],
+      ["xestexana", "Xəstəxana dönər", "1 ədəd", 6.9, "Çox acı. Pomidor, soğan, göyərti.", { customizable: "doner", recipe: "turk et-doner pomidor sogan goyerti aci" }],
     ],
     "Közdə toyuq": [
       ["qanad", "Juicy Kebab Chicken qanad", "5 ədəd", 6.9, "Közdə bişmiş toyuq qanadları.", { groups: [group("say", "Neçə ədəd?", "biri", [["5 ədəd", 0], ["10 ədəd", 6], ["20 ədəd", 17], ["25 ədəd", 22]])] }],
@@ -1213,10 +1232,10 @@ export const menus: Record<string, Menu> = {
       ["sendvic-biftek", "Qrildə biftek sendviç", "1 porsiya", 14.9, "Baget çörəyində mal əti, fri ilə."],
       ["corek-arasi-kofte", "Çörək arası köftə", "1 porsiya", 11.9, "Köftə, pomidor, göyərti, fri ilə."],
       ["kumru", "İzmir kumru", "1 porsiya", 12.5, "Sucuq, pendir, pomidor, fri ilə."],
-      ["tantuni-steak", "Mania tantuni, ətli", "1 porsiya", 14.9, "Lavaşda doğranmış ət, fri və soğan ilə."],
-      ["tantuni-toyuq", "Mania tantuni, toyuq", "1 porsiya", 12.5, "Lavaşda doğranmış toyuq, fri və soğan ilə."],
-      ["wrap-et", "Ətli rap", "1 porsiya", 14.5, "Lavaşda mal əti, fri, iki sous."],
-      ["wrap-toyuq", "Toyuqlu rap", "1 porsiya", 12.5, "Lavaşda toyuq, fri, iki sous."],
+      ["tantuni-steak", "Mania tantuni, ətli", "1 porsiya", 14.9, "Lavaşda doğranmış ət, fri və soğan ilə.", { customizable: "roll", recipe: "lavas et-doner sogan" }],
+      ["tantuni-toyuq", "Mania tantuni, toyuq", "1 porsiya", 12.5, "Lavaşda doğranmış toyuq, fri və soğan ilə.", { customizable: "roll", recipe: "lavas toyuq-doner sogan" }],
+      ["wrap-et", "Ətli rap", "1 porsiya", 14.5, "Lavaşda mal əti, fri, iki sous.", { customizable: "roll", recipe: "lavas et-doner ketcup mayonez" }],
+      ["wrap-toyuq", "Toyuqlu rap", "1 porsiya", 12.5, "Lavaşda toyuq, fri, iki sous.", { customizable: "roll", recipe: "lavas toyuq-doner ketcup mayonez" }],
       ["tako", "Ət tako", "3 ədəd", 14.9, "Doğranmış ət, qarğıdalı, yanında fri."],
       ["gozleme", "Otlu, pendirli gözləmə", "1 porsiya", 8.9, "Nazik xəmirdə göyərti və pendir."],
       ["tost-kasar", "Kaşarlı tost", "1 porsiya", 7.9, "Kaşar pendiri, yanında fri və göyərti."],

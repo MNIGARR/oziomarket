@@ -23,3 +23,9 @@ fx-wave::before {
 }
 @keyframes fx-note { from { opacity: 0; transform: translateY(10px) scale(.6); } 30% { opacity: 1; } to { opacity: 0; transform: translateY(-9px) rotate(14deg); } }
 @keyframes fx-drop { from { opacity: 0; transform: translateY(-10px) scale(.95); } }
+
+/* Giriş (components/Intro.tsx). data-intro: wait – pərdə gözləyir, run – motor gəlir, open – səhifə açılır */
+.intro { display: none; position: fixed; inset: 0; z-index: 100; width: 100%; height: 100%; touch-action: none; }
+[data-intro] .intro { display: block; }
+[data-intro="wait"] .intro { background: #cc1053; }
+[data-intro="open"] .intro { pointer-events: none; }

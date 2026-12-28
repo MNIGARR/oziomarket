@@ -27,6 +27,19 @@ for (const [kind, view] of Object.entries({
       await sharp(src).resize(640, 480).flatten().webp({ quality: 86 }).toFile(`${out}/${kind}.webp`);
       continue;
     }
+    if (name === "kolge") { // yeməyin masaya kölgəsi: kadrın hamısı, şəffaf
+      const { data } = await sharp(src).resize(W, H).extractChannel(3).blur(1.5).raw().toBuffer({ resolveWithObject: true });
+      // Burgerdə kənara doğru tam sönür: kiçildiləndə kölgənin düz kəsilmiş kənarı görünməsin
+      const ground = H - 2.1 * CM;
+      const rgba = Buffer.alloc(W * H * 4);
+      for (let i = 0; i < W * H; i++) {
+        const y = Math.floor(i / W), far = Math.hypot((i % W - W / 2) / (W / 2), (y - ground) / (y > ground ? H - ground : ground));
+        const k = kind === "pizza" ? 1 : Math.min(1, Math.max(0, (1 - far) / 0.4));
+        rgba.set([30, 18, 10, Math.max(0, data[i] - 14) * (255 / 241) * k * k * (3 - 2 * k)], i * 4);
+      }
+      await sharp(rgba, { raw: { width: W, height: H, channels: 4 } }).webp({ quality: 80, alphaQuality: 80 }).toFile(`${out}/${kind}/kolge.webp`);
+      continue;
+    }
     if (name === "fon") {
       await sharp(src).resize(W, H).flatten().webp({ quality: 80 }).toFile(`${out}/${kind}/fon.webp`);
       continue;

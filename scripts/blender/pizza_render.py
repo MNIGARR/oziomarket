@@ -31,10 +31,11 @@ if mode == "build":
         reset()
         cached(pizza.LAYERS, n, cache)
         print("QURULDU", n, round(time.time() - t, 1), flush=True)
-elif mode in ("fon", "kart"):
-    # fon: boş taxta, üstündə pizzanın kölgəsi. kart: hazır pizza ilə birlikdə, menyu şəkli
+elif mode in ("fon", "kolge", "kart"):
+    # fon: boş taxta. kolge: xəmirin taxtaya kölgəsi, şəffaf şəkil; ayrıca olmasa, xəmir seçilməmiş tünd ləkə görünür.
+    # kart: hazır pizza ilə birlikdə, menyu şəkli
     reset(128)
-    for n in names:
+    for n in {"fon": [], "kolge": ["klassik"]}.get(mode, names):
         cached(pizza.LAYERS, n, cache).visible_camera = mode == "kart"
     nx, ny = 1100, 700
     x, y = np.meshgrid(np.linspace(-75, 75, nx), np.linspace(-50, 130, ny), indexing="ij")
@@ -43,9 +44,10 @@ elif mode in ("fon", "kart"):
     grain = fbm(np.stack([x * 0.035 + plank * 9, y * 0.8, plank * 3.7], -1), 5, 5) + 0.5 * perlin(np.stack([x * 0.012 + plank * 5, y * 0.25, plank], -1), 8)
     c = mix(lin(246, 226, 194), lin(236, 208, 166), smooth(-0.5, 0.9, grain))
     c = mix(c, lin(200, 160, 112), seam)
-    mesh("taxta", np.stack([x, y, x * 0 - 0.06], -1), faces(nx, ny), np.concatenate([c, np.full(c.shape[:2] + (1,), 0.42)], -1), material("taxta", spec=0.4, bumps=[(0.6, 0.04, 0.1)]))
+    board = mesh("taxta", np.stack([x, y, x * 0 - 0.06], -1), faces(nx, ny), np.concatenate([c, np.full(c.shape[:2] + (1,), 0.42)], -1), material("taxta", spec=0.4, bumps=[(0.6, 0.04, 0.1)]))
+    board.is_shadow_catcher = mode == "kolge"
     studio()
-    shoot(os.path.join(out, mode + ".png"), *((1200, 800) if mode == "fon" else (960, 720)))
+    shoot(os.path.join(out, mode + ".png"), *((960, 720) if mode == "kart" else (1200, 800)))
 elif mode == "stack":
     reset(64)
     for n in names:

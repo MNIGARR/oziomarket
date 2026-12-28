@@ -29,7 +29,7 @@ export const imageOf = (item: Item, ids: string[]) => choicesOf(item, ids).find(
 export function choicesValid(item: Item, ids: string[]) {
   return choicesOf(item, ids).length === ids.length && (item.groups ?? []).every((g) => {
     const n = g.choices.filter((c) => ids.includes(c.id)).length;
-    return n <= (g.many ? g.choices.length : 1) && (!g.required || n > 0);
+    return n <= (g.many ? g.max ?? g.choices.length : 1) && (!g.required || n > 0);
   });
 }
 

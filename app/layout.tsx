@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import ClickFx from "@/components/ClickFx";
 import Header from "@/components/Header";
+import Intro from "@/components/Intro";
+import { introScript } from "@/lib/introScript";
 import "./globals.css";
 import "./venues.css";
 import "./discovery.css";
@@ -24,8 +26,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="az" data-theme="dark" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: introScript }} />
       </head>
       <body>
+        <Intro />
         <ClickFx />
         <div className="page">
           <Header />

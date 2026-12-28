@@ -29,11 +29,12 @@ if mode == "build":
         reset()
         cached(burger.LAYERS, n, cache)
         print("QURULDU", n, round(time.time() - t, 1), flush=True)
-elif mode in ("fon", "kart"):
-    # fon: boş masa, üstündə burgerin kölgəsi. kart: hazır burgerlə birlikdə, menyu şəkli
+elif mode in ("fon", "kolge", "kart"):
+    # fon: boş masa. kolge: burgerin masaya kölgəsi, şəffaf şəkil; ayrıca olmasa, kiçilən burgerin altından çıxır.
+    # kart: hazır burgerlə birlikdə, menyu şəkli
     reset(128)
     z = 0
-    for n in names:
+    for n in names if mode != "fon" else []:
         o = cached(burger.LAYERS, n, cache)
         o.location.z = z
         o.visible_camera = mode == "kart"
@@ -49,10 +50,11 @@ elif mode in ("fon", "kart"):
     strip = 0.5 + 0.5 * np.sin(x * 0.55 + 0.6) * np.sin(x * 0.21 + 1.3)
     c = mix(lin(226, 220, 208), lin(236, 230, 222), smooth(-10, 20, t))
     c = mix(c, mix(lin(214, 204, 194), lin(250, 247, 242), strip), wall)
-    mesh("masa", np.stack([x, y, zz], -1), faces(nx, ny), np.concatenate([c, np.full(c.shape[:2] + (1,), 0.35)], -1), material("masa", spec=0.4))
+    table = mesh("masa", np.stack([x, y, zz], -1), faces(nx, ny), np.concatenate([c, np.full(c.shape[:2] + (1,), 0.35)], -1), material("masa", spec=0.4))
+    table.is_shadow_catcher = mode == "kolge"
     studio()
-    camera(ELEV, (0, 0, 4.14 if mode == "fon" else 3.9), ortho=18.6 if mode == "fon" else 17.6)
-    shoot(os.path.join(out, mode + ".png"), *((1200, 800) if mode == "fon" else (960, 720)))
+    camera(ELEV, (0, 0, 3.9 if mode == "kart" else 4.14), ortho=17.6 if mode == "kart" else 18.6)
+    shoot(os.path.join(out, mode + ".png"), *((960, 720) if mode == "kart" else (1200, 800)))
 elif mode == "stack":
     reset(64)
     z = 0

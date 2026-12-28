@@ -3,6 +3,7 @@ import type { Build } from "./builder";
 import { matches } from "./format";
 import { menus } from "./menus";
 import { venues, type Group, type Venue } from "./venues";
+import { withRemovals } from "./without";
 
 /* Bütün menyular buradadır (3500+ məhsul). Yalnız server komponentlərində import et ki, brauzerə getməsin. */
 
@@ -36,9 +37,10 @@ export const sectionsOf = (venue: string) => Object.keys(menus[venue]);
 export const menuOf = (v: Venue): Item[] =>
   Object.entries(menus[v.id]).flatMap(([section, rows]) =>
     rows.map(([key, name, unit, price, text, more]) => {
-      const groups = more?.groups ?? [];
+      const id = `${v.id}.${key}`;
+      const groups = more?.customizable && more.recipe ? withRemovals(more.customizable, id, text, more.recipe, more.groups) : more?.groups ?? [];
       return {
-        id: `${v.id}.${key}`,
+        id,
         section,
         name,
         unit,
@@ -49,7 +51,7 @@ export const menuOf = (v: Venue): Item[] =>
         out: more?.out,
         from: groups.some((g) => g.required && g.choices.some((c) => c.price > 0)) || undefined,
         options: optionsText(groups) || undefined,
-        groups: more?.groups,
+        groups: groups.length ? groups : undefined,
         build: more?.build,
         customizable: more?.customizable,
         recipe: more?.recipe,

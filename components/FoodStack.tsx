@@ -1,25 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Layer, Scene } from "@/lib/builder";
+import { CENTER, type Layer, type Scene } from "@/lib/builder";
+import { load } from "./loadImage";
 import { duration, pour } from "./pizzaMotion";
+import WrapStack from "./WrapStack";
 import css from "./FoodStack.module.css";
-
-const images = new Map<string, Promise<HTMLImageElement>>();
-/** Hər qat bir dəfə yüklənir. Yüklənməyən qat yadda qalmır ki, növbəti seçimdə yenidən yoxlansın. */
-function load(src: string) {
-  let img = images.get(src);
-  if (!img) {
-    img = new Promise<HTMLImageElement>((done, fail) => {
-      const el = new Image();
-      el.onload = () => done(el);
-      el.onerror = () => { images.delete(src); fail(new Error(src)); };
-      el.src = src;
-    });
-    images.set(src, img);
-  }
-  return img;
-}
 
 type Placed = Layer & { img: HTMLImageElement; particle?: HTMLImageElement };
 type Seen = { y: number; alpha: number };
@@ -27,10 +13,13 @@ type Seen = { y: number; alpha: number };
 /** Canvas-ın eni, piksellə */
 const RES = 1120;
 
-function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Placed[], at: Map<string, Seen>, clip?: HTMLImageElement) {
+function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Placed[], at: Map<string, Seen>, zoom: number, clip?: HTMLImageElement, shade?: HTMLImageElement) {
   const k = RES / scene.w;
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.clearRect(0, 0, scene.w, scene.h);
+  ctx.save();
+  ctx.translate(CENTER.x * (1 - zoom), CENTER.y * (1 - zoom));
+  ctx.scale(zoom, zoom);
   const cover = at.get("bagli-1")?.alpha ?? 0;
   layers.forEach((l, i) => {
     const { y, alpha } = at.get(l.key)!;
@@ -40,7 +29,7 @@ function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Placed[], at
       ctx.save();
       if (l.quarter !== undefined) {
         ctx.beginPath();
-        ctx.rect(l.quarter % 2 * 560, l.quarter < 2 ? 0 : 375, 560, 375);
+        ctx.rect(l.quarter % 2 * CENTER.x, l.quarter < 2 ? 0 : CENTER.y, CENTER.x, CENTER.y);
         ctx.clip();
       }
       ctx.translate(l.x + dx + (l.flip ? l.w : 0), y);
@@ -66,6 +55,14 @@ function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Placed[], at
       pour(ctx, alpha, l, () => draw(0));
     } else draw(0);
   });
+  // Masadakı kölgə yeməyin altına ən sonda çəkilir ki, qatların öz kölgəsi ona düşməsin. Birinci qat masaya çatanda tündləşir.
+  if (shade && layers.length) {
+    ctx.globalCompositeOperation = "destination-over";
+    ctx.globalAlpha = at.get(layers[0].key)!.alpha ** 4;
+    scene.ground?.forEach((g) => ctx.drawImage(shade, g.x, g.y, g.w, g.h));
+    ctx.globalCompositeOperation = "source-over";
+  }
+  ctx.restore();
   ctx.globalAlpha = 1;
   if (clip) {
     ctx.globalCompositeOperation = "destination-in";
@@ -74,24 +71,33 @@ function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Placed[], at
   }
 }
 
-/** Seçilmiş inqrediyentlərlə burger və ya pizza. still: animasiyasız kiçik şəkil. */
-export default function FoodStack({ scene, still }: { scene: Scene; still?: boolean }) {
+/** Seçilmiş inqrediyentlərlə yemək. still: animasiyasız kiçik şəkil. */
+export default function FoodStack(props: { scene: Scene; still?: boolean }) {
+  return props.scene.wrap ? <WrapStack {...props} /> : <PileStack {...props} />;
+}
+
+/** Burger və ya pizza: qatlar üst-üstə düşür */
+function PileStack({ scene, still }: { scene: Scene; still?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const shown = useRef(new Map<string, Seen>());
   const drawn = useRef(false);
+  const zoomed = useRef(1);
   const key = JSON.stringify(scene);
 
   useEffect(() => {
     let off = false;
     let frame = 0;
     const now: Scene = JSON.parse(key);
-    Promise.all([Promise.all(now.layers.map(async (l) => ({ ...l, img: await load(l.src), particle: !still && l.particleSrc ? await load(l.particleSrc).catch(() => undefined) : undefined }))), now.clip ? load(now.clip) : undefined]).then(([ready, clip]) => {
+    Promise.all([Promise.all(now.layers.map(async (l) => ({ ...l, img: await load(l.src), particle: !still && l.particleSrc ? await load(l.particleSrc).catch(() => undefined) : undefined }))), now.clip ? load(now.clip) : undefined, now.ground?.[0] ? load(now.ground[0].src) : undefined]).then(([ready, clip, shade]) => {
       const ctx = canvas.current?.getContext("2d");
       if (off || !ctx) return;
       const old = shown.current;
       const calm = still || (!drawn.current && !now.assemble) || matchMedia("(prefers-reduced-motion: reduce)").matches;
       // Yeni qat yuxarıdan düşür, qalanları öz yeni hündürlüyünə sürüşür
       const from = new Map(ready.map((l) => [l.key, calm ? { y: l.y, alpha: 1 } : (old.get(l.key) ?? { y: l.y - now.h * 0.12, alpha: 0 })]));
+      // Ölçü dəyişəndə pizza yerində böyüyüb kiçilir
+      const size = now.zoom ?? 1;
+      const oldSize = calm || !drawn.current ? size : zoomed.current;
       let offset = 0;
       const delays = ready.map(layer => {
         const delay = offset;
@@ -103,7 +109,9 @@ export default function FoodStack({ scene, still }: { scene: Scene; still?: bool
       });
       const start = performance.now();
       const step = (time: number) => {
-        let pending = false;
+        const grow = Math.min(1, Math.max(0, time - start) / 420);
+        zoomed.current = oldSize + (size - oldSize) * (1 - (1 - grow) ** 3);
+        let pending = grow < 1 && oldSize !== size;
         shown.current = new Map(ready.map((l, i) => {
           const f = from.get(l.key)!;
           const elapsed = Math.max(0, time - start - delays[i]);
@@ -118,7 +126,7 @@ export default function FoodStack({ scene, still }: { scene: Scene; still?: bool
           pending ||= t < 1 && (f.alpha < 1 || f.y !== l.y);
           return [l.key, { y: f.y + (l.y - f.y) * k, alpha: f.alpha + (1 - f.alpha) * k }];
         }));
-        paint(ctx, now, ready, shown.current, clip);
+        paint(ctx, now, ready, shown.current, zoomed.current, clip, shade);
         if (pending) frame = requestAnimationFrame(step);
       };
       drawn.current = true;

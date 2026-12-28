@@ -1,10 +1,14 @@
 import baseLayers from "./qatlar.json";
 import menuLayers from "./menuLayers.json";
+import { isSliders, sliderFillings } from "./without";
+import { wrapBuild, wrapRecipe } from "./wraps";
 
 const files = { ...baseLayers, ...menuLayers };
 
 /** "Özünüz yığın" məhsulunun növü. Qatlar Blender modellərindən render olunub: scripts/blender, scripts/qatlar.mjs */
-export type Build = "burger" | "pizza";
+export type Build = "burger" | "pizza" | "roll" | "doner";
+/** Qatları üst-üstə düşən məhsullar. Roll və dönər isə bükülür, onlar lib/wraps.ts faylındadır. */
+type Pile = "burger" | "pizza";
 
 /** Bütün qatların ortaq kadrı, piksellə */
 export const FRAME = { w: 1120, h: 747 };
@@ -14,8 +18,18 @@ const CM = 1120 / 18.6;
 const GROUND = FRAME.h - 2.1 * CM;
 
 export type Layer = { key: string; src: string; x: number; y: number; w: number; h: number; quarter?: number; particleSrc?: string; flip?: boolean };
-/** Çəkiləcək şəkil: arxa fon və üstündəki qatlar. w, h: koordinatların ölçüsü. clip: qatlar yalnız bu maskanın içində görünür. */
-export type Scene = { w: number; h: number; base: string; layers: Layer[]; assemble?: boolean; shadow?: boolean; clip?: string };
+/** Çəkiləcək şəkil: arxa fon və üstündəki qatlar. w, h: koordinatların ölçüsü. clip: qatlar yalnız bu maskanın içində görünür. ground: yeməyin masaya kölgəsi, yeməklə birgə kiçilir. zoom: yeməyin kölgəsi ilə birgə ölçüsü, fon dəyişmir. */
+export type Scene = { w: number; h: number; base: string; layers: Layer[]; assemble?: boolean; shadow?: boolean; clip?: string; ground?: Layer[]; zoom?: number; wrap?: boolean; fold?: Fold };
+/**
+ * Lavaşın bükülməsi, çörəyin bağlanması (components/WrapStack.tsx). Birinci qat açıq çörəkdir, bağlananda onun yerinə kadrlar çəkilir.
+ * frames: [içliyin altındakı xana, üstündəki xana]. sheet: bütün xanalar bir şəkildə. at: xananın kadrdakı yeri. rise: qapağın içliyə görə qalxması.
+ * done: bağlı görünüş. whole: done bütün yeməyi əvəz edir (bükülmüş roll), yoxsa yalnız qapaqdır.
+ */
+export type Fold = { closed: boolean; sheet: string; cols: number; frames: (number | null)[][]; at: Layer; rise: number; whole: boolean; done: Layer[] };
+/** Pizzanın mərkəzi kadrda, zoom buradan hər tərəfə işləyir */
+export const CENTER = { x: 560, y: 375 };
+/** Blender modelindəki pizzanın diametri, sm */
+export const PIZZA_CM = 30;
 
 /** Burger qatının üstündəkini neçə sm qaldırdığı. scripts/blender/burger.py-dakı LAYERS ilə eynidir. */
 const lift: Record<string, number> = {
@@ -25,17 +39,18 @@ const lift: Record<string, number> = {
 };
 
 function burger(has: (pic: string) => boolean, finished: boolean): string[] {
-  if (!["bulka-tund", "bulka-sade", "bulka-kuncut"].some(has)) return [];
+  // Bulka hələ seçilməyibsə, içlik masanın üstündə görünür
   const dark = has("bulka-tund");
+  const bun = dark || has("bulka-sade") || has("bulka-kuncut");
   const one = (...pics: string[]) => pics.filter(has);
   const cheese = one("cedar", "ag-pendir");
   const meat = has("mal-2") ? ["mal", ...cheese, "mal", ...cheese] : [...one("mal", "toyuq"), ...cheese];
   return [
-    dark ? "alt-tund" : "alt-kuncut",
+    ...(bun ? [dark ? "alt-tund" : "alt-kuncut"] : []),
     ...meat,
     ...["ketcup", "mayonez", "barbekyu", "aci"].filter((s) => has(`sous-${s}`)),
     ...one("kahi", "pomidor", "xiyar", "xalapenyo", "sogan"),
-    ...(finished ? [dark ? "qapaq-tund" : has("bulka-sade") ? "qapaq-sade" : "qapaq-kuncut"] : []),
+    ...(finished && bun ? [dark ? "qapaq-tund" : has("bulka-sade") ? "qapaq-sade" : "qapaq-kuncut"] : []),
   ];
 }
 
@@ -49,13 +64,22 @@ const pizza: [pic: string, layer: string][] = [
 ];
 
 /** Seçimlərin şəkillərindən (Choice.pic) üst-üstə çəkiləcək qatlar */
-export function layersOf(build: Build, pics: string[], finished = true): Layer[] {
+function layersOf(build: Pile, pics: string[], finished: boolean): string[] {
   const has = (pic: string) => pics.includes(pic);
   const names = (build === "burger" ? burger(has, finished) : pizza.filter(([pic]) => has(pic)).map(([, layer]) => layer)).filter((name) => `${build}/${name}` in files);
-  return place(build, names);
+  // Xəmir hələ seçilməyibsə, üstlük havada qalmasın
+  return build === "pizza" && names.length && !has("klassik") && !has("nazik") ? ["klassik", ...names] : names;
 }
 
-function place(build: Build, names: string[]): Layer[] {
+type Stack = { layers: Layer[]; ground: Layer[] };
+const shade = (build: Pile): Layer => ({ key: "kolge", src: `/qatlar/${build}/kolge.webp`, x: 0, y: 0, ...FRAME });
+/** Yeməyi kölgəsi ilə birgə k dəfə kiçildir, altı masada qalır. dx, dy: yana və yuxarı sürüşmə. */
+const shrink = (s: Stack, k: number, dx = 0, dy = 0): Stack => {
+  const fit = (l: Layer) => ({ ...l, x: FRAME.w / 2 + (l.x - FRAME.w / 2) * k + dx, y: GROUND + (l.y - GROUND) * k + dy, w: l.w * k, h: l.h * k });
+  return { layers: s.layers.map(fit), ground: s.ground.map(fit) };
+};
+
+function place(build: Pile, names: string[]): Stack {
   const seen: Record<string, number> = {};
   let z = 0;
   const layers = names.map((name) => {
@@ -71,42 +95,42 @@ function place(build: Build, names: string[]): Layer[] {
     return layer;
   });
   // Çox hündür burger kadra sığana qədər kiçilir, altı yerində qalır
-  if (build === "pizza" || !layers.length) return layers;
+  if (!layers.length) return { layers, ground: [] };
+  // Kalzone qabdadır, xəmirin taxtaya kölgəsi ona aid deyil
+  if (build === "pizza") return { layers, ground: names[0] === "qab" ? [] : [shade(build)] };
   const top = Math.min(...layers.map((l) => l.y));
   const k = Math.min(1, (GROUND - 28) / (GROUND - top));
-  return k === 1 ? layers : layers.map((l) => ({ ...l, x: FRAME.w / 2 + (l.x - FRAME.w / 2) * k, y: GROUND + (l.y - GROUND) * k, w: l.w * k, h: l.h * k }));
+  const stack = { layers, ground: [shade(build)] };
+  return k === 1 ? stack : shrink(stack, k);
 }
 
-export const buildScene = (build: Build, pics: string[], finished = true): Scene => ({ ...FRAME, base: `/qatlar/${build}/fon.webp`, layers: layersOf(build, pics, finished), shadow: build === "burger" });
+const sceneFor = (build: Pile, stack: Stack): Scene => ({ ...FRAME, base: `/qatlar/${build}/fon.webp`, ...stack, shadow: build === "burger" });
+export const buildScene = (build: Build, pics: string[], finished = true, open = false): Scene =>
+  build === "roll" || build === "doner" ? wrapBuild(build, pics, finished && !open) : sceneFor(build, place(build, layersOf(build, pics, finished)));
 
 /** Seçimin kiçik şəkli */
 export const picOf = (pic: string) => `/qatlar/kicik/${pic}.webp`;
 
-/** Menyudakı hazır reseptdə qatların sırası və təkrarı vacibdir. */
-export function recipeScene(build: Build, recipe: string, extras: string[], id: string): Scene {
-  const names = recipe.split(" ").filter(name => name !== "sogan" || !extras.includes("sogansiz"));
-  const added = extras.filter(pic => pic !== "sogansiz");
+/** Menyudakı hazır reseptdə qatların sırası və təkrarı vacibdir. without: müştərinin çıxardığı qatlar. open: roll bükülməmiş, dönər bağlanmamış görünür. */
+export function recipeScene(build: Build, recipe: string, added: string[], id: string, without: string[] = [], open = false): Scene {
+  if (build === "roll" || build === "doner") return wrapRecipe(recipe, added, id, without, !open);
+  const names = recipe.split(" ");
   const last = names.at(-1)!;
   const closed = last.startsWith("qapaq-") || last === "bagli" || (build === "burger" && names[0] === "toyuq");
-  names.splice(names.length - Number(closed), 0, ...added);
-  let layers = place(build, names);
-  if (id.endsWith(".papa-miks")) {
-    layers.slice(3, 7).forEach((layer, i) => { layer.quarter = i; });
+  // Burgerdə birinci və sonuncu qat çörəkdir və ya onu əvəz edir: içlik kimi çıxarılmır
+  const left = (list: string[]) => list.filter((name, i) => (build === "burger" && (i === 0 || i === list.length - 1)) || !without.includes(name));
+  const full = (list: string[]) => left(list).toSpliced(left(list).length - Number(closed), 0, ...added);
+  let stack: Stack;
+  if (isSliders(id)) {
+    const parts = sliderFillings.map((filling, i) => {
+      const one = shrink(place("burger", full(names.map((name) => (name === "cedar" ? filling : name)))), 0.48, (i - 1) * 340, i === 1 ? -110 : 0);
+      return { ...one, layers: one.layers.map((l) => ({ ...l, key: `${i}-${l.key}` })) };
+    });
+    stack = { layers: parts.flatMap((p) => p.layers), ground: parts.flatMap((p) => p.ground) };
+  } else {
+    stack = place(build, full(names));
+    if (id.endsWith(".papa-miks")) names.slice(3, 7).forEach((name, i) => stack.layers.filter((l) => l.key === `${name}-1`).forEach((l) => { l.quarter = i; })); // dörd dadın hər biri öz rübündə
+    if (id.endsWith("-cunior") || id.endsWith(".kids-hamburger")) stack = shrink(stack, 0.8);
   }
-  if (id.endsWith("-cunior") || id.endsWith(".kids-hamburger")) {
-    layers = layers.map(l => ({
-      ...l, w: l.w * .8, h: l.h * .8,
-      x: FRAME.w / 2 + (l.x - FRAME.w / 2) * .8, y: GROUND + (l.y - GROUND) * .8,
-    }));
-  }
-  if (id.endsWith(".sliders")) {
-    layers = ["cedar", "pomidor", "xiyar"].flatMap((filling, i) =>
-      place("burger", names.map(name => name === "cedar" ? filling : name)).map(layer => ({
-        ...layer, key: i + "-" + layer.key, w: layer.w * .48, h: layer.h * .48,
-        x: FRAME.w / 2 + (layer.x - FRAME.w / 2) * .48 + (i - 1) * 340,
-        y: GROUND + (layer.y - GROUND) * .48 - (i === 1 ? 110 : 0),
-      }))
-    );
-  }
-  return { ...FRAME, base: `/qatlar/${build}/fon.webp`, layers, shadow: build === "burger", assemble: true };
+  return { ...sceneFor(build, stack), assemble: true };
 }
