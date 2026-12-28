@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { type CSSProperties, useId, useState } from "react";
 import type { Hero } from "@/lib/heroes";
 import { openChest } from "@/lib/heroStore";
 import { Back, Face } from "./HeroCard";
@@ -59,8 +59,22 @@ export default function ChestDialog({ hero, onClose }: { hero: Hero; onClose: ()
   };
   return (
     <Dialog title={`${hero.name}: sandıq`} onClose={onClose}>
-      <div className={css.stage} data-open={opened ? "" : undefined}>
+      <div className={css.stage} data-hero={hero.id} data-open={opened ? "" : undefined}>
         <i className={css.rays} />
+        {opened && !still() && (
+          <div className={css.burst} aria-hidden="true">
+            <i className={css.wave} />
+            <i className={css.beam} />
+            {Array.from({ length: 36 }, (_, i) => (
+              <i key={i} className={css.spark} style={{
+                "--angle": `${i * 137.5}deg`,
+                "--reach": `${115 + (i * 41) % 170}px`,
+                "--delay": `${i < 18 ? .8 : 2.44 + (i % 5) * .045}s`,
+                "--origin": i < 18 ? "58%" : "31%",
+              } as CSSProperties} />
+            ))}
+          </div>
+        )}
         <button type="button" className={css.chest} onClick={open} disabled={opened} aria-label="Sandığı aç"><ChestArt /></button>
         {opened && (
           <div className={css.rise}>

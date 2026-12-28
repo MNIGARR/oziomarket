@@ -10,7 +10,7 @@ const CM = 1120 / 18.6;
 /** Burgerin altı kadrda haradadır */
 const GROUND = FRAME.h - 2.1 * CM;
 
-export type Layer = { key: string; src: string; x: number; y: number; w: number; h: number; flip?: boolean };
+export type Layer = { key: string; src: string; x: number; y: number; w: number; h: number; particleSrc?: string; flip?: boolean };
 /** Çəkiləcək şəkil: arxa fon və üstündəki qatlar. w, h: koordinatların ölçüsü. clip: qatlar yalnız bu maskanın içində görünür. */
 export type Scene = { w: number; h: number; base: string; layers: Layer[]; shadow?: boolean; clip?: string };
 
@@ -54,7 +54,9 @@ export function layersOf(build: Build, pics: string[], finished = true): Layer[]
     const n = (seen[name] = (seen[name] ?? 0) + 1);
     const [x, y, w, h] = (files as Record<string, number[]>)[`${build}/${name}`];
     // İkinci kotlet və pendir güzgü əksidir ki, birincinin surəti kimi görünməsin
-    const layer = { key: `${name}-${n}`, src: `/qatlar/${build}/${name}.webp`, x: n > 1 ? FRAME.w - x - w : x, y: y - z * CM, w, h, flip: n > 1 };
+    const topping = build === "pizza" && pizza.find(([, id]) => id === name);
+    const particleSrc = topping && !/^(klassik|nazik|sous-|mozzarella|dord-pendir)/.test(topping[0]) ? picOf(topping[0]) : undefined;
+    const layer = { particleSrc, key: `${name}-${n}`, src: `/qatlar/${build}/${name}.webp`, x: n > 1 ? FRAME.w - x - w : x, y: y - z * CM, w, h, flip: n > 1 };
     if (build === "burger") z += (lift[name] ?? 0) * Math.cos((8 * Math.PI) / 180);
     return layer;
   });

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { Layer, Scene } from "@/lib/builder";
+import { duration, pour } from "./pizzaMotion";
 import css from "./FoodStack.module.css";
 
 const images = new Map<string, Promise<HTMLImageElement>>();
@@ -20,7 +21,7 @@ function load(src: string) {
   return img;
 }
 
-type Placed = Layer & { img: HTMLImageElement };
+type Placed = Layer & { img: HTMLImageElement; particle?: HTMLImageElement };
 type Seen = { y: number; alpha: number };
 
 /** Canvas-ın eni, piksellə */
@@ -52,7 +53,10 @@ function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Placed[], at
       draw(-scene.w * 2);
       ctx.restore();
     }
-    draw(0);
+    if (alpha < 1 && duration(l) > 320) {
+      ctx.globalAlpha = 1;
+      pour(ctx, alpha, l, () => draw(0));
+    } else draw(0);
   });
   ctx.globalAlpha = 1;
   if (clip) {
@@ -73,7 +77,7 @@ export default function FoodStack({ scene, still }: { scene: Scene; still?: bool
     let off = false;
     let frame = 0;
     const now: Scene = JSON.parse(key);
-    Promise.all([Promise.all(now.layers.map(async (l) => ({ ...l, img: await load(l.src) }))), now.clip ? load(now.clip) : undefined]).then(([ready, clip]) => {
+    Promise.all([Promise.all(now.layers.map(async (l) => ({ ...l, img: await load(l.src), particle: !still && l.particleSrc ? await load(l.particleSrc).catch(() => undefined) : undefined }))), now.clip ? load(now.clip) : undefined]).then(([ready, clip]) => {
       const ctx = canvas.current?.getContext("2d");
       if (off || !ctx) return;
       const old = shown.current;
@@ -82,14 +86,23 @@ export default function FoodStack({ scene, still }: { scene: Scene; still?: bool
       const from = new Map(ready.map((l) => [l.key, calm ? { y: l.y, alpha: 1 } : (old.get(l.key) ?? { y: l.y - now.h * 0.12, alpha: 0 })]));
       const start = performance.now();
       const step = (time: number) => {
-        const t = calm ? 1 : Math.min(1, Math.max(0, time - start) / 320);
-        const k = 1 - (1 - t) ** 3;
+        let pending = false;
         shown.current = new Map(ready.map((l) => {
           const f = from.get(l.key)!;
+          const elapsed = Math.max(0, time - start);
+          const d = duration(l);
+          const t = Math.min(1, elapsed / d);
+          const k = 1 - (1 - t) ** 3;
+          if (d > 320) {
+            const alpha = Math.min(1, f.alpha + elapsed / d);
+            pending ||= alpha < 1;
+            return [l.key, { y: l.y, alpha }];
+          }
+          pending ||= t < 1 && (f.alpha < 1 || f.y !== l.y);
           return [l.key, { y: f.y + (l.y - f.y) * k, alpha: f.alpha + (1 - f.alpha) * k }];
         }));
         paint(ctx, now, ready, shown.current, clip);
-        if (t < 1) frame = requestAnimationFrame(step);
+        if (pending) frame = requestAnimationFrame(step);
       };
       drawn.current = true;
       step(start);

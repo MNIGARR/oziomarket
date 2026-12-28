@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useRef, useState, type ReactNode } from "react";
+import { customSuffix } from "@/lib/customMeal";
 import { addLine, setQty, useCart } from "@/lib/cartStore";
 import type { Item } from "@/lib/catalog";
 import { flyToBasket } from "@/lib/fly";
@@ -15,9 +16,9 @@ import ProductDialog from "./ProductDialog";
 /** Kartın hər yeri məhsulun pəncərəsini açır. "+" seçimsiz məhsulu birbaşa səbətə atır. */
 export default function ProductCard({ item: p, children }: { item: Item; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const mine = useCart().lines.filter((l) => l.item.id === p.id);
+  const mine = useCart().lines.filter((l) => l.item.id === p.id || l.item.id === p.id + customSuffix);
   const qty = countOf(mine);
-  const plain = !p.groups?.length;
+  const plain = !p.customizable && !p.groups?.length;
   const box = useRef<HTMLDivElement>(null);
 
   const add = () => {

@@ -91,8 +91,18 @@
 @keyframes show { to { opacity: 1; } }
 @keyframes turn { to { rotate: 360deg; } }
 @keyframes leave { to { transform: translateY(70%) scale(.8); opacity: 0; } }
-@keyframes rise { from { transform: translateY(72%) scale(.12); opacity: 0; } 25% { opacity: 1; } to { transform: none; } }
-@keyframes spin { from { transform: rotateY(0); } to { transform: rotateY(900deg); } }
+@keyframes rise {
+  from { transform: translateY(82%) scale(.08) rotate(-16deg); opacity: 0; }
+  20% { opacity: 1; }
+  65% { transform: translateY(-5%) scale(1.06) rotate(4deg); }
+  to { transform: none; }
+}
+@keyframes spin {
+  from { transform: rotateX(-26deg) rotateY(0); }
+  56% { transform: rotateX(9deg) rotateY(720deg); }
+  86% { transform: rotateX(-4deg) rotateY(911deg) scale(1.09); }
+  to { transform: rotateY(900deg); }
+}
 @keyframes up { from { transform: translateY(14px); opacity: 0; } }
 
 @media (max-width: 1239px) { .home { padding: 28px 24px 0; } }
@@ -110,4 +120,34 @@
   .head::before, .head::after, .art, .art *, .stage, .stage * { animation: none !important; }
   .stage[data-open] .chest { opacity: 0; }
   .stage[data-open] .spin { transform: rotateY(180deg); }
+}
+
+.stage { --aura: #ffcb52; }
+.stage[data-hero="sebet"] { --aura: #5affc7; }
+.stage[data-hero="aspaz"] { --aura: #ff975e; }
+.stage[data-hero="cevik"] { --aura: #5ceaff; }
+.stage[data-hero="hediyye"] { --aura: #ff86ec; }
+.stage[data-hero="furset"] { --aura: #bb9cff; }
+.burst { position: absolute; inset: 0; pointer-events: none; }
+.burst i { position: absolute; left: 50%; top: 58%; translate: -50% -50%; }
+.wave { width: 90%; aspect-ratio: 1; border: 4px solid white; border-radius: 50%; box-shadow: 0 0 32px var(--aura), inset 0 0 24px var(--aura); animation: ripple .84s .8s ease-out both; }
+.beam { width: 94%; height: 78%; background: linear-gradient(transparent, var(--aura), white); clip-path: polygon(0 0,100% 0,57% 100%,43% 100%); transform-origin: bottom; filter: blur(8px); animation: pillar 1.45s .76s both; }
+.burst .beam { top: 20%; }
+.burst .spark { top: var(--origin); width: 16px; aspect-ratio: 1; background: white; clip-path: polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%); animation: scatter 1.22s var(--delay) cubic-bezier(.15,.68,.25,1) both; }
+.spark:nth-child(odd) { background: var(--aura); width: 25px; }
+.spark:nth-child(3n) { width: 7px; border-radius: 50%; clip-path: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .stage .rise { filter: drop-shadow(0 0 17px var(--aura)); }
+  .spin .face::after { content: ""; position: absolute; inset: 2% 1%; border-radius: 9%; pointer-events: none; background: linear-gradient(112deg, transparent 40%, #fff4 46%, #fffd 50%, transparent 58%) 100% 0 / 350% 100%; animation: glint .86s 2.72s both; }
+}
+@keyframes glint { to { background-position: 0 0; } }
+@keyframes pillar {
+  from, to { opacity: 0; transform: scaleX(.1); }
+  20% { opacity: .93; transform: scaleX(1); }
+}
+@keyframes ripple { from { transform: scale(.05); } to { transform: scale(1.6); opacity: 0; } }
+@keyframes scatter {
+  from { opacity: 0; transform: rotate(var(--angle)) translateY(0) scale(.2); }
+  20% { opacity: 1; }
+  to { opacity: 0; transform: rotate(var(--angle)) translateY(var(--reach)) rotate(210deg) scale(.55); }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type MouseEvent } from "react";
+import { customMeal } from "@/lib/customMeal";
 import { picOf } from "@/lib/builder";
 import { addLine } from "@/lib/cartStore";
 import type { Item } from "@/lib/catalog";
@@ -17,6 +18,11 @@ import css from "./ProductDialog.module.css";
 import ui from "./ui.module.css";
 
 export default function ProductDialog({ item: p, onClose }: { item: Item; onClose: () => void }) {
+  const [custom, setCustom] = useState(false);
+  return <ProductForm key={String(custom)} item={custom ? customMeal(p) : p} original={p} toggle={() => setCustom(!custom)} onClose={onClose} />;
+}
+
+function ProductForm({ item: p, original, toggle, onClose }: { item: Item; original: Item; toggle: () => void; onClose: () => void }) {
   const groups = p.groups ?? [];
   const [step, setStep] = useState(0);
   const [chosen, setChosen] = useState(() => p.build ? [] : groups.filter((g) => g.required).map((g) => g.choices[0].id));
@@ -42,8 +48,11 @@ export default function ProductDialog({ item: p, onClose }: { item: Item; onClos
 
   const about = (
     <>
-      <div className="fav-title"><h2>{p.name}</h2><FavButton kind="items" id={p.id} name={p.name} /></div>
+      <div className="fav-title"><h2>{p.name}</h2><FavButton kind="items" id={original.id} name={p.name} /></div>
       <p className={css.price}><b>{money(p.price)}</b>{p.was && <s>{money(p.was)}</s>}<span>{p.unit}</span></p>
+      {original.customizable && <button type="button" className={css.mode} onClick={toggle}>
+        {p.build ? "← Hazır reseptə qayıt" : "Sıfırdan yığ →"}
+      </button>}
       <p>{p.text}</p>
       <p className={css.from}>{venueOf(venueIdOf(p))?.name}</p>
     </>

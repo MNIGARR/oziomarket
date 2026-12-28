@@ -1,3 +1,4 @@
+import { customMeal, customSuffix } from "./customMeal";
 import type { Build } from "./builder";
 import { matches } from "./format";
 import { menus } from "./menus";
@@ -23,6 +24,7 @@ export type Item = {
   groups?: Group[];
   /** Müştərinin özü yığdığı məhsul: şəkli seçimlərdən qurulur (components/FoodStack.tsx) */
   build?: Build;
+  customizable?: Build;
 };
 
 const optionsText = (groups: Group[]) =>
@@ -48,11 +50,15 @@ export const menuOf = (v: Venue): Item[] =>
         options: optionsText(groups) || undefined,
         groups: more?.groups,
         build: more?.build,
+        customizable: more?.customizable,
       };
     }),
   );
 
 const byId = new Map(venues.flatMap(menuOf).map((p) => [p.id, p]));
+for (const item of byId.values()) {
+  if (item.customizable) byId.set(item.id + customSuffix, customMeal(item));
+}
 export const itemOf = (id: string) => byId.get(id);
 
 export type Found = { item: Item; venue: Venue; others: number };

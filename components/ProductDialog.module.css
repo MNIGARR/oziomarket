@@ -62,3 +62,4 @@
 .back { padding: .75rem 0; color: var(--pink-text); font-weight: 700; white-space: nowrap; }
 .bar > .back { flex: none; }
 .bar > button:disabled { opacity: .48; cursor: not-allowed; }
+.mode { margin: .2rem 0 .85rem; padding: .65rem 1rem; border-radius: 99px; color: var(--pink-text); border: 1px solid currentColor; font-weight: 700; }
