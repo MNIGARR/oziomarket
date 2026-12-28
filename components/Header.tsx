@@ -3,17 +3,22 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useRef, useState } from "react";
+import { logOut, openLogin, useAccount } from "@/lib/accountStore";
 import { useCart } from "@/lib/cartStore";
 import { categories, cities } from "@/lib/data";
+import { useFavorites } from "@/lib/favStore";
+import { useNotices } from "@/lib/noticeStore";
 import { countOf } from "@/lib/order";
 import { useDismiss } from "@/lib/useDismiss";
 import CategoryIcon from "./CategoryIcon";
 import Icon from "./Icon";
+import Login from "./Login";
+import NoticeWatch from "./NoticeWatch";
 import SearchForm from "./SearchForm";
 import SmartLink from "./SmartLink";
 import ThemeToggle from "./ThemeToggle";
 
-type Dropdown = "categories" | "city" | null;
+type Dropdown = "categories" | "city" | "user" | null;
 
 /** /axtar?q=... səhifəsində sözü axtarış xanasında saxlayır */
 function UrlSearch() {
@@ -28,6 +33,10 @@ export default function Header() {
   const [city, setCity] = useState(cities[0]);
 
   const count = countOf(useCart().lines);
+  const { user } = useAccount();
+  const { unread } = useNotices();
+  const liked = useFavorites();
+  const likes = liked.venues.length + liked.items.length;
 
   const closeAll = useCallback(() => {
     setDropdown(null);
@@ -109,18 +118,37 @@ export default function Header() {
         <UrlSearch />
       </Suspense>
 
-      {/* TODO: bu səhifələr hazır olanda <Link href="..."> ilə əvəz et */}
       <div className="actions">
         <ThemeToggle />
-        <button className="action" type="button" aria-label="Seçilmişlər">
-          <Icon name="heart" />
-        </button>
-        <button className="action has-dot" type="button" aria-label="Bildirişlər">
+        <Link className="action" href="/sevimliler" aria-label={likes ? `Sevimlilər: ${likes}` : "Sevimlilər"} onClick={closeAll}>
+          <Icon name={likes ? "heartfill" : "heart"} />
+        </Link>
+        <Link className={unread ? "action has-dot" : "action"} href="/bildirisler" aria-label={unread ? `Bildirişlər: ${unread} yeni` : "Bildirişlər"} onClick={closeAll}>
           <Icon name="bell" />
-        </button>
-        <button className="action" type="button" aria-label="Hesabım">
-          <Icon name="user" />
-        </button>
+        </Link>
+        <div className="dropdown">
+          <button
+            className="action"
+            type="button"
+            aria-label={user ? `Hesabım: ${user.name}` : "Daxil ol"}
+            aria-expanded={user ? dropdown === "user" : undefined}
+            aria-controls={user ? "user-panel" : undefined}
+            onClick={() => {
+              if (user) return toggle("user");
+              closeAll();
+              openLogin();
+            }}
+          >
+            <Icon name="user" />
+          </button>
+          {user && dropdown === "user" && (
+            <div className="dropdown-panel user-panel" id="user-panel">
+              <p><b>{user.name}</b>{user.phone}</p>
+              <Link href="/sifarisler" onClick={closeAll}><Icon name="bag" />Sifarişlərim</Link>
+              <button type="button" onClick={() => { closeAll(); logOut(); }}><Icon name="lock" />Hesabdan çıx</button>
+            </div>
+          )}
+        </div>
         <Link id="sebet-duymesi" className="cart" href="/sebet" aria-label={`Səbət, ${count} məhsul`} onClick={closeAll}>
           <Icon name="cart" />
           {count > 0 && <span className="badge" aria-hidden="true">{count}</span>}
@@ -136,6 +164,9 @@ export default function Header() {
           <Icon name={menuOpen ? "close" : "menu"} />
         </button>
       </div>
+
+      <Login />
+      <NoticeWatch />
     </header>
   );
 }

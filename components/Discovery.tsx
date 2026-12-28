@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { menuOf, sales, saleOf } from "@/lib/catalog";
+import { recipes } from "@/lib/recipes";
 import { venueOf, venues, type Venue } from "@/lib/venues";
 import BrandTile from "./BrandTile";
 import ProductCard from "./ProductCard";
 import Rail from "./Rail";
+import RecipeCard from "./RecipeCard";
 import VenueCards from "./VenueCards";
 
 /* Ana səhifədə hər başlıqda ən çoxu bu qədər kart olur, qalanı "Hamısına bax" səhifəsindədir */
@@ -50,8 +52,9 @@ export default function Discovery() {
           </ProductCard>
         ))}
       </Rail>
+      <Rail title="Viral reseptlər" href="/reseptler">{recipes.slice(0, MAX).map((r) => <RecipeCard key={r.id} recipe={r} />)}</Rail>
       <Rail title="Ən sürətli çatdırılma" size="wide">{cards(fastest)}</Rail>
-      <Rail title="Yeməkdən başqa hər şey" href="/marketplace" size="wide">{cards(pick("ispace pence gul oyuncaq vereq sephora ikea adidas decathlon loccitane"))}</Rail>
+      <Rail title="Yeməkdən başqa hər şey" href="/marketplace" size="wide">{cards(pick("ispace zoosevimliler gul oyuncaq vereq sephora ikea adidas decathlon loccitane"))}</Rail>
       <Rail title="Burger, toyuq, pizza" href="/restoranlar?nov=burger" size="wide">{cards(tagged("burger", "toyuq", "pizza"))}</Rail>
       <Rail title="Kofe və şirniyyat" href="/restoranlar?nov=desert" size="wide">{cards(byRate(tagged("kofe", "desert")))}</Rail>
       <Rail title="Yüksək qiymətləndirilən" size="wide">{cards(byRate(venues).slice(0, 12))}</Rail>

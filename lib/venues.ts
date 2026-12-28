@@ -1,6 +1,6 @@
 /**
  * TƏQDİMAT NÜMUNƏSİ. Markaların adı və loqosu realdır, amma menyu, qiymət, reytinq və çatdırılma şərtləri uydurmadır.
- * Real məlumat gələndə yalnız bu fayl, menus.ts və grocery.ts dəyişir.
+ * Real məlumat gələndə yalnız bu fayl, menus.ts, grocery.ts və pets.ts dəyişir.
  */
 export type Kind = "restoran" | "magaza";
 /** image: seçiləndə məhsulun şəklini əvəz edir (başqa ölçü, başqa say) */
@@ -102,7 +102,7 @@ const shops: Row[] = [
   ["grandmart", "Grandmart", "supermarket", "Supermarket", "#e85a1c", 4.7, [30, 40], 2, 15, 45, [0, 24], { ...O, banner: true }],
   ["bolmart", "Bolmart", "supermarket", "Supermarket", "#c22026", 4.5, [30, 45], 2, 15, 45, [8, 24], { ...O, banner: true }],
   ["vumart", "Vumart", "supermarket", "Supermarket", "#ffc000", 4.6, [30, 45], 2, 15, 45, [8, 24], { ...O, banner: true }],
-  ["megastore", "Megastore", "supermarket", "Hipermarket", "#e03127", 4.6, [45, 60], 3, 25, 70, [8, 24], O],
+  ["megastore", "Megastore", "supermarket", "Supermarket", "#e03127", 4.6, [45, 60], 3, 25, 70, [8, 24], { ...O, banner: true }],
   ["sephora", "Sephora", "kosmetika", "Makiyaj və ətir", "#111111", 4.7, [35, 50], 3, 20, 80, [10, 24], G],
   ["loccitane", "L'Occitane", "kosmetika", "Provans yağları və kremləri", "#1c2f6b", 4.8, [35, 50], 3, 20, 80, [10, 24], G],
   ["ispace", "iSpace", "elektronika", "iPad, klaviatura, siçan, şarj, kabel", "#1d1d1f", 4.8, [30, 45], 3, 20, 150, [10, 22], { logo: true, photos: true }],
@@ -110,7 +110,7 @@ const shops: Row[] = [
   ["decathlon", "Decathlon", "idman", "Velosiped, fitnes, top, düşərgə", "#3643ba", 4.7, [45, 60], 4, 20, 120, [10, 24], G],
   ["adidas", "Adidas", "idman", "Krossovka və top", "#111111", 4.6, [40, 60], 3, 20, 120, [10, 24], G],
   ["oyuncaq", "Oyuncaq evi", "usaq", "Pazl, qatar, yumşaq oyuncaq", "#8a3fa0", 4.7, [30, 45], 2.5, 10, 60, [9, 23]],
-  ["pence", "Pəncə", "heyvan", "İt, pişik, quş və balıq üçün", "#3d6e8f", 4.8, [25, 40], 2, 8, 40, [9, 24]],
+  ["zoosevimliler", "ZooSevimlilər", "heyvan", "İt və pişik üçün yem, qum və qulluq vasitələri", "#3d6e8f", 4.8, [25, 40], 2, 8, 40, [9, 24], { photos: true }],
   ["vereq", "Vərəq", "kitab", "Kitab, dəftər, qələm", "#6b4a2b", 4.6, [30, 45], 2, 8, 40, [9, 22]],
   ["gul", "Gül köşkü", "gul", "Buket və dibçək gülləri", "#a31246", 4.8, [35, 50], 4, 20, 80, [9, 24]],
   ["goyerti", "Göyərti bazarı", "dukan", "Tərəvəz, meyvə, göyərti", "#37702b", 4.6, [25, 35], 2, 10, 35, [8, 22]],

@@ -3,17 +3,37 @@
 import Link from "next/link";
 import { useState } from "react";
 import { repeatOrder, setStatus, useCart } from "@/lib/cartStore";
+import { LASTS, isLive, minutesLeft } from "@/lib/courier";
 import { supportPhone } from "@/lib/data";
 import { money } from "@/lib/format";
 import { DEMO } from "@/lib/heroes";
 import { dateText, detailOf, stateText, statusText, steps, sumOf, unpaid, type Order } from "@/lib/order";
 import { payUrl } from "@/lib/payment";
-import { cover, venueOf, type Kind } from "@/lib/venues";
+import { useDemoRun } from "@/lib/useDemoRun";
+import { cover, venueOf, type Kind, type Venue } from "@/lib/venues";
 import { ChestBar } from "./Heroes";
 import Icon from "./Icon";
+import { LoginGate } from "./Login";
+import { CourierMap } from "./Maps";
 import { Sums } from "./VenueBasket";
 import css from "./Orders.module.css";
 import ui from "./ui.module.css";
+
+/** Xəritə və kuryerin nə vaxt çatacağı */
+function Track({ order: o, venue, now }: { order: Order; venue: Venue; now: number }) {
+  const text = {
+    qebul: o.asap ? `${venue.name} sifarişinizi qəbul etdi` : `Çatdırılma vaxtı: ${o.when}`,
+    hazirlanir: "Kuryer tezliklə yola çıxacaq",
+    yolda: `Kuryer təxminən ${minutesLeft(o, venue, now)} dəqiqəyə çatacaq`,
+  }[o.status as keyof typeof LASTS];
+  return (
+    <section className={`${ui.panel} ${css.track}`}>
+      <h2 aria-live="polite">{text}</h2>
+      <CourierMap order={o} venue={venue} />
+      {!o.to && <p>Ünvanın xəritədə yeri seçilməyib, nöqtə təxminidir. Növbəti sifariş üçün ünvanı dəyişəndə yerini göstərin.</p>}
+    </section>
+  );
+}
 
 function Repeat({ order }: { order: Order }) {
   /** null: hələ basılmayıb, siyahı: artıq satılmayan məhsullar */
@@ -33,7 +53,7 @@ function Repeat({ order }: { order: Order }) {
 }
 
 /** Mərhələlər və nümunə rejiminin izahı */
-function Progress({ order: { no, status }, kind }: { order: Order; kind: Kind }) {
+function Progress({ order: { no, status, asap }, kind }: { order: Order; kind: Kind }) {
   const at = status === "legv" ? -1 : steps.indexOf(status);
   const next = at < 0 ? undefined : steps[at + 1];
   return (
@@ -47,7 +67,7 @@ function Progress({ order: { no, status }, kind }: { order: Order; kind: Kind })
       )}
       {DEMO && (
         <div className={css.demo}>
-          <p><b>Nümunə rejimi.</b> Sifariş məkana göndərilmir, yalnız bu brauzerdə saxlanır.</p>
+          <p><b>Nümunə rejimi.</b> Sifariş məkana göndərilmir, yalnız bu brauzerdə saxlanır.{next && (asap || status === "yolda") && ` Mərhələlər özü dəyişir, kuryerin yolu ${LASTS.yolda} saniyəyə sürətləndirilib.`}</p>
           {next && <button type="button" className={ui.ghost} onClick={() => setStatus(no, next)}>Statusu dəyiş: {statusText(next, kind)}</button>}
         </div>
       )}
@@ -78,19 +98,21 @@ function Actions({ order }: { order: Order }) {
 }
 
 const payNote = (o: Order) =>
-  o.paid === "odenilib" ? (o.status === "legv" ? "Məbləğ kartınıza qaytarılır" : "Ödənilib") : o.status === "legv" ? "Ödənilməyib" : "Ödəniş gözlənilir";
+  o.paid === "odenilib" ? (o.status === "legv" ? "Məbləğ kartınıza qaytarılacaq" : "Ödənilib") : o.status === "legv" ? "Ödənilməyib" : "Ödəniş gözlənilir";
 
 export function OrderView({ no }: { no: string }) {
-  const { ready, orders } = useCart();
+  const { ready, user, orders } = useCart();
   const o = orders.find((x) => x.no === no);
   const venue = o && venueOf(o.venue);
+  const now = useDemoRun(o ? [o] : []);
 
   if (!ready) return <main className="v-page" />;
+  if (!user) return <main className="v-page"><h1>Sifariş {no}</h1><LoginGate text="Sifarişə baxmaq üçün hesabınıza daxil olun." /></main>;
   if (!o || !venue)
     return (
       <main className="v-page">
         <h1>Sifariş tapılmadı</h1>
-        <div className={ui.empty}><p>{no} nömrəli sifariş bu brauzerdə yoxdur.</p><Link href="/sifarisler" className={ui.btn}>Sifarişlərim</Link></div>
+        <div className={ui.empty}><p>{no} nömrəli sifariş hesabınızda yoxdur.</p><Link href="/sifarisler" className={ui.btn}>Sifarişlərim</Link></div>
       </main>
     );
 
@@ -100,6 +122,7 @@ export function OrderView({ no }: { no: string }) {
       <h1>{stateText(o, venue.kind)}</h1>
       <p className={css.sub}>{o.no}, {venue.name}. {dateText(o.at)}</p>
 
+      {DEMO && isLive(o) && <Track order={o} venue={venue} now={now} />}
       {unpaid(o) ? <p className={css.made}>Sifariş ödənişdən sonra qəbul ediləcək.</p> : <Progress order={o} kind={venue.kind} />}
       {o.status !== "legv" && !unpaid(o) && <ChestBar />}
       <div className={css.cols}>
@@ -127,14 +150,15 @@ export function OrderView({ no }: { no: string }) {
 
 /** fresh: indicə verilən sifarişlərin nömrələri */
 export function OrderList({ fresh = [] }: { fresh?: string[] }) {
-  const { ready, orders } = useCart();
+  const { ready, user, orders } = useCart();
+  useDemoRun(orders);
   const made = orders.filter((o) => fresh.includes(o.no) && !unpaid(o) && o.status !== "legv");
   return (
     <main className="v-page">
       <h1>Sifarişlərim</h1>
       {made.length > 0 && <p className={css.made} role="status"><b>{made.length} sifariş qəbul edildi.</b> Hər məkan öz kuryeri ilə çatdırır.</p>}
-      {ready && <ChestBar />}
-      {!ready ? null : orders.length ? (
+      {ready && user && <ChestBar />}
+      {!ready ? null : !user ? <LoginGate text="Sifarişlərinizi görmək üçün hesabınıza daxil olun." /> : orders.length ? (
         <ul className={css.orders}>
           {orders.map((o) => {
             const v = venueOf(o.venue)!;
@@ -147,7 +171,7 @@ export function OrderList({ fresh = [] }: { fresh?: string[] }) {
                   <p>{o.lines.map((l) => `${l.qty} × ${l.item.name}`).join(", ")}</p>
                 </div>
                 <p className={css.state}><b>{money(o.totals.total)}</b><span data-status={o.status}>{stateText(o, v.kind)}</span></p>
-                {unpaid(o) ? <Link href={payUrl([o.no])} className={ui.btn}>Ödənişi tamamla</Link> : <Repeat order={o} />}
+                {unpaid(o) ? <Link href={payUrl([o.no])} className={ui.btn}>Ödənişi tamamla</Link> : DEMO && isLive(o) ? <Link href={`/sifaris/${o.no}`} className={ui.btn} aria-label={`${v.name}: xəritədə izlə`}>Xəritədə izlə</Link> : <Repeat order={o} />}
               </li>
             );
           })}

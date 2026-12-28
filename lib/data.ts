@@ -13,7 +13,7 @@ export const services: Service[] = [
   { id: "marketplace", href: "/marketplace", name: "Mağazalar", cardIcon: "cartfill", description: "Ərzaq, elektronika, geyim, ev və daha çox" },
   { id: "restoranlar", href: "/restoranlar", name: "Restoranlar", cardIcon: "fork", description: "KFC, McDonald's, dönər, pizza və digər restoranlar" },
   { id: "organic", href: "/#organic", name: "Orqanik", cardIcon: "leaf", description: "Təbii və ekoloji təmiz məhsullar" },
-  { id: "recipes", href: "/#recipes", name: "Reseptlər", cardIcon: "chef", description: "Dadlı reseptlər və reseptə uyğun məhsul sifarişi" },
+  { id: "recipes", href: "/reseptler", name: "Reseptlər", cardIcon: "chef", description: "Viral reseptlər və reseptə uyğun məhsul sifarişi" },
 ];
 
 export const categories: Category[] = [

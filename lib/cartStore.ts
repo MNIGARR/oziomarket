@@ -1,8 +1,13 @@
+import { addUser, currentUser, useAccount, type User } from "./accountStore";
 import type { Item } from "./catalog";
+import { dueStep } from "./courier";
 import { addOrders } from "./heroStore";
 import { orderDelivered, refundBonus, spendBonus } from "./lomiozioStore";
-import { MAX_QTY, choicesValid, couponOf, lineKey, linesOf, steps, unpaid, venueIdOf, type Address, type Line, type Order } from "./order";
-import { list, persist, str } from "./persist";
+import { MAX_QTY, choicesValid, couponOf, lineKey, linesOf, pointFrom, steps, unpaid, venueIdOf, type Address, type Line, type Order } from "./order";
+import { money } from "./format";
+import { WELCOME, notify } from "./noticeStore";
+import { notifyOrder } from "./orderNotices";
+import { list, persist, str, whole } from "./persist";
 import { venueOf } from "./venues";
 
 /** Server hələ yoxdur: səbət, ünvan və sifarişlər bu brauzerdə saxlanır, sifariş heç yerə göndərilmir. */
@@ -10,11 +15,10 @@ type State = {
   lines: Line[];
   /** Səbətdə işarəsi götürülmüş məkanlar: növbəti sifarişə daxil olmur, səbətdə qalır */
   skip: string[];
+  /** Bu brauzerdəki bütün hesabların ünvan və sifarişləri. Səhifələr useCart ilə yalnız öz hesabını görür. */
   addresses: Address[];
   /** Seçilmiş ünvanın id-si */
   address: string;
-  name: string;
-  phone: string;
   coupon: string;
   /** Səbətdə "Bonusdan istifadə et" işarələnib */
   payBonus: boolean;
@@ -38,26 +42,38 @@ const linesFrom = (value: unknown): Line[] => {
 
 const { get, set, use } = persist<State>(
   "ozio-sebet",
-  { lines: [], skip: [], addresses: [], address: "", name: "", phone: "", coupon: "", payBonus: false, orders: [] },
+  { lines: [], skip: [], addresses: [], address: "", coupon: "", payBonus: false, orders: [] },
   (saved) => {
-    const addresses = list(saved.addresses).filter((a) => a.id && a.street).map((a) => ({ id: str(a.id), street: str(a.street), flat: str(a.flat), entrance: str(a.entrance), note: str(a.note) }));
+    const addresses = list(saved.addresses).filter((a) => a.id && a.street).map((a) => ({ id: str(a.id), user: str(a.user) || undefined, street: str(a.street), flat: str(a.flat), entrance: str(a.entrance), note: str(a.note), at: pointFrom(a.at) }));
     return {
       lines: linesFrom(saved.lines),
       skip: Array.isArray(saved.skip) ? saved.skip.filter((id) => typeof id === "string" && venueOf(id)) : [],
       addresses,
       address: addresses.some((a) => a.id === saved.address) ? saved.address : (addresses[0]?.id ?? ""),
-      name: str(saved.name),
-      phone: str(saved.phone),
       coupon: couponOf(str(saved.coupon))?.code ?? "",
       payBonus: saved.payBonus === true,
       orders: list(saved.orders)
         .filter((o) => str(o.no) && venueOf(o.venue) && [...steps, "legv"].includes(o.status) && Array.isArray(o.totals?.gifts))
-        .map((o) => ({ ...o, lines: linesFrom(o.lines), paid: o.paid === "gozleyir" || o.paid === "odenilib" ? o.paid : undefined })),
+        .map((o) => ({ ...o, user: str(o.user) || undefined, lines: linesFrom(o.lines), to: pointFrom(o.to), asap: o.asap === true, stepAt: whole(o.stepAt) || undefined, paid: o.paid === "gozleyir" || o.paid === "odenilib" ? o.paid : undefined })),
     };
   },
 );
 
-export const useCart = use;
+/** Səbət hamı üçündür, ünvan və sifarişlər isə yalnız daxil olmuş hesabındır */
+export function useCart() {
+  const s = use();
+  const { ready, user } = useAccount();
+  const mine = (x: { user?: string }) => !!user && x.user === user.phone;
+  const addresses = s.addresses.filter(mine);
+  return {
+    ...s,
+    ready: s.ready && ready,
+    user,
+    addresses,
+    address: addresses.some((a) => a.id === s.address) ? s.address : (addresses[0]?.id ?? ""),
+    orders: s.orders.filter(mine),
+  };
+}
 
 /* Səbət -------------------------------------------------------------------- */
 
@@ -83,8 +99,8 @@ export const pickCoupon = (coupon: string) => set({ coupon });
 export const setPayBonus = (payBonus: boolean) => set({ payBonus });
 
 /** Məhsulların kataloqdakı indiki halı. Şəbəkə yoxdursa null. */
-async function fetchItems(lines: Line[]): Promise<Map<string, Item> | null> {
-  const ids = [...new Set(lines.map((l) => l.item.id))];
+export async function fetchItems(asked: string[]): Promise<Map<string, Item> | null> {
+  const ids = [...new Set(asked)];
   try {
     const res = await fetch(`/api/mehsullar?id=${ids.map(encodeURIComponent).join(",")}`);
     if (!res.ok) return null;
@@ -102,7 +118,7 @@ const fresh = (l: Line, items: Map<string, Item>): Line | null => {
 /** Səbətdəki qiymətləri təzələyir, artıq satılmayanları çıxarır və onların adını qaytarır */
 export async function refreshCart(): Promise<string[]> {
   const asked = get().lines;
-  const items = asked.length ? await fetchItems(asked) : null;
+  const items = asked.length ? await fetchItems(asked.map((l) => l.item.id)) : null;
   if (!items) return [];
   const known = new Set(asked.map((l) => l.key));
   const gone: string[] = [];
@@ -116,11 +132,22 @@ export async function refreshCart(): Promise<string[]> {
   return gone;
 }
 
-/* Ünvan və əlaqə ----------------------------------------------------------- */
+/* Hesab və ünvan ------------------------------------------------------------ */
 
-export function saveAddress(a: Omit<Address, "id"> & { id?: string }) {
+/** Yeni hesab. Hesablardan əvvəl bu brauzerdə verilmiş sifariş və ünvanlar ilk hesaba keçir. */
+export function signUp(user: User, street: string) {
+  addUser(user);
+  const own = <T extends { user?: string }>(x: T): T => (x.user ? x : { ...x, user: user.phone });
+  const { addresses, orders } = get();
+  set({ addresses: addresses.map(own), orders: orders.map(own) });
+  saveAddress({ street, flat: "", entrance: "", note: "" });
+  const gift = couponOf("SALAM20");
+  if (gift && !orders.length) notify({ id: WELCOME, icon: "percent", title: `Xoş gəldiniz, ${user.name}!`, text: `${gift.name}. Minimum məbləğ ${money(gift.min)}. Səbətdə ${gift.code} kuponunu yazın.`, href: "/sebet", quiet: true });
+}
+
+export function saveAddress(a: Omit<Address, "id" | "user"> & { id?: string }) {
   const { addresses } = get();
-  const next = { ...a, id: a.id ?? `u${Date.now().toString(36)}` };
+  const next = { ...a, user: currentUser()?.phone, id: a.id ?? `u${Date.now().toString(36)}` };
   set({ addresses: a.id ? addresses.map((x) => (x.id === a.id ? next : x)) : [...addresses, next], address: next.id });
 }
 export const pickAddress = (address: string) => set({ address });
@@ -129,13 +156,15 @@ export const pickAddress = (address: string) => set({ address });
 
 const nextNo = (old: Order[]) => `OZ-${Math.max(1000, ...old.map((o) => Number(o.no.replace(/\D/g, "")) || 0)) + 1}`;
 
-/** Bir ödənişdə hər məkan üçün ayrıca sifariş yaranır, çünki hər birinin öz kuryeri və statusu var. Nömrələri qaytarır. */
-export function placeOrders(list: Omit<Order, "no" | "at" | "status">[]) {
+/** Bir ödənişdə hər məkan üçün ayrıca sifariş yaranır, çünki hər birinin öz kuryeri və statusu var. Nömrələri qaytarır. Giriş edilməyibsə, sifariş yaranmır. */
+export function placeOrders(list: Omit<Order, "no" | "user" | "at" | "status" | "stepAt">[]) {
+  const user = currentUser()?.phone;
+  if (!user) return [];
   const s = get();
   const at = Date.now();
   let orders = s.orders;
   const made = list.map((order): Order => {
-    const next: Order = { ...order, no: nextNo(orders), at, status: "qebul" };
+    const next: Order = { ...order, no: nextNo(orders), user, at, status: "qebul", stepAt: at };
     orders = [next, ...orders];
     return next;
   });
@@ -144,15 +173,18 @@ export function placeOrders(list: Omit<Order, "no" | "at" | "status">[]) {
     lines: s.lines.filter((l) => !list.some((o) => o.venue === venueIdOf(l.item))),
     coupon: list.some((o) => o.coupon) ? "" : s.coupon,
     payBonus: false,
-    name: list[0]?.name ?? s.name,
-    phone: list[0]?.phone ?? s.phone,
   });
   spendBonus(made.reduce((n, o) => n + (o.totals.bonus ?? 0), 0));
+  made.forEach(notifyOrder);
   return made.map((o) => o.no);
 }
 
-const changeUnpaid = (nos: string[], next: Partial<Order>) =>
-  set({ orders: get().orders.map((o) => (nos.includes(o.no) && unpaid(o) ? { ...o, ...next } : o)) });
+const changeUnpaid = (nos: string[], next: Partial<Order>) => {
+  const old = get().orders;
+  const orders = old.map((o) => (nos.includes(o.no) && unpaid(o) ? { ...o, ...next, stepAt: Date.now() } : o));
+  set({ orders });
+  orders.filter((o) => !old.includes(o)).forEach(notifyOrder);
+};
 
 /** Bank ödənişi təsdiqləyəndə çağırılır. Real qoşulmada təsdiq serverə bankdan gəlməlidir, brauzerə etibar etmək olmaz. */
 export const markPaid = (nos: string[]) => changeUnpaid(nos, { paid: "odenilib" });
@@ -160,22 +192,31 @@ export const markPaid = (nos: string[]) => changeUnpaid(nos, { paid: "odenilib" 
 export const payAtDoor = (nos: string[], pay: string) => changeUnpaid(nos, { paid: undefined, pay });
 
 /** Yalnız çatdırılan sifariş qəhrəman sandığına sayılır və Lomiozio üçün bonus verir. Ləğv olunan sifarişdə işlənmiş bonus geri qayıdır. */
-export function setStatus(no: string, status: Order["status"]) {
+export function setStatus(no: string, status: Order["status"], at = Date.now()) {
   const { orders } = get();
   const old = orders.find((o) => o.no === no);
   if (!old || old.status === status) return;
   // Ödənilməmiş sifariş hazırlanmır, onu yalnız ləğv etmək olar
   if (unpaid(old) && status !== "legv") return;
-  set({ orders: orders.map((o) => (o === old ? { ...o, status } : o)) });
+  const next: Order = { ...old, status, stepAt: at };
+  set({ orders: orders.map((o) => (o === old ? next : o)) });
+  notifyOrder(next);
   if (status === "legv") refundBonus(old.totals.bonus ?? 0);
   if (status !== "catdirildi") return;
   addOrders(1);
   orderDelivered(old.totals.total);
 }
 
+/** Nümunə rejimi: vaxtı çatıbsa, sifarişi növbəti mərhələyə keçirir */
+export function runDemo(no: string) {
+  const o = get().orders.find((x) => x.no === no);
+  const due = o && dueStep(o, Date.now());
+  if (due) setStatus(no, due.status, due.at);
+}
+
 /** Sifarişi indiki qiymətlərlə səbətə qaytarır. Artıq satılmayan məhsulların adını qaytarır. */
 export async function repeatOrder(order: Order): Promise<string[]> {
-  const items = await fetchItems(order.lines);
+  const items = await fetchItems(order.lines.map((l) => l.item.id));
   const gone: string[] = [];
   for (const l of order.lines) {
     const next = items ? fresh(l, items) : l;

@@ -46,3 +46,6 @@
 .pay li { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; font-variant-numeric: tabular-nums; }
 .pay li:last-child { margin-top: .35rem; font-size: 19px; font-weight: 700; }
 .test { margin-top: 16px; padding: .9rem 1.2rem; border-radius: 14px; background: var(--surface-hover); }
+
+.where { display: grid; gap: .35rem; }
+.where small { font-size: 14px; color: var(--muted); }

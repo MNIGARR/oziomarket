@@ -1,8 +1,11 @@
 import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
+import RecipeCard from "@/components/RecipeCard";
+import css from "@/components/Recipes.module.css";
 import VenueCard from "@/components/VenueCard";
 import { findItems, sales } from "@/lib/catalog";
 import { matches } from "@/lib/format";
+import { findRecipes } from "@/lib/recipes";
 import { venues } from "@/lib/venues";
 
 export const metadata = { title: "Axtarış – ozio" };
@@ -14,6 +17,7 @@ export default async function Page({ searchParams }: PageProps<"/axtar">) {
   const query = typeof q === "string" ? q.trim() : "";
   const places = venues.filter((v) => matches(`${v.name} ${v.text}`, query));
   const products = findItems(query);
+  const dishes = findRecipes(query);
 
   return (
     <main className="v-page">
@@ -37,7 +41,13 @@ export default async function Page({ searchParams }: PageProps<"/axtar">) {
           {products.length > LIMIT && <p className="v-empty">İlk {LIMIT} məhsul göstərilir. Axtarışı dəqiqləşdirin.</p>}
         </section>
       )}
-      {query && !places.length && !products.length && <p className="v-empty">“{query}” üzrə nəticə tapılmadı.</p>}
+      {dishes.length > 0 && (
+        <section className="s-block">
+          <h2>Reseptlər ({dishes.length})</h2>
+          <ul className={css.grid}>{dishes.map((r) => <RecipeCard key={r.id} recipe={r} />)}</ul>
+        </section>
+      )}
+      {query && !places.length && !products.length && !dishes.length && <p className="v-empty">“{query}” üzrə nəticə tapılmadı.</p>}
     </main>
   );
 }

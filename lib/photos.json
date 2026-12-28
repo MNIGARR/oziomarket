@@ -1,10 +1,4 @@
 {
- "akvarium": {
-  "title": "Amaterske akvarium.jpg",
-  "author": "User Aleš Tošovský",
-  "license": "Public domain",
-  "page": "https://commons.wikimedia.org/wiki/File:Amaterske_akvarium.jpg"
- },
  "amerikano": {
   "title": "A small cup of coffee.JPG",
   "author": "Julius Schorzman",
@@ -299,13 +293,6 @@
   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "page": "https://commons.wikimedia.org/wiki/File:IKEA_Batu_Kawan_Showroom_-_Ruang_tamu_(220904).jpg"
  },
- "covers/megastore-s": {
-  "title": "Produce section in Lotte Plaza Market, Tampa, Florida, on 15 January 2025 (01).jpg",
-  "author": "MatthewHoobin",
-  "license": "CC0",
-  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "page": "https://commons.wikimedia.org/wiki/File:Produce_section_in_Lotte_Plaza_Market,_Tampa,_Florida,_on_15_January_2025_(01).jpg"
- },
  "covers/sirniyyat-s": {
   "title": "Patisserie Valerie Edinburgh Dn ideann Scotland Alba UK (40324190645).jpg",
   "author": "bryan...",
@@ -581,20 +568,6 @@
   "license": "CC BY 2.0",
   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
   "page": "https://commons.wikimedia.org/wiki/File:After_The_St._Patrick%27s_Parade_Late_Lunch_@_Lemon,_Dawson_Street,_Dublin,_Rep._Of_Ireland_A_Fine_Tradition!_(6992614913).jpg"
- },
- "it-biskvit": {
-  "title": "A Dog biscuit.jpg",
-  "author": "germanny",
-  "license": "CC BY-SA 2.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-  "page": "https://commons.wikimedia.org/wiki/File:A_Dog_biscuit.jpg"
- },
- "it-yemi": {
-  "title": "Dog food in a bowl.jpg",
-  "author": "James Redekop",
-  "license": "CC BY-SA 2.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Dog_food_in_a_bowl.jpg"
  },
  "kaliforniya": {
   "title": "California Sushi (26571101885).jpg",
@@ -1113,27 +1086,6 @@
   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Pepperoni_Pizza_(29204589095).jpg"
  },
- "pisik-agaci": {
-  "title": "Lotus-Espresso-Full-Final-window-a.jpg",
-  "author": "Joshjpeg",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Lotus-Espresso-Full-Final-window-a.jpg"
- },
- "pisik-qumu": {
-  "title": "Japanese litter box.jpg",
-  "author": "Ocdp",
-  "license": "CC BY-SA 3.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Japanese_litter_box.jpg"
- },
- "pisik-yemi": {
-  "title": "Gastrointestinal Haiball cat dry food (Royal Canin).jpg",
-  "author": "GF38storic",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Gastrointestinal_Haiball_cat_dry_food_(Royal_Canin).jpg"
- },
  "pita": {
   "title": "Pita Bread.jpg",
   "author": "Azure Dragon of the East",
@@ -1245,13 +1197,6 @@
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Standard_household_scissors.jpg"
  },
- "qayis": {
-  "title": "Chihuahua dog.jpg",
-  "author": "Niewiadomek",
-  "license": "Public domain",
-  "licenseUrl": "",
-  "page": "https://commons.wikimedia.org/wiki/File:Chihuahua_dog.jpg"
- },
  "qelem": {
   "title": "Pencils hb.jpg",
   "author": "Original uploader was Dmgerman at en.wikipedia",
@@ -1334,13 +1279,6 @@
   "license": "CC BY-SA 3.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Guacamole_IMGP1271.jpg"
- },
- "qus-yemi": {
-  "title": "Seeds - sunflower and cucurbita seeds. img 16.jpg",
-  "author": "Dmitry Makeev",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Seeds_-_sunflower_and_cucurbita_seeds._img_16.jpg"
  },
  "qutab": {
   "title": "Kükü-Gutab Azerbaijani.gif",
@@ -1816,5 +1754,75 @@
   "license": "CC BY-SA 2.5",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
   "page": "https://commons.wikimedia.org/wiki/File:Rib-steak-raw-MCB.jpg"
+ },
+ "recipes/qatiqli-tiramisu": {
+  "title": "Tiramisu speculoos.jpg",
+  "author": "Polcazier",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Tiramisu_speculoos.jpg"
+ },
+ "recipes/xiyar-salati": {
+  "title": "拍黄瓜 Cucumber salad",
+  "author": "avlxyz",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "page": "https://www.flickr.com/photos/10559879@N00/3130197778"
+ },
+ "recipes/tanhulu": {
+  "title": "Glazed Tomatoes and Berries.jpg",
+  "author": "Andrewhaimerl",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Glazed_Tomatoes_and_Berries.jpg"
+ },
+ "recipes/dubay-sokoladi": {
+  "title": "Dubai chocolate on a plate 02.jpg",
+  "author": "Ionenlaser",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Dubai_chocolate_on_a_plate_02.jpg"
+ },
+ "recipes/feta-makaronu": {
+  "title": "Baked feta pasta.jpg",
+  "author": "Delicious Adventures",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Baked_feta_pasta.jpg"
+ },
+ "recipes/qargidali-qabirgasi": {
+  "title": "Corn ribs, Wagamama Battersea Power Station, 2026-04-19.jpg",
+  "author": "eebAMDG",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Corn_ribs,_Wagamama_Battersea_Power_Station,_2026-04-19.jpg"
+ },
+ "recipes/dalgona": {
+  "title": "Dalgona coffee.jpg",
+  "author": "Kguirnela",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Dalgona_coffee.jpg"
+ },
+ "recipes/gigi-makaronu": {
+  "title": "Mmm... rigatoni with vodka sauce",
+  "author": "jeffreyw",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://www.flickr.com/photos/7927684@N03/14991321641"
+ },
+ "recipes/pankek-siyigi": {
+  "title": "Mini pancake cereal.jpg",
+  "author": "Diary Mommy Rey",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Mini_pancake_cereal.jpg"
+ },
+ "recipes/cilbir": {
+  "title": "Çılbır with duck-fat sautéed Ramps (14826584557).jpg",
+  "author": "Premshree Pillai from Brooklyn, NY, US",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%C3%87%C4%B1lb%C4%B1r_with_duck-fat_saut%C3%A9ed_Ramps_(14826584557).jpg"
  }
 }

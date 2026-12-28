@@ -11,6 +11,7 @@ import { useNow } from "@/lib/useNow";
 import AddressDialog from "./AddressDialog";
 import { Field, Radios } from "./Form";
 import Icon from "./Icon";
+import { LoginGate } from "./Login";
 import { BonusBox, CouponBox, Fresh, Sums, useBasket } from "./VenueBasket";
 import css from "./Checkout.module.css";
 import ui from "./ui.module.css";
@@ -34,7 +35,7 @@ export default function Checkout() {
   const hasShop = chosen.some((p) => p.venue.kind === "magaza");
   const missings = hasShop ? ["Mənə zəng edin", "Oxşarını qoyun", "Siyahıdan çıxarın"] : ["Mənə zəng edin", "Siyahıdan çıxarın"];
 
-  // null: istifadəçi hələ toxunmayıb, yaddaşdakı məlumat görünür
+  // null: istifadəçi hələ toxunmayıb, hesabdakı məlumat görünür
   const [name, setName] = useState<string | null>(null);
   const [phone, setPhone] = useState<string | null>(null);
   /** Məkan → "Bu gün, 18:00–18:30". Yoxdursa "indi" */
@@ -58,6 +59,9 @@ export default function Checkout() {
       </Frame>
     );
 
+  if (!cart.user) return <Frame><LoginGate text="Sifariş vermək üçün hesabınıza daxil olun." /></Frame>;
+
+  const account = cart.user;
   const times = chosen.map(({ venue }) => {
     const open = isOpen(venue, now);
     const nowText = `İndi, ${venue.time.join("–")} dəqiqəyə`;
@@ -68,8 +72,8 @@ export default function Checkout() {
   });
 
   const place = cart.addresses.find((a) => a.id === cart.address);
-  const theName = (name ?? cart.name).trim();
-  const thePhone = phone ?? cart.phone;
+  const theName = (name ?? account.name).trim();
+  const thePhone = phone ?? account.phone;
   /** Bonus bütün məbləği bağlayıb: ödəniş üsulu lazım deyil */
   const covered = totals.total === 0;
   const online = pay === ONLINE && !covered;
@@ -89,11 +93,12 @@ export default function Checkout() {
       box?.querySelector<HTMLElement>("input, select, button")?.focus({ preventScroll: true });
       return;
     }
-    setPlaced(true);
     const nos = placeOrders(chosen.map((p, i) => ({
-      venue: p.venue.id, lines: p.lines, totals: p.totals, coupon: p.coupon, address: addressText(place), courierNote: place.note,
+      venue: p.venue.id, lines: p.lines, totals: p.totals, coupon: p.coupon, address: addressText(place), to: place.at, asap: !times[i].picking, courierNote: place.note,
       name: theName, phone: tel, when: times[i].when, pay: covered ? "Bonusla" : pay, paid: online ? "gozleyir" : undefined, missing: missings.includes(missing) ? missing : missings[0], note: note.trim(),
     })));
+    if (!nos.length) return;
+    setPlaced(true);
     // replace: "geri" basanda boş ödəniş səhifəsi açılmasın
     router.replace(online ? payUrl(nos) : doneUrl(nos));
   };
@@ -136,7 +141,7 @@ export default function Checkout() {
           <section className={ui.panel}>
             <h2>Əlaqə</h2>
             <div className={ui.pair}>
-              <div data-part="ad"><Field id="ad" label="Ad" value={name ?? cart.name} onChange={(e) => setName(e.target.value)} error={theName.length < 2 ? errors.ad : undefined} autoComplete="name" /></div>
+              <div data-part="ad"><Field id="ad" label="Ad" value={name ?? account.name} onChange={(e) => setName(e.target.value)} error={theName.length < 2 ? errors.ad : undefined} autoComplete="name" /></div>
               <div data-part="telefon"><Field id="telefon" label="Telefon" type="tel" inputMode="tel" value={thePhone} onChange={(e) => setPhone(e.target.value)} error={phoneOf(thePhone) ? undefined : errors.telefon} placeholder="050 123 45 67" autoComplete="tel" /></div>
             </div>
           </section>

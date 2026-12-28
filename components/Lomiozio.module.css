@@ -1,6 +1,3 @@
-/* Səhnə və kart hər iki temada gündüz səması fonundadır */
-.scene, .card { --sky: linear-gradient(180deg, #3fa9c4, #a9dbd9 58%, #fbeec2); }
-
 /* ---------- Ana səhifə: qəhrəmanlar üç sütun, Lomiozio kartı bir sütun ---------- */
 .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(14 * var(--u)); }
 .row > :first-child { grid-column: span 3; }
@@ -15,19 +12,15 @@
 /* ---------- Bağ ---------- */
 .lead { margin-top: .4rem; color: var(--muted); font-size: 1.125rem; }
 .garden { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr); gap: 20px; margin-top: 1.2rem; }
-.scene { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: end center; height: clamp(520px, 74vh, 680px); border-radius: 26px; background: var(--sky); }
-/* Uzaqda Bakının silueti */
-.scene::before { content: ""; position: absolute; z-index: -2; inset: 44% 0 15%; background: #4f9fb4; opacity: .38; clip-path: polygon(0 62%, 7% 62%, 7% 48%, 13% 48%, 13% 66%, 17% 66%, 17% 34%, 19% 12%, 21% 4%, 23% 16%, 25% 40%, 26% 18%, 28% 6%, 30% 0, 32% 14%, 34% 42%, 35% 22%, 37% 10%, 39% 20%, 41% 44%, 41% 68%, 50% 68%, 50% 52%, 57% 52%, 57% 70%, 66% 70%, 66% 40%, 72% 40%, 72% 60%, 80% 60%, 80% 30%, 82% 16%, 84% 30%, 84% 64%, 92% 64%, 92% 50%, 100% 50%, 100% 100%, 0 100%); }
-/* Dibçəyin durduğu taxta */
-.scene::after { content: ""; position: absolute; z-index: -1; inset: 85% 0 0; background: linear-gradient(#e2ab70, #b97a43); box-shadow: inset 0 6px 0 #f1c48f; }
-.plant { position: relative; height: 92%; aspect-ratio: 700 / 1080; margin-bottom: -1.5%; }
-.plant::before { content: ""; position: absolute; z-index: -1; left: 27%; right: 27%; bottom: 6.8%; height: 4.5%; border-radius: 50%; background: rgb(74 38 10 / .5); filter: blur(7px); }
+/* Fon Blender-də ağacla eyni kamera və işıqla çəkilib: dibçəyin kölgəsi fondadır, ona görə .plant hündürlüyün düz 90%-i olmalı və aşağıya söykənməlidir */
+.scene { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: end center; height: clamp(520px, 74vh, 680px); border-radius: 26px; background: #9fd3e6 url("/lomiozio/fon.webp") center bottom / cover no-repeat; }
+.scene::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35), inset 0 -60px 60px -50px rgb(70 30 5 / .35); pointer-events: none; }
+.plant { position: relative; height: 90%; aspect-ratio: 700 / 1080; }
 .pop { position: absolute; inset: 0; transform-origin: 50% 91%; animation: pop .6s cubic-bezier(.3, 1.5, .5, 1); }
 .pop > img { width: 100%; height: 100%; }
-.lemons img { position: absolute; width: 13.5%; height: auto; transform: translate(-50%, -50%); }
-.lemons:not([data-falling]) img { animation: ripen .5s calc(var(--i) * 70ms) cubic-bezier(.3, 1.6, .5, 1) backwards; transform-origin: 0 0; }
-.lemons[data-falling] img { animation: fall .9s calc(var(--i) * 80ms) cubic-bezier(.5, 0, .9, .6) both; }
-.sapling { position: absolute; left: 6%; bottom: 5%; width: auto; height: 34%; animation: pop .6s cubic-bezier(.3, 1.5, .5, 1); transform-origin: 50% 100%; }
+/* Yığılanda düşən limonlar */
+.lemons img { position: absolute; width: 9.6%; height: auto; transform: translate(-50%, -50%); animation: fall 1.15s calc(var(--i) * 80ms) both; }
+.sapling { position: absolute; left: 6%; bottom: 7%; width: auto; height: 33%; filter: drop-shadow(12px -1px 7px rgb(74 38 10 / .4)); animation: pop .6s cubic-bezier(.3, 1.5, .5, 1); transform-origin: 50% 100%; }
 .note { position: absolute; left: 0; right: 0; top: 16px; display: flex; justify-content: center; pointer-events: none; }
 .note span { padding: .5rem 1.2rem; border-radius: 99px; background: #fff; color: #9c1249; font-size: 1.125rem; font-weight: 700; box-shadow: 0 6px 18px rgb(0 0 0 / .2); animation: say 2.8s both; }
 
@@ -58,8 +51,7 @@
 .rules li::marker { color: var(--pink-text); }
 
 @keyframes pop { from { transform: scale(.95, .92); } }
-@keyframes ripen { from { scale: 0; } }
-@keyframes fall { 70% { opacity: 1; } to { top: 88%; opacity: 0; } }
+@keyframes fall { 0% { animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 55% { top: 87%; animation-timing-function: ease-out; } 68% { top: 82%; animation-timing-function: ease-in; } 80% { top: 87%; opacity: 1; } 100% { top: 87%; opacity: 0; } }
 @keyframes say { 0% { transform: translateY(14px); opacity: 0; } 10%, 80% { transform: none; opacity: 1; } to { opacity: 0; } }
 
 @media (max-width: 1239px) {

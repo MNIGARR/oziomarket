@@ -5,13 +5,13 @@ export const metadata = { title: "Şəkillərin müəllifləri – ozio" };
 
 type Photo = { title: string; author: string; license: string; licenseUrl?: string; page: string };
 
-/** Wikimedia şəkillərinin lisenziyası müəllifin göstərilməsini tələb edir. Öz şəkillərinizi qoyanda siyahı da qısalır. */
+/** Wikimedia və Flickr şəkillərinin lisenziyası müəllifin göstərilməsini tələb edir. Öz şəkillərinizi qoyanda siyahı da qısalır. */
 export default function Page() {
   return (
     <main className="v-page">
       <h1>Şəkillərin müəllifləri</h1>
       <p className="c-lead">
-        Aşağıdakı şəkillər Wikimedia Commons-dandır, kəsilib, ölçüsü, bəzilərinin fonu və işığı dəyişdirilib. Marka adları, loqolar və
+        Aşağıdakı şəkillər Wikimedia Commons və Flickr-dandır, kəsilib, ölçüsü, bəzilərinin fonu və işığı dəyişdirilib. Marka adları, loqolar və
         markaların öz məhsul şəkilləri sahiblərinə məxsusdur. Kateqoriya ikonlarının bir hissəsi Microsoft Fluent Emoji
         dəstindəndir, <a href="/icons/LICENSE.txt">MIT lisenziyası</a> ilə.
       </p>

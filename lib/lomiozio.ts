@@ -47,6 +47,7 @@ export const stageOf = (g: Garden) => names[g.grown];
 /** Şəkil: public/lomiozio/{ad}.webp. Məhsul vermiş ağac bir də kiçilmir. */
 export function artOf(g: Garden) {
   if (g.tree !== "planted") return "empty";
+  if (isRipe(g)) return `ripe${lemonsOf(g)}`;
   return `t${g.harvests && g.grown < 6 ? RIPE : g.grown}`;
 }
 

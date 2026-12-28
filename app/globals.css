@@ -106,6 +106,9 @@ img { display: block; }
 .dropdown-panel :is(a, button):hover, .dropdown-panel [aria-current="true"] { background: var(--surface-hover); color: var(--pink-text); }
 .cat-icon { flex: none; width: 28px; height: 28px; object-fit: contain; }
 .cat-list { display: grid; grid-template-columns: 1fr 1fr; }
+.user-panel { left: auto; right: 0; min-width: 220px; }
+.user-panel p { padding: 9px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.user-panel b { display: block; overflow: hidden; max-width: 240px; text-overflow: ellipsis; color: var(--ink); font-size: 16px; }
 
 /* Axtarış: header-də və məkan səhifəsində eyni görünüş */
 .search, .v-search {

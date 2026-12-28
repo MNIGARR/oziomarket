@@ -9,6 +9,8 @@ const items = [
   { name: "Qəhrəmanlar", href: "/qehremanlar", note: "Bölmə", text: "OZİO Plus Qəhrəmanları, sandıq, kart" },
   { name: "Lomiozio", href: "/lomiozio", note: "Bölmə", text: "Lomiozio, limon ağacı, bonus" },
   { name: "Səbət", href: "/sebet", note: "Bölmə", text: "Səbət" },
+  { name: "Sevimlilər", href: "/sevimliler", note: "Bölmə", text: "Sevimlilər, favorilər" },
+  { name: "Bildirişlər", href: "/bildirisler", note: "Bölmə", text: "Bildirişlər" },
   { name: "Sifarişlərim", href: "/sifarisler", note: "Bölmə", text: "Sifarişlərim" },
 ];
 

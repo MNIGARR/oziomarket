@@ -1,5 +1,6 @@
 import type { Group } from "./venues";
 import { grocery } from "./grocery";
+import { pets } from "./pets";
 
 /** more: köhnə qiymət (was), bitib (out), seçimlər (groups), başqa ünvandakı şəkil (image) */
 export type Row = [key: string, name: string, unit: string, price: number, text: string, more?: { was?: number; out?: boolean; groups?: Group[]; image?: string }];
@@ -68,6 +69,20 @@ const shelf: Menu = Object.fromEntries(
   Object.entries(grocery).map(([section, items]) => [
     section,
     items.map(([no, name, unit, price, text]): Row => [no, name, unit, price, text, { image: `/foods/market/${no}.webp` }]),
+  ]),
+);
+
+/* ZooSevimlilər: siyahı pets.ts faylındadır */
+const petShelf: Menu = Object.fromEntries(
+  Object.entries(pets).map(([section, items]) => [
+    section,
+    items.map(([no, name, unit, price, text, more]): Row => {
+      const groups = [
+        ...(more?.olcu ? [group("olcu", "Ölçü", "biri", more.olcu)] : []),
+        ...(more?.reng ? [group("reng", "Rəng", "biri", more.reng.map((c) => [c, 0]))] : []),
+      ];
+      return groups.length ? [no, name, unit, price, text, { groups }] : [no, name, unit, price, text];
+    }),
   ]),
 );
 
@@ -1357,22 +1372,7 @@ export const menus: Record<string, Menu> = {
       ["qatar", "Qatar modeli", "1 dəst", 129, "Lokomotiv və relslər.", { was: 149 }],
     ],
   },
-  pence: {
-    "İt": [
-      ["it-yemi", "Quru it yemi", "3 kq", 32, "Toyuqlu.", { was: 38 }],
-      ["it-biskvit", "İt biskviti", "400 q", 8.5, "Sümük formasında."],
-      ["qayis", "Gəzinti qayışı", "2 m", 18, "Neylon."],
-    ],
-    "Pişik": [
-      ["pisik-yemi", "Quru pişik yemi", "2 kq", 28, "Balıqlı."],
-      ["pisik-qumu", "Pişik qumu", "5 l", 12, "Toz vermir."],
-      ["pisik-agaci", "Cırmaqlama ağacı", "150 sm", 119, "Yuvalı."],
-    ],
-    "Quş və balıq": [
-      ["qus-yemi", "Quş yemi", "1 kq", 6.5, "Günəbaxan və balqabaq tumu."],
-      ["akvarium", "Akvarium", "60 l", 165, "Filtr və işıqla."],
-    ],
-  },
+  zoosevimliler: petShelf,
   vereq: {
     Kitab: [
       ["novella", "Hekayələr toplusu", "yumşaq cild", 12, "240 səhifə."],

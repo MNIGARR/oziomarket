@@ -30,14 +30,16 @@
 .v-tools select { height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; }
 
 .v-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 20px; }
-.v-card { position: relative; display: block; height: 100%; overflow: hidden; border-radius: 22px; background: var(--surface); transition: transform .2s, background .2s; }
-.v-card:hover { transform: translateY(-4px); background: var(--surface-hover); }
+.v-item { position: relative; transition: transform .2s; }
+.v-item:hover { transform: translateY(-4px); }
+.v-card { position: relative; display: block; height: 100%; overflow: hidden; border-radius: 22px; background: var(--surface); transition: background .2s; }
+.v-card:hover { background: var(--surface-hover); }
 .v-photo { position: relative; aspect-ratio: 16 / 9; }
 .v-photo > img:first-child { width: 100%; height: 100%; object-fit: cover; }
 .v-photo.is-closed > img { filter: grayscale(.8) brightness(.75); }
 .v-logo { width: 88px; height: 55px; padding: 5px; object-fit: contain; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .18); }
 .v-photo .v-logo { position: absolute; left: 12px; bottom: 12px; }
-.v-badges { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.v-badges { position: absolute; top: 12px; left: 12px; right: 64px; display: flex; flex-wrap: wrap; gap: 6px; }
 .v-badge { display: flex; align-items: center; gap: 4px; padding: 5px 11px; border-radius: 99px; background: #fff; color: #cc1053; font-size: 13px; font-weight: 700; }
 .v-badge.is-sale { padding-left: 8px; background: #cc1053; color: #fff; }
 .v-badge .icon { width: 16px; height: 16px; }
@@ -58,6 +60,15 @@
 .v-empty { padding: 40px 0; text-align: center; color: var(--muted); font-size: 17px; }
 .s-block { margin-top: 28px; }
 .s-block h2 { margin-bottom: 14px; }
+
+/* Sevimlilər: ürək kartlarda şəklin sağ yuxarı küncündə, səhifə və pəncərədə adın yanındadır */
+.fav { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-hover); color: var(--ink); transition: background .2s, color .2s; }
+.fav .icon { width: 23px; height: 23px; }
+.fav:hover, .fav[data-on] { color: var(--pink-text); }
+:is(.v-item, .p-photo) > .fav { position: absolute; z-index: 1; top: 8px; right: 8px; box-shadow: 0 2px 8px rgb(0 0 0 / .28); }
+.fav-title { display: flex; align-items: center; gap: 12px; }
+.fav-title > :first-child { min-width: 0; }
+.fav-note { margin-top: 10px; color: var(--muted); line-height: 1.4; }
 
 /* Məkan */
 .m-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; color: var(--pink-text); font-weight: 600; }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { hoursText, isOpen, money, rateText } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
 import { cover, type Venue } from "@/lib/venues";
+import FavButton from "./FavButton";
 import Icon from "./Icon";
 
 /** sale: menyudakı ən böyük endirim, faizlə */
@@ -13,7 +14,7 @@ export default function VenueCard({ venue: v, sale }: { venue: Venue; sale?: num
   const closed = now > 0 && !isOpen(v, now);
 
   return (
-    <li>
+    <li className="v-item">
       <Link className="v-card" href={`/mekan/${v.id}`}>
         <div className={closed ? "v-photo is-closed" : "v-photo"} style={{ background: v.color }}>
           <Image src={cover(v)} alt="" width={640} height={360} />
@@ -37,6 +38,7 @@ export default function VenueCard({ venue: v, sale }: { venue: Venue; sale?: num
           <span className="v-rate"><Icon name="starfill" /><span className="sr">Reytinq </span>{rateText(v)}</span>
         </p>
       </Link>
+      <FavButton kind="venues" id={v.id} name={v.name} />
     </li>
   );
 }

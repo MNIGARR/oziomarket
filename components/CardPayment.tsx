@@ -9,18 +9,20 @@ import { DEMO } from "@/lib/heroes";
 import { sumTotals, unpaid } from "@/lib/order";
 import { doneUrl, doorPays } from "@/lib/payment";
 import { venueOf } from "@/lib/venues";
+import { LoginGate } from "./Login";
 import css from "./Checkout.module.css";
 import ui from "./ui.module.css";
 
 /** Bankın ödəniş səhifəsinin yerini tutan nümunə. Kart məlumatı soruşmur. */
 export default function CardPayment({ nos }: { nos: string[] }) {
   const router = useRouter();
-  const { ready, orders } = useCart();
+  const { ready, user, orders } = useCart();
   const [failed, setFailed] = useState(false);
   const [done, setDone] = useState(false);
   const due = orders.filter((o) => nos.includes(o.no) && unpaid(o));
 
   if (!ready || done) return <main className="v-page"><h1>Kartla ödəniş</h1></main>;
+  if (!user) return <main className="v-page"><h1>Kartla ödəniş</h1><LoginGate text="Ödəniş üçün hesabınıza daxil olun." /></main>;
   if (!DEMO || !due.length)
     return (
       <main className="v-page">

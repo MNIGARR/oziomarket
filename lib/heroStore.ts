@@ -1,4 +1,5 @@
 import { chestOf, heroOf, poolOf, stateOf, type Collection, type Size } from "./heroes";
+import { notify } from "./noticeStore";
 import { list, persist, whole } from "./persist";
 
 /**
@@ -34,5 +35,11 @@ export function activateCard(id: string) {
 }
 
 /** Sifariş çatdırılanda çağırılır (lib/cartStore.ts), bir də nümunə düyməsindən */
-export const addOrders = (n: number) => set({ orders: get().orders + n });
+export function addOrders(n: number) {
+  const old = get();
+  set({ orders: old.orders + n });
+  for (const size of ["small", "big"] as const)
+    if (chestOf(size, get()).ready > chestOf(size, old).ready)
+      notify({ id: `sandiq-${size}-${old.orders + n}`, icon: "star", title: size === "big" ? "Böyük sandığınız hazırdır!" : "Sandığınız hazırdır!", text: "Açın, qəhrəman kartınızı götürün.", href: "/qehremanlar" });
+}
 export const resetHeroes = () => set(EMPTY);

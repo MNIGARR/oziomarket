@@ -12,10 +12,10 @@ import ui from "./ui.module.css";
 const art = (name: string) => `/lomiozio/${name}.webp`;
 const DEMO_ORDER = 30;
 
-/** Limonların tacdakı yeri, şəklin faizi ilə: soldan, yuxarıdan */
-const spots = [[27.5, 22], [41, 14.5], [60, 16], [74, 23.5], [49, 24.5], [34, 32.5], [63.5, 31.5], [47, 37], [76, 34], [21.5, 30]];
-const Lemons = ({ count, falling, onEnd }: { count: number; falling?: boolean; onEnd?: () => void }) => (
-  <span className={css.lemons} data-falling={falling || undefined}>
+/** Limonların ripe10.webp-dəki yeri, şəklin faizi ilə: soldan, yuxarıdan. Yetişmiş limonlar şəklin özündədir, bunlar yalnız düşəndə görünür. */
+const spots = [[25.1, 23.7], [39.8, 16], [61.4, 17.6], [76.4, 25.1], [49.2, 26.6], [32, 35.4], [65.3, 34.6], [46.8, 40.5], [78, 35.8], [18.8, 31.8]];
+const Falling = ({ count, onEnd }: { count: number; onEnd: () => void }) => (
+  <span className={css.lemons}>
     {spots.slice(0, count).map(([x, y], i) => (
       <img key={i} src={art("lemon")} alt="" style={{ left: `${x}%`, top: `${y}%`, "--i": i } as CSSProperties} onAnimationEnd={i === count - 1 ? onEnd : undefined} />
     ))}
@@ -81,9 +81,8 @@ export default function Lomiozio() {
           <div className={css.plant}>
             <div key={image} className={css.pop}>
               <img src={art(image)} width={700} height={1080} alt={g.tree !== "planted" ? "Boş dibçək" : isRipe(g) ? "Dibçəkdə limonları yetişmiş ağac" : `Dibçəkdə: ${stageOf(g).toLocaleLowerCase("az")}`} />
-              {isRipe(g) && <Lemons count={lemonsOf(g)} />}
             </div>
-            {fallen > 0 && <Lemons count={fallen} falling onEnd={() => setFallen(0)} />}
+            {fallen > 0 && <Falling count={fallen} onEnd={() => setFallen(0)} />}
           </div>
           {g.tree === "bought" && <img className={css.sapling} src={art("sapling")} alt="Əkilməyi gözləyən limon fidanı" />}
           <p className={css.note} role="status">{note.text && <span key={note.n}>{note.text}</span>}</p>

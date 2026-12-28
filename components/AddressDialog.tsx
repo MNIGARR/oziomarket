@@ -5,6 +5,7 @@ import { saveAddress } from "@/lib/cartStore";
 import type { Address } from "@/lib/order";
 import Dialog from "./Dialog";
 import { Field } from "./Form";
+import { PinMap } from "./Maps";
 import css from "./Checkout.module.css";
 import ui from "./ui.module.css";
 
@@ -12,7 +13,7 @@ const blank = { street: "", flat: "", entrance: "", note: "" };
 
 /** start verilməyibsə, yeni ünvan */
 export default function AddressDialog({ start, onClose }: { start?: Address; onClose: () => void }) {
-  const [a, setA] = useState<Omit<Address, "id"> & { id?: string }>(start ?? blank);
+  const [a, setA] = useState<Omit<Address, "id" | "user"> & { id?: string }>(start ?? blank);
   const [error, setError] = useState("");
   const title = start ? "Ünvanı dəyiş" : "Yeni ünvan";
   const put = (key: keyof typeof blank) => (e: { target: { value: string } }) => setA({ ...a, [key]: e.target.value });
@@ -39,6 +40,11 @@ export default function AddressDialog({ start, onClose }: { start?: Address; onC
           <Field id="unvan-giris" label="Giriş və mərtəbə" value={a.entrance} onChange={put("entrance")} />
         </div>
         <Field id="unvan-qeyd" label="Kuryer üçün qeyd" value={a.note} onChange={put("note")} hint="Domofon kodu, dayanacaq, nişangah" />
+        <div className={css.where}>
+          <b>Xəritədə yeri</b>
+          <PinMap value={a.at} onChange={(at) => setA((now) => ({ ...now, at }))} />
+          <small role="status">{a.at ? "Yer seçilib. Dəyişmək üçün başqa yerə toxunun və ya nişanı sürüşdürün." : "Binanıza toxunun ki, kuryer sizi asan tapsın."}</small>
+        </div>
         <button type="submit" className={ui.btn}>Ünvanı yadda saxla</button>
       </form>
     </Dialog>

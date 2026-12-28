@@ -7,7 +7,7 @@ const crew = ["bot", "hero", "girl", "dog"];
 export default function HeroesHead({ home }: { home?: boolean }) {
   const Title = home ? "h2" : "h1";
   return (
-    <header className={css.head}>
+    <header className={css.head} data-home={home || undefined}>
       <div>
         <Title className={css.headTitle}>OZİO Plus Qəhrəmanları</Title>
         <p>Alış-veriş et, qəhrəmanlarını topla!</p>

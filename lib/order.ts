@@ -41,7 +41,7 @@ export type Coupon = { code: string; name: string; min: number; kind?: Kind; fir
 
 /** Nümunə kuponlar: şərtləri real kampaniyalarla əvəz edin */
 export const coupons: Coupon[] = [
-  { code: "SALAM20", name: "İlk sifarişə 20%, ən çox 6 ₼", min: 15, percent: 20, upTo: 6, firstOrder: true },
+  { code: "SALAM20", name: "İlk sifarişə 20% endirim, ən çox 6 ₼", min: 15, percent: 20, upTo: 6, firstOrder: true },
   { code: "BAZAR5", name: "Mağazalarda 40 ₼-dan 5 ₼ endirim", min: 40, amount: 5, kind: "magaza" },
   { code: "YOLPULSUZ", name: "25 ₼-dan pulsuz çatdırılma", min: 25, freeDelivery: true },
 ];
@@ -138,7 +138,13 @@ export function dateText(at: number) {
 
 /* Sifariş ------------------------------------------------------------------ */
 
-export type Address = { id: string; street: string; flat: string; entrance: string; note: string };
+/** Xəritədə yer: en, uzunluq */
+export type Point = [number, number];
+/** Kənardan gələn dəyər yer deyilsə, undefined */
+export const pointFrom = (v: unknown): Point | undefined =>
+  Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) && Math.abs(v[0]) <= 90 && Math.abs(v[1]) <= 180 ? [v[0], v[1]] : undefined;
+/** at: müştərinin xəritədə göstərdiyi yer. user: hesabın nömrəsi. Hesablardan əvvəl saxlanmış ünvan və sifarişlərdə yoxdur. */
+export type Address = { id: string; user?: string; street: string; flat: string; entrance: string; note: string; at?: Point };
 export const addressText = (a: Address) => [a.street, a.flat && `mənzil ${a.flat}`, a.entrance && `giriş ${a.entrance}`].filter(Boolean).join(", ");
 
 export const steps = ["qebul", "hazirlanir", "yolda", "catdirildi"] as const;
@@ -148,6 +154,7 @@ export const statusText = (status: Status, kind: Kind) =>
 
 export type Order = {
   no: string;
+  user?: string;
   at: number;
   venue: string;
   lines: Line[];
@@ -161,6 +168,12 @@ export type Order = {
   pay: string;
   /** Yalnız onlayn ödənişdə olur. gozleyir: kartdan hələ pul çıxmayıb, sifariş məkana getmir. */
   paid?: "gozleyir" | "odenilib";
+  /** Ünvanın xəritədə yeri */
+  to?: Point;
+  /** Saat seçilməyib, "indi" çatdırılır */
+  asap?: boolean;
+  /** İndiki mərhələnin başladığı vaxt */
+  stepAt?: number;
   missing: string;
   note: string;
   status: Status;

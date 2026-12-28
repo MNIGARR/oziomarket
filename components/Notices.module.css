@@ -1,0 +1,12 @@
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1.5rem; max-width: 760px; }
+.head > div { display: flex; gap: 1.5rem; }
+.list { display: grid; gap: .6rem; max-width: 760px; margin-top: 1rem; }
+.list a { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .9rem; padding: .9rem 1.1rem; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); line-height: 1.4; transition: background .2s; }
+.list a:hover { background: var(--surface-hover); }
+.list i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--surface-hover); color: var(--pink-text); }
+.list b { display: block; font-weight: 600; }
+.list small { display: block; font-size: 14px; color: var(--muted); }
+.list [data-new] { border-color: var(--pink-text); }
+.list [data-new] b { font-weight: 700; }
+.list [data-new] i { background: var(--pink); color: #fff; }
+.new { padding: .1rem .7rem; border-radius: 99px; background: var(--pink); color: #fff; font-size: 13px; font-weight: 700; }

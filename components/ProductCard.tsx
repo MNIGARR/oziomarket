@@ -6,6 +6,7 @@ import { addLine, setQty, useCart } from "@/lib/cartStore";
 import type { Item } from "@/lib/catalog";
 import { money } from "@/lib/format";
 import { countOf } from "@/lib/order";
+import FavButton from "./FavButton";
 import { Stepper } from "./Form";
 import ProductDialog from "./ProductDialog";
 
@@ -21,6 +22,7 @@ export default function ProductCard({ item: p, children }: { item: Item; childre
       <div className="p-photo">
         <Image src={p.image} alt="" width={480} height={360} />
         {p.was && !p.out && <span className="p-sale">−{Math.round((1 - p.price / p.was) * 100)}%</span>}
+        <FavButton kind="items" id={p.id} name={p.name} />
         {!p.out && (
           <div className="p-add">
             {plain && qty > 0 ? (

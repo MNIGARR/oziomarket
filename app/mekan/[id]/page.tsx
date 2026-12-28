@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import FavButton from "@/components/FavButton";
 import Icon from "@/components/Icon";
 import OpenStatus from "@/components/OpenStatus";
 import VenueMenu from "@/components/VenueMenu";
@@ -31,7 +32,7 @@ export default async function Page({ params }: PageProps<"/mekan/[id]">) {
         <div className="m-about">
           {v.logo && !v.banner && <Image className="v-logo" src={`/brands/${v.id}.webp`} alt="" width={320} height={200} />}
           <div className="m-name">
-            <h1>{v.name}</h1>
+            <div className="fav-title"><h1>{v.name}</h1><FavButton kind="venues" id={v.id} name={v.name} /></div>
             <p>{v.text}</p>
             <OpenStatus venue={v} />
           </div>

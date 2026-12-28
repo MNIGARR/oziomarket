@@ -7,6 +7,7 @@ import { money } from "@/lib/format";
 import { MAX_QTY, imageOf, unitPrice, venueIdOf } from "@/lib/order";
 import { venueOf, type Group } from "@/lib/venues";
 import Dialog from "./Dialog";
+import FavButton from "./FavButton";
 import { Stepper } from "./Form";
 import css from "./ProductDialog.module.css";
 import ui from "./ui.module.css";
@@ -31,7 +32,7 @@ export default function ProductDialog({ item: p, onClose }: { item: Item; onClos
     <Dialog title={p.name} onClose={onClose} wide>
       <img className={css.photo} src={imageOf(p, chosen)} alt="" width={480} height={360} />
       <div className={css.body}>
-        <h2>{p.name}</h2>
+        <div className="fav-title"><h2>{p.name}</h2><FavButton kind="items" id={p.id} name={p.name} /></div>
         <p className={css.price}><b>{money(p.price)}</b>{p.was && <s>{money(p.was)}</s>}<span>{p.unit}</span></p>
         <p>{p.text}</p>
         <p className={css.from}>{venueOf(venueIdOf(p))?.name}</p>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { openLogin, useAccount } from "@/lib/accountStore";
 import { countOf } from "@/lib/order";
 import VenueBasket, { BonusBox, CouponBox, Fresh, Sums, useBasket } from "./VenueBasket";
 import css from "./Basket.module.css";
@@ -9,6 +10,7 @@ import ui from "./ui.module.css";
 
 export default function BasketView() {
   const { ready, parts, chosen, totals, picked, problem, bonus, active } = useBasket();
+  const { user } = useAccount();
   /** İşarələnib, amma minimumu dolmayıb: sifarişə daxil olmur */
   const short = parts.filter((p) => p.on && p.totals.toMin > 0).map((p) => p.venue.name);
   const count = countOf(chosen.flatMap((p) => p.lines));
@@ -29,7 +31,9 @@ export default function BasketView() {
             {chosen.length > 0 && <Sums totals={totals} coupon={active?.coupon} />}
             {short.length > 0 && <p className={css.note}>Minimum məbləğ dolmayıb: {short.join(", ")}. Bu məhsullar sifarişə daxil deyil, səbətdə qalır.</p>}
             {!chosen.length && !short.length && <p className={css.note}>Sifariş üçün ən azı bir məkanı işarələyin.</p>}
-            {chosen.length > 0 ? (
+            {chosen.length > 0 && !user ? (
+              <button type="button" className={ui.btn} onClick={() => openLogin("/odenis")}>Sifarişi rəsmiləşdir</button>
+            ) : chosen.length > 0 ? (
               <Link href="/odenis" className={`${ui.btn} ${css.go}`}>Sifarişi rəsmiləşdir</Link>
             ) : (
               <button type="button" className={ui.btn} disabled>Sifarişi rəsmiləşdir</button>
