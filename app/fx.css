@@ -1,0 +1,22 @@
+/* Klik animasiyaları (components/ClickFx.tsx, lib/fx.ts) */
+
+/* Dalğa: səkkizguşəli ulduz toxunulan nöqtədən fırlanaraq yayılır */
+fx-wave { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+fx-wave::before {
+  content: ""; position: absolute; left: calc(var(--x) - var(--size) / 2); top: calc(var(--y) - var(--size) / 2); width: var(--size); height: var(--size); background: currentColor;
+  clip-path: polygon(50% 0, 64.6% 14.6%, 85.4% 14.6%, 85.4% 35.4%, 100% 50%, 85.4% 64.6%, 85.4% 85.4%, 64.6% 85.4%, 50% 100%, 35.4% 85.4%, 14.6% 85.4%, 14.6% 64.6%, 0 50%, 14.6% 35.4%, 14.6% 14.6%, 35.4% 14.6%);
+  animation: fx-wave .6s cubic-bezier(.2, .6, .35, 1) both;
+}
+@keyframes fx-wave { from { transform: scale(0) rotate(-60deg); opacity: .38; } 55% { opacity: .22; } to { transform: none; opacity: 0; } }
+
+/* Sıçrayan parçalar */
+.fx-piece { position: fixed; z-index: 60; object-fit: contain; pointer-events: none; fill: var(--pink-text); }
+
+/* Tema klik nöqtəsindən dairə kimi açılır (ThemeToggle.tsx) */
+[data-theme-swap]::view-transition-old(root), [data-theme-swap]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+[data-theme-swap] *, [data-theme-swap] *::before, [data-theme-swap] *::after { transition: none !important; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dropdown-panel { transform-origin: 50% 0; animation: fx-drop .24s cubic-bezier(.2, 1.2, .4, 1); }
+}
+@keyframes fx-drop { from { opacity: 0; transform: translateY(-10px) scale(.95); } }

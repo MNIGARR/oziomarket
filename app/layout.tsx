@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import ClickFx from "@/components/ClickFx";
 import Header from "@/components/Header";
 import "./globals.css";
 import "./venues.css";
 import "./discovery.css";
+import "./fx.css";
 
 export const metadata: Metadata = {
   title: "ozio – Nə axtarsan, ozio-da!",
@@ -24,6 +26,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
+        <ClickFx />
         <div className="page">
           <Header />
           {children}

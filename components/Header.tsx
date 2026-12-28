@@ -10,6 +10,7 @@ import { useFavorites } from "@/lib/favStore";
 import { useNotices } from "@/lib/noticeStore";
 import { countOf } from "@/lib/order";
 import { useDismiss } from "@/lib/useDismiss";
+import { useRoll } from "@/lib/useRoll";
 import CategoryIcon from "./CategoryIcon";
 import Icon from "./Icon";
 import Login from "./Login";
@@ -33,6 +34,7 @@ export default function Header() {
   const [city, setCity] = useState(cities[0]);
 
   const count = countOf(useCart().lines);
+  const badge = useRoll<HTMLSpanElement>(count);
   const { user } = useAccount();
   const { unread } = useNotices();
   const liked = useFavorites();
@@ -151,7 +153,7 @@ export default function Header() {
         </div>
         <Link id="sebet-duymesi" className="cart" href="/sebet" aria-label={`Səbət, ${count} məhsul`} onClick={closeAll}>
           <Icon name="cart" />
-          {count > 0 && <span className="badge" aria-hidden="true">{count}</span>}
+          {count > 0 && <span ref={badge} className="badge" aria-hidden="true">{count}</span>}
         </Link>
         <button
           className="burger"

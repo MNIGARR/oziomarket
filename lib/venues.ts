@@ -69,7 +69,7 @@ const O = { logo: true, brand: "ozio" } as const;
 const restaurants: Row[] = [
   ["mcdonalds", "McDonald's", "burger", "Burger, kombo menyu, Happy Meal, McCafé", "#da0007", 4.6, [20, 30], 1.5, 6, 25, [0, 24], { ...G, photos: true }],
   ["kfc", "KFC", "toyuq burger", "Basket, burger, tvister, qanad", "#e4002b", 4.5, [20, 30], 1.5, 7, 25, [9, 24], { ...G, photos: true }],
-  ["burger-king", "Burger King", "burger", "Whopper və qril burgerlər", "#d62300", 4.4, [25, 35], 1.9, 7, 30, [10, 24], G],
+  ["burger-king", "Burger King", "burger", "Vopper, kombo, roll, King Boks", "#d62300", 4.4, [25, 35], 1.9, 7, 30, [10, 24], { ...G, photos: true }],
   ["papa-johns", "Papa Johns", "pizza", "Pizza, kombo, Papadias, sendviç", "#005d21", 4.6, [30, 40], 2, 12, 35, [10, 24], { ...G, photos: true }],
   ["dominos", "Domino's", "pizza", "Pizza, qanad, brauni", "#006491", 4.4, [25, 35], 2, 12, 35, [10, 24], G],
   ["pizza-hut", "Pizza Hut", "pizza", "Dərin formada pizza, lazanya", "#ee3124", 4.3, [30, 45], 2, 12, 35, [11, 24], G],
@@ -92,6 +92,7 @@ const restaurants: Row[] = [
   ["kakao", "Kakao kafe", "kofe desert", "Kofe, səhər yeməyi, desert", "#4d2b1c", 4.6, [20, 30], 2, 7, 25, [8, 22]],
   ["tiflis", "Tiflis həyəti", "dunya", "Xaçapuri, xinkali, xarço", "#8c1c2b", 4.8, [35, 50], 2.5, 12, 40, [10, 24], { isNew: true }],
   ["toskana", "Toskana", "dunya pizza", "Pasta, rizotto, panna kotta", "#2f6b3a", 4.7, [35, 45], 2.5, 15, 45, [11, 24], { isNew: true }],
+  ["bombay", "Bombay Biryani House", "dunya", "Biryani, karri, kabab, naan", "#c2571a", 4.6, [40, 50], 2.5, 12, 40, [11, 24], { photos: true, isNew: true }],
   ["bombey", "Bombey", "dunya", "Biryani, tikka, naan", "#b5530f", 4.5, [40, 50], 2.5, 12, 40, [11, 24], { isNew: true }],
   ["meksika", "Meksika küçəsi", "dunya", "Tako, burrito, naços", "#a8322d", 4.4, [30, 40], 2, 10, 35, [11, 24], { isNew: true }],
   ["yasil", "Yaşıl kasa", "saglam", "Poke, salat, qranola, smuzi", "#37702b", 4.7, [20, 30], 2, 9, 30, [8, 24]],

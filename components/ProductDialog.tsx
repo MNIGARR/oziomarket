@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { picOf } from "@/lib/builder";
 import { addLine } from "@/lib/cartStore";
 import type { Item } from "@/lib/catalog";
+import { flyToBasket } from "@/lib/fly";
 import { money } from "@/lib/format";
 import { MAX_QTY, imageOf, unitPrice, venueIdOf } from "@/lib/order";
 import { venueOf, type Group } from "@/lib/venues";
@@ -27,7 +28,8 @@ export default function ProductDialog({ item: p, onClose }: { item: Item; onClos
       if (g.many) return now.includes(id) ? now.filter((c) => c !== id) : [...now, id];
       return [...now.filter((c) => !g.choices.some((x) => x.id === c)), id];
     });
-  const add = () => {
+  const add = (e: MouseEvent) => {
+    flyToBasket(e.currentTarget.closest("dialog")?.querySelector("canvas, img"), { src: imageOf(p, chosen) });
     addLine(p, chosen, qty);
     onClose();
   };

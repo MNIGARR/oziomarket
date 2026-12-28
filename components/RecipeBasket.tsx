@@ -46,7 +46,7 @@ export default function RecipeBasket({ ingredients, serves }: { ingredients: Ing
   };
   const add = () => {
     for (const i of chosen) addLine(i.item, [], i.qty);
-    flyToBasket(box.current?.querySelector("input:checked ~ img"));
+    box.current?.querySelectorAll("input:checked ~ img").forEach((img, k) => flyToBasket(img, { delay: k * 70 }));
     setAdded(true);
   };
 

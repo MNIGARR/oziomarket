@@ -1,10 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { addLine, setQty, useCart } from "@/lib/cartStore";
 import type { Item } from "@/lib/catalog";
+import { flyToBasket } from "@/lib/fly";
 import { money } from "@/lib/format";
+import { calm } from "@/lib/fx";
 import { countOf } from "@/lib/order";
 import FavButton from "./FavButton";
 import { Stepper } from "./Form";
@@ -16,6 +18,14 @@ export default function ProductCard({ item: p, children }: { item: Item; childre
   const mine = useCart().lines.filter((l) => l.item.id === p.id);
   const qty = countOf(mine);
   const plain = !p.groups?.length;
+  const box = useRef<HTMLDivElement>(null);
+
+  const add = () => {
+    flyToBasket(box.current?.parentElement?.querySelector("img"));
+    addLine(p);
+    // "+" sola doğru açılıb say düyməsinə çevrilir
+    if (!calm()) requestAnimationFrame(() => box.current?.animate({ clipPath: ["inset(0 0 0 calc(100% - 44px) round 99px)", "inset(0 round 99px)"] }, { duration: 260, easing: "cubic-bezier(.2, .8, .3, 1)" }));
+  };
 
   return (
     <li className={p.out ? "p-card is-out" : "p-card"}>
@@ -24,11 +34,11 @@ export default function ProductCard({ item: p, children }: { item: Item; childre
         {p.was && !p.out && <span className="p-sale">−{Math.round((1 - p.price / p.was) * 100)}%</span>}
         <FavButton kind="items" id={p.id} name={p.name} />
         {!p.out && (
-          <div className="p-add">
+          <div className="p-add" ref={box}>
             {plain && qty > 0 ? (
               <Stepper name={p.name} qty={qty} onChange={(n) => setQty(mine[0].key, n)} />
             ) : (
-              <button type="button" className={qty ? "p-plus is-on" : "p-plus"} onClick={() => (plain ? addLine(p) : setOpen(true))} aria-label={`${p.name}: ${plain ? "səbətə at" : "seçin və səbətə atın"}${qty ? `. Səbətdə ${qty}` : ""}`}>
+              <button type="button" className={qty ? "p-plus is-on" : "p-plus"} onClick={() => (plain ? add() : setOpen(true))} aria-label={`${p.name}: ${plain ? "səbətə at" : "seçin və səbətə atın"}${qty ? `. Səbətdə ${qty}` : ""}`}>
                 {qty || "+"}
               </button>
             )}

@@ -2,6 +2,11 @@
 .dialog[data-wide] { width: min(560px, 100vw - 32px); }
 .dialog h2 { font-size: 21px; font-weight: 700; line-height: 1.25; }
 .dialog::backdrop { background: rgb(0 0 0 / .82); }
+.dialog[open] { animation: enter .34s cubic-bezier(.2, 1.1, .4, 1); }
+.dialog[open]::backdrop { animation: dim .25s; }
+@keyframes enter { from { opacity: 0; transform: translateY(28px) scale(.95); } }
+@keyframes slide { from { transform: translateY(100%); } }
+@keyframes dim { from { opacity: 0; } }
 .sheet { position: relative; }
 .close { position: absolute; z-index: 2; right: 12px; top: 12px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); }
 /* Yığılan yeməyin şəkli yuxarıda qalır, bağlama düyməsi də onunla */
@@ -10,4 +15,6 @@
 
 @media (max-width: 560px) {
   .dialog, .dialog[data-wide] { width: 100vw; max-width: none; max-height: 92dvh; margin: auto 0 0; border-radius: 26px 26px 0 0; }
+  .dialog[open] { animation: slide .34s cubic-bezier(.2, .8, .3, 1); }
 }
+@media (prefers-reduced-motion: reduce) { .dialog[open], .dialog[open]::backdrop { animation: none; } }

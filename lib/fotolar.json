@@ -18,8 +18,7 @@
   "mcdonalds/bigtasty": {"dir":"mcdonalds-bigtasty","set":"2","cx":329.6,"cy":307.7,"cm":44.4,"onion":true},
   "mcdonalds/dabl-bigtasty": {"dir":"mcdonalds-dabl-bigtasty","set":"2","cx":327.5,"cy":257.9,"cm":44.33,"onion":true},
   "burger": {"dir":"burger","set":"8e","cx":230.4,"cy":198,"cm":29.98,"onion":true},
-  "cizburger": {"dir":"cizburger","set":"18","cx":318.5,"cy":226.4,"cm":39.61},
-  "whopper": {"dir":"whopper","set":"18","cx":338.4,"cy":230.9,"cm":39.54,"onion":true}
+  "cizburger": {"dir":"cizburger","set":"18","cx":318.5,"cy":226.4,"cm":39.61}
  },
  "pizzas": {
   "papa-johns/pepperoni": {"at":[49.5,45.7,38.5,24.3],"set":31},
