@@ -50,5 +50,4 @@
 .made { margin-top: 1rem; padding: 1rem 1.5rem; border-radius: 20px; background: var(--surface); line-height: 1.4; }
 
 .track { margin-top: 1.4rem; }
-.track h2 { margin-bottom: .8rem; }
-.track p { margin-top: .7rem; color: var(--muted); line-height: 1.4; }
+.track > p { margin-top: .7rem; color: var(--muted); line-height: 1.4; }

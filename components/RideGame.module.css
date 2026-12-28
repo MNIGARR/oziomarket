@@ -1,0 +1,70 @@
+/* Oyun həmişə axşamdır: açıq temada da tünd rənglər işlənir */
+.game {
+  --surface: rgb(38 25 32 / .8); --surface-hover: #35232c; --line: rgb(255 235 242 / .2); --ink: #f9f0f3; --muted: #d3c2ca; --pink-hover: #e01b62; --pink-text: #ff6f9c;
+  color-scheme: dark; position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; background: #1c1019; color: var(--ink);
+  -webkit-user-select: none; user-select: none;
+}
+.game::backdrop { background: #1c1019; }
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+/* Kənarların qaralması: diqqət yolda qalsın, yazılar oxunsun */
+.game::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 58%, transparent 52%, rgb(12 5 12 / .5)), linear-gradient(rgb(12 5 12 / .42), transparent 22%); }
+.game > :not(.canvas) { z-index: 1; }
+
+.top { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 0; right: 0; display: flex; align-items: flex-start; justify-content: space-between; padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); pointer-events: none; }
+.score { font-size: 34px; font-variant-numeric: tabular-nums; line-height: 1; }
+.score b { font-weight: 800; }
+.bag { display: flex; gap: 6px; margin-top: 8px; }
+.bag span { transition: opacity .3s; }
+.bag span[data-off] { opacity: .28; }
+.buttons { display: flex; gap: 8px; margin-left: auto; pointer-events: auto; }
+.buttons button { display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); }
+.buttons button:hover { background: var(--surface-hover); }
+
+.goal { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 50%; width: min(300px, 46vw); transform: translateX(-50%); pointer-events: none; }
+.goal p { display: flex; align-items: center; justify-content: center; gap: .4rem; height: 34px; font-size: 18px; white-space: nowrap; }
+.goal p span { min-width: 3.6em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.goal p :global(.icon) { color: var(--pink-text); }
+.time { display: block; height: 6px; overflow: hidden; border-radius: 9px; background: rgb(255 235 242 / .22); }
+.time i { display: block; height: 100%; border-radius: 9px; background: #fff; transform-origin: left; }
+.goal[data-low] .time i { background: #ff5a4d; }
+
+.note { position: absolute; top: 21%; left: 0; right: 0; text-align: center; pointer-events: none; }
+.note span { display: inline-block; font-size: clamp(22px, 3.4vw, 32px); font-weight: 800; text-shadow: 0 2px 16px rgb(0 0 0 / .7); animation: note 1.3s both; }
+.note span[data-bad] { color: #ffb3a8; }
+@keyframes note { 0% { opacity: 0; transform: translateY(12px); } 14%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
+
+.loading { position: absolute; inset: 0; display: grid; place-items: center; font-size: 19px; color: var(--muted); }
+.card { position: absolute; left: 50%; top: 46%; width: min(400px, 100vw - 32px); padding: 1.6rem 1.7rem 1.7rem; border: 1px solid var(--line); border-radius: 26px; background: rgb(28 16 24 / .9); transform: translate(-50%, -50%); }
+.card h2 { font-size: 28px; font-weight: 800; }
+.card p { margin-top: .7rem; font-size: 17px; line-height: 1.45; color: var(--muted); }
+.card p b { color: var(--ink); }
+.card > button { width: 100%; margin-top: .7rem; }
+.card > button:first-of-type { margin-top: 1.3rem; }
+.card dl { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; margin: 1.1rem 0 0; }
+.card dt { font-size: 15px; color: var(--muted); }
+.card dd { margin: 0; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.card kbd { display: inline-grid; place-items: center; width: 34px; height: 32px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-hover); color: var(--ink); font: inherit; }
+.touch { display: none; }
+@media (hover: none) and (pointer: coarse) { .touch { display: inline; } .keys { display: none; } }
+
+.order { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .7rem; width: max-content; max-width: calc(100vw - 32px); padding: .5rem 1.2rem .55rem .95rem; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); font-weight: 600; line-height: 1.25; transform: translateX(-50%); pointer-events: none; }
+.order small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+.order :global(.icon) { color: var(--pink-text); }
+
+/* Sifariş səhifəsindəki dəvət */
+.invite { position: relative; display: grid; align-content: end; justify-items: start; min-height: 250px; margin-top: 16px; padding: 1.4rem 1.5rem 1.5rem; overflow: hidden; border-radius: 20px; background: #1c1019; color: #fff; }
+.invite img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
+.invite::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(20 8 18 / .88), rgb(20 8 18 / .5) 45%, transparent 75%); }
+.invite > :not(img) { position: relative; z-index: 1; }
+.invite h2 { font-size: 24px; font-weight: 800; }
+.invite p { max-width: 23rem; margin: .4rem 0 1.1rem; line-height: 1.4; color: #eadde3; }
+
+@media (max-width: 560px) {
+  .goal { top: calc(max(14px, env(safe-area-inset-top)) + 72px); width: min(300px, 100vw - 32px); }
+  .note { top: 26%; }
+  .invite::after { background: linear-gradient(0deg, #1c1019 36%, transparent 58%); }
+  .invite { min-height: 390px; }
+  .invite img { height: 250px; object-position: 57% 50%; }
+}
+@media (max-height: 480px) { .card { top: 50%; padding: 1rem 1.3rem; } .card p { margin-top: .4rem; font-size: 15px; } .card > button:first-of-type { margin-top: .8rem; } .card ~ .order { display: none; } }
+@media (prefers-reduced-motion: reduce) { .note span { animation-name: fade; } @keyframes fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } }

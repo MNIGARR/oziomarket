@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { heroOf } from "@/lib/heroes";
+import { Face } from "./HeroCard";
 import css from "./Heroes.module.css";
 
-const crew = ["bot", "hero", "girl", "dog"];
+const crew = ["sebet", "aspaz", "cevik", "ulduz"];
 
 /** Qəhrəmanlar lövhəsi: /qehremanlar səhifəsinin başlığı, home olanda isə ana səhifədən ora keçid */
 export default function HeroesHead({ home }: { home?: boolean }) {
@@ -13,7 +15,7 @@ export default function HeroesHead({ home }: { home?: boolean }) {
         <p>Alış-veriş et, qəhrəmanlarını topla!</p>
         {home && <Link className={css.headLink} href="/qehremanlar">Qəhrəmanlara bax</Link>}
       </div>
-      <p className={css.crew} aria-hidden="true">{crew.map((id) => <img key={id} src={`/heroes/${id}.webp`} alt="" />)}</p>
+      <p className={css.crew} aria-hidden="true">{crew.map((id) => <Face key={id} hero={heroOf(id)!} />)}</p>
     </header>
   );
 }

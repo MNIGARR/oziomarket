@@ -1,0 +1,6 @@
+.stack { position: relative; overflow: hidden; background: #e6ddd2; }
+.stack img, .stack canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+/* Səbətdəki kiçik şəkil: yemək kadrı doldursun */
+.stack[data-still] { width: 72px; height: 56px; aspect-ratio: auto; border-radius: 10px; }
+.stack[data-still] :is(img, canvas) { transform: scale(1.25); }
+@media (max-width: 420px) { .stack[data-still] { width: 56px; height: 48px; } }

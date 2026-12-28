@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Recipe } from "@/lib/recipes";
+import Ornament from "./Ornament";
 import css from "./Recipes.module.css";
 
 type Brief = Pick<Recipe, "id" | "name" | "origin" | "time" | "wait">;
@@ -38,6 +39,7 @@ export default function RecipePicker({ recipes }: { recipes: Brief[] }) {
   const mixing = state === "mixing";
   return (
     <header className={css.picker}>
+      <Ornament className={css.ornament} />
       <div className={css.pitch}>
         <h1>Viral reseptlər</h1>
         <p>Lentdə gördüyünüz yeməkləri evdə bişirin. Ərzaqları buradan birbaşa səbətə atın.</p>

@@ -11,25 +11,28 @@ import { dateText, detailOf, stateText, statusText, steps, sumOf, unpaid, type O
 import { payUrl } from "@/lib/payment";
 import { useDemoRun } from "@/lib/useDemoRun";
 import { cover, venueOf, type Kind, type Venue } from "@/lib/venues";
-import { ChestBar } from "./Heroes";
+import { HeroBar } from "./Heroes";
 import Icon from "./Icon";
 import { LoginGate } from "./Login";
 import { CourierMap } from "./Maps";
+import RideInvite from "./RideInvite";
 import { Sums } from "./VenueBasket";
 import css from "./Orders.module.css";
 import ui from "./ui.module.css";
 
-/** Xəritə və kuryerin nə vaxt çatacağı */
-function Track({ order: o, venue, now }: { order: Order; venue: Venue; now: number }) {
-  const text = {
+/** Canlı sifarişin bir cümlə ilə halı */
+const trackText = (o: Order, venue: Venue, now: number) =>
+  ({
     qebul: o.asap ? `${venue.name} sifarişinizi qəbul etdi` : `Çatdırılma vaxtı: ${o.when}`,
     hazirlanir: "Kuryer tezliklə yola çıxacaq",
     yolda: `Kuryer təxminən ${minutesLeft(o, venue, now)} dəqiqəyə çatacaq`,
-  }[o.status as keyof typeof LASTS];
+  })[o.status as keyof typeof LASTS];
+
+/** Xəritə və kuryerin nə vaxt çatacağı */
+function Track({ order: o, venue, now }: { order: Order; venue: Venue; now: number }) {
   return (
-    <section className={`${ui.panel} ${css.track}`}>
-      <h2 aria-live="polite">{text}</h2>
-      <CourierMap order={o} venue={venue} />
+    <section className={css.track}>
+      <CourierMap order={o} venue={venue} now={now}><h2 aria-live="polite">{trackText(o, venue, now)}</h2></CourierMap>
       {!o.to && <p>Ünvanın xəritədə yeri seçilməyib, nöqtə təxminidir. Növbəti sifariş üçün ünvanı dəyişəndə yerini göstərin.</p>}
     </section>
   );
@@ -105,6 +108,7 @@ export function OrderView({ no }: { no: string }) {
   const o = orders.find((x) => x.no === no);
   const venue = o && venueOf(o.venue);
   const now = useDemoRun(o ? [o] : []);
+  const [playing, setPlaying] = useState(false);
 
   if (!ready) return <main className="v-page" />;
   if (!user) return <main className="v-page"><h1>Sifariş {no}</h1><LoginGate text="Sifarişə baxmaq üçün hesabınıza daxil olun." /></main>;
@@ -124,7 +128,8 @@ export function OrderView({ no }: { no: string }) {
 
       {DEMO && isLive(o) && <Track order={o} venue={venue} now={now} />}
       {unpaid(o) ? <p className={css.made}>Sifariş ödənişdən sonra qəbul ediləcək.</p> : <Progress order={o} kind={venue.kind} />}
-      {o.status !== "legv" && !unpaid(o) && <ChestBar />}
+      {(isLive(o) || playing) && <RideInvite open={playing} onOpen={setPlaying} status={isLive(o) ? trackText(o, venue, now) : stateText(o, venue.kind)} arrived={o.status === "catdirildi"} />}
+      {o.status !== "legv" && !unpaid(o) && <HeroBar />}
       <div className={css.cols}>
         <section className={ui.panel}>
           <h2>Məhsullar</h2>
@@ -157,7 +162,7 @@ export function OrderList({ fresh = [] }: { fresh?: string[] }) {
     <main className="v-page">
       <h1>Sifarişlərim</h1>
       {made.length > 0 && <p className={css.made} role="status"><b>{made.length} sifariş qəbul edildi.</b> Hər məkan öz kuryeri ilə çatdırır.</p>}
-      {ready && user && <ChestBar />}
+      {ready && user && <HeroBar />}
       {!ready ? null : !user ? <LoginGate text="Sifarişlərinizi görmək üçün hesabınıza daxil olun." /> : orders.length ? (
         <ul className={css.orders}>
           {orders.map((o) => {

@@ -14,10 +14,7 @@
 
 /* "Nə bişirim?" ------------------------------------------------------------ */
 .picker { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 44%); align-items: center; border-radius: 28px; background: linear-gradient(100deg, #451a50, #692b6b 60%); color: #fff; }
-.picker::before {
-  content: ""; position: absolute; left: 0; bottom: 0; z-index: -1; height: 62%; aspect-ratio: 354 / 264; background: #fff; opacity: .08;
-  -webkit-mask: url("/images/ornament-left.webp") left bottom / 100% 100% no-repeat; mask: url("/images/ornament-left.webp") left bottom / 100% 100% no-repeat;
-}
+.ornament { position: absolute; left: 0; bottom: 0; z-index: -1; height: 62%; aspect-ratio: 354 / 264; fill: #fff; opacity: .08; }
 .pitch { padding: 40px 24px 40px clamp(24px, 6cqw, 96px); }
 .pitch h1 { font-size: clamp(34px, 4.4cqw, 60px); line-height: 1.02; }
 .pitch > p { max-width: 42ch; margin-top: 14px; font-size: 18px; line-height: 1.45; }

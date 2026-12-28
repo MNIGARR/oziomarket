@@ -1,3 +1,4 @@
+import type { Build } from "./builder";
 import { matches } from "./format";
 import { menus } from "./menus";
 import { venues, type Group, type Venue } from "./venues";
@@ -20,6 +21,8 @@ export type Item = {
   options?: string;
   /** Seçimlər: ölçü, sous, əlavələr */
   groups?: Group[];
+  /** Müştərinin özü yığdığı məhsul: şəkli seçimlərdən qurulur (components/FoodStack.tsx) */
+  build?: Build;
 };
 
 const optionsText = (groups: Group[]) =>
@@ -44,6 +47,7 @@ export const menuOf = (v: Venue): Item[] =>
         from: groups.some((g) => g.required && g.choices.some((c) => c.price > 0)) || undefined,
         options: optionsText(groups) || undefined,
         groups: more?.groups,
+        build: more?.build,
       };
     }),
   );

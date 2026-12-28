@@ -1,11 +1,13 @@
 "use client";
 
 import type { Map as LeafletMap, Marker } from "leaflet";
-import { useEffect, useRef } from "react";
-import { BAKU, pathOf, placeOn, pointOf, rideOf } from "@/lib/courier";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { BAKU, areaBetween, pointOf, rideOf, trackOf } from "@/lib/courier";
+import type { MapScene } from "@/lib/mapScene";
 import type { Order, Point } from "@/lib/order";
 import type { Venue } from "@/lib/venues";
 import "leaflet/dist/leaflet.css";
+import Icon from "./Icon";
 import css from "./Maps.module.css";
 
 type L = typeof import("leaflet");
@@ -34,43 +36,67 @@ function useMap(setup: (L: L, map: LeafletMap) => () => void) {
   return box;
 }
 
-const icon = (L: L, kind: string, html: string) => L.divIcon({ className: `${css.mark} ${css[kind]}`, html, iconSize: [44, 44] });
-const svg = (name: string) => `<svg class="icon" aria-hidden="true"><use href="/icons.svg#${name}"/></svg>`;
+const away = (km: number) => (km < 1 ? `${Math.max(50, Math.round(km * 20) * 50)} m` : `${km.toFixed(1).replace(".", ",")} km`);
 
-/** Məkan, ünvan və yolda olan kuryer. to yoxdursa, ünvan təxmini nöqtədə görünür. */
-export function CourierMap({ order, venue }: { order: Order; venue: Venue }) {
+/** Sifarişin izometrik xəritəsi: məkan, ünvan və yolda olan Ozio motosikleti. to yoxdursa, ünvan təxmini nöqtədə görünür. */
+export function CourierMap({ order, venue, now, children }: { order: Order; venue: Venue; now: number; children: ReactNode }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const home = useRef<HTMLSpanElement>(null);
+  const shop = useRef<HTMLSpanElement>(null);
+  const scene = useRef<MapScene>(null);
   const live = useRef(order);
   useEffect(() => { live.current = order; });
+  /** Yolun uzunluğu, km. Küçələrlə yol tapılmayıbsa, 0 */
+  const [km, setKm] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [zoom, setZoom] = useState({ more: true, less: false });
 
-  const box = useMap((L, map) => {
-    const from = pointOf(venue);
-    const to = order.to ?? BAKU;
-    // Telefonda barmaq səhifəni sürüşdürsün, xəritəni yox: böyütmək iki barmaqla və ya düymə ilədir
-    if (L.Browser.mobile) map.dragging.disable();
-    map.fitBounds(L.latLngBounds([from, to]), { padding: [48, 48], maxZoom: 16 });
-    L.marker(from, { icon: icon(L, "venue", venue.logo ? `<img src="/brands/${venue.id}.webp" alt="">` : svg(venue.kind === "restoran" ? "fork" : "bag")), alt: venue.name, keyboard: false, interactive: false }).addTo(map);
-    L.marker(to, { icon: icon(L, "home", svg("pin")), alt: "Ünvanınız", keyboard: false, interactive: false }).addTo(map);
-    let courier: Marker | undefined;
-    let place: ReturnType<typeof placeOn> | undefined;
+  const from = pointOf(venue), to = order.to ?? BAKU;
+  const key = [...from, ...to].join();
+  useEffect(() => {
     let dead = false;
-    pathOf(from, to).then((path) => {
-      if (dead) return;
-      const road = L.polyline(path, { className: css.road, interactive: false }).addTo(map);
-      map.fitBounds(road.getBounds(), { padding: [48, 48], maxZoom: 16 });
-      place = placeOn(path);
-      move();
-    });
-    const move = () => {
-      const o = live.current;
-      if (o.status !== "yolda" || !place) return;
-      const at = place(rideOf(o, Date.now()));
-      if (courier) courier.setLatLng(at);
-      else courier = L.marker(at, { icon: icon(L, "courier", svg("moped")), alt: "Kuryer", keyboard: false, interactive: false, zIndexOffset: 1000 }).addTo(map);
+    const [a, b, c, d] = key.split(",").map(Number);
+    Promise.all([areaBetween([a, b], [c, d]), import("@/lib/mapScene")])
+      .then(([got, { createMapScene }]) => {
+        if (dead) return;
+        if (!got) return setFailed(true);
+        setKm(got.found ? trackOf(got.area.path).length / 1000 : 0);
+        scene.current = createMapScene(canvas.current!, {
+          area: got.area,
+          marks: { home: home.current!, venue: shop.current! },
+          ride: () => rideOf(live.current, Date.now()),
+          onZoom: (more, less) => setZoom((z) => (z.more === more && z.less === less ? z : { more, less })),
+          calm: matchMedia("(prefers-reduced-motion: reduce)").matches,
+        });
+      })
+      .catch((e) => {
+        console.error(e);
+        if (!dead) setFailed(true);
+      });
+    return () => {
+      dead = true;
+      scene.current?.dispose();
+      scene.current = null;
     };
-    const timer = setInterval(move, 100);
-    return () => { dead = true; clearInterval(timer); };
-  });
-  return <div ref={box} className={css.map} role="region" aria-label="Sifarişin xəritəsi" />;
+  }, [key]);
+
+  return (
+    <div className={css.scene} role="region" aria-label="Sifarişin xəritəsi">
+      <canvas ref={canvas} aria-hidden="true" />
+      <span ref={shop} className={css.shop}><b>{venue.logo ? <img src={`/brands/${venue.id}.webp`} alt="" /> : <Icon name={venue.kind === "restoran" ? "fork" : "bag"} />}{venue.name}</b></span>
+      <span ref={home} className={css.goal}><Icon name="pin" /></span>
+      <div className={css.head}>{children}</div>
+      {failed && <p className={css.failed}>Xəritə açılmadı. Səhifəni yeniləyin.</p>}
+      {km > 0 && <p className={css.chip}><Icon name="moped" />{order.status === "yolda" ? `Ünvana ${away(km * (1 - rideOf(order, now)))} qalıb` : `Yolun uzunluğu ${away(km)}`}</p>}
+      {!failed && (
+        <div className={css.zoom}>
+          <button type="button" aria-label="Yaxınlaşdır" disabled={!zoom.more} onClick={() => scene.current?.zoom(1)}>+</button>
+          <button type="button" aria-label="Uzaqlaşdır" disabled={!zoom.less} onClick={() => scene.current?.zoom(-1)}>−</button>
+        </div>
+      )}
+      <a className={css.osm} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
+    </div>
+  );
 }
 
 /** Ünvanı xəritədə göstərmək: toxunulan yerə nişan qoyulur, nişanı sürüşdürmək də olur */
@@ -85,7 +111,7 @@ export function PinMap({ value, onChange }: { value?: Point; onChange: (at: Poin
     const put = (at: Point) => {
       if (pin) pin.setLatLng(at);
       else {
-        pin = L.marker(at, { icon: icon(L, "home", svg("pin")), alt: "Ünvanınız", draggable: true }).addTo(map);
+        pin = L.marker(at, { icon: L.divIcon({ className: css.mark, html: '<svg class="icon" aria-hidden="true"><use href="/icons.svg#pin"/></svg>', iconSize: [44, 44] }), alt: "Ünvanınız", draggable: true }).addTo(map);
         pin.on("dragend", () => { const p = pin!.getLatLng().wrap(); change.current([p.lat, p.lng]); });
       }
     };
@@ -93,5 +119,5 @@ export function PinMap({ value, onChange }: { value?: Point; onChange: (at: Poin
     map.on("click", (e) => { const p = e.latlng.wrap(); put([p.lat, p.lng]); change.current([p.lat, p.lng]); });
     return () => {};
   });
-  return <div ref={box} className={`${css.map} ${css.small}`} role="region" aria-label="Ünvanın xəritədə yeri" />;
+  return <div ref={box} className={css.map} role="region" aria-label="Ünvanın xəritədə yeri" />;
 }

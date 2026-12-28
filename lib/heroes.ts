@@ -1,137 +1,100 @@
 import type { Item } from "./catalog";
-import type { Venue } from "./venues";
+import { venueOf, type Venue } from "./venues";
 
 /**
- * OZİO Plus Qəhrəmanları: çatdırılan sifarişlər sandıq verir, sandıqdan kart çıxır, aktivləşdirilən kart müddətli endirim verir.
- * NÜMUNƏ QAYDALAR: say, faiz, müddət və güclər təsdiqlənməyib. Hamısı yalnız bu fayldan dəyişir.
+ * OZİO Plus Qəhrəmanları: hər qəhrəmanın öz şərti var. Şərt dolanda sandığı açılır, kartı növbəti uyğun sifarişdə işləyir.
+ * Şərtlər və üstünlüklər yalnız bu fayldan dəyişir.
  */
-export type Size = "small" | "big";
-/** Neçə çatdırılan sifarişə bir sandıq */
-export const EVERY: Record<Size, number> = { small: 5, big: 30 };
-/** Kart aktivləşəndən sonra neçə gün işləyir */
-export const DAYS: Record<Size, number> = { small: 7, big: 30 };
-/** Nümunə rejimi: sifariş vermədən sandıqları göstərmək olur. Real sifariş qoşulanda false edin. */
-export const DEMO = true;
-const DAY = 864e5;
 
-type Where = (p: Item, v: Venue) => boolean;
+/** Nümunə rejimi: sifariş vermədən qəhrəmanları göstərmək olur. Real sifariş qoşulanda false edin. */
+export const DEMO = true;
+
+/**
+ * İştirakçı məkanların id-ləri (lib/venues.ts). Boş siyahı = hamısı iştirak edir.
+ * NÜMUNƏ: real siyahılar hələ yoxdur, gələndə bura yazın.
+ */
+const PARTNERS: Record<"aspaz" | "furset" | "hediyye", string[]> = { aspaz: [], furset: [], hediyye: [] };
+const partner = (list: keyof typeof PARTNERS, v: Venue) => !PARTNERS[list].length || PARTNERS[list].includes(v.id);
+
+export type Group = "market" | "restoran" | "diger";
+export const groupName: Record<Group, string> = { market: "market", restoran: "restoran", diger: "digər mağaza" };
+/** Market: supermarketlər və ərzaq dükanları */
+export const groupOf = (v: Venue): Group =>
+  v.kind === "restoran" ? "restoran" : v.tags.some((t) => t === "supermarket" || t === "dukan") ? "market" : "diger";
+
 export type Hero = {
+  /** Şəkil: public/heroes/{id}.webp */
   id: string;
-  size: Size;
   name: string;
-  /** Kartın üstündəki ad: "Fri Gücü" */
-  power: string;
-  /** Endirimin nəyə aid olduğu */
-  what: string;
-  where: Where;
+  /** Harada istifadə olunur, necə qazanılır, nə verir */
+  where: string;
+  how: string;
+  gain: string;
+  /** Neçə sifariş lazımdır və hansılar sayılır */
+  need: number;
+  counts: (v: Venue) => boolean;
+  /** Sifarişlər eyni təqvim ayında olmalıdır */
+  monthly?: boolean;
+  /** Hər qrupdan bir sifariş sayılır */
+  each?: boolean;
+  /** Kart hansı məkanda və hansı məhsula işləyir */
+  at: (v: Venue) => boolean;
+  item?: (p: Item) => boolean;
+  /** Üstünlük: məhsullardan manat və ya faiz, çatdırılmadan ən çox neçə manat, hədiyyə, hesaba manatla bonus */
+  amount?: number;
   percent?: number;
-  /** Bir sifarişdə ən çox endirim, manat */
-  upTo?: number;
-  /** Çatdırılma haqqından neçə faiz çıxılır, 100 = pulsuz */
   delivery?: number;
+  surprise?: boolean;
+  bonus?: number;
 };
 
-const tag = (...ids: string[]): Where => (_, v) => v.tags.some((t) => ids.includes(t));
-const section = (r: RegExp): Where => (p) => r.test(p.section);
-const named = (r: RegExp): Where => (p) => r.test(p.name);
-const at = (venue: string): Where => (_, v) => v.id === venue;
-const kind = (k: Venue["kind"]): Where => (_, v) => v.kind === k;
-const both = (...all: Where[]): Where => (p, v) => all.every((w) => w(p, v));
-const any = (...all: Where[]): Where => (p, v) => all.some((w) => w(p, v));
+const all = () => true;
+const inGroup = (g: Group) => (v: Venue) => groupOf(v) === g;
 
-type Row = [id: string, name: string, power: string, what: string, where: Where, more?: Partial<Hero>];
-const make = (size: Size, base: Partial<Hero>) => ([id, name, power, what, where, more]: Row): Hero => ({ id, size, name: `OZİO ${name}`, power: `${power} Gücü`, what, where, ...base, ...more });
-
-/** Şəkil: public/heroes/{id}.webp */
-const small: Row[] = [
-  ["hero", "Hero", "Lider", "OZİO onlayn marketinin məhsulları", at("market")],
-  ["girl", "Girl", "Gözəllik", "Makiyaj və dəriyə baxım", section(/Makiyaj|Dəriyə/)],
-  ["bot", "Bot", "Robot", "Klaviatura, siçan və adapter", section(/Klaviatura|Siçan|Hab və/)],
-  ["dog", "Dog", "Sədaqət", "İt yemi və ləzzətlər", both(tag("heyvan"), section(/^İt /))],
-  ["professor", "Professor", "Bilik", "Kitab və dəftərxana", tag("kitab")],
-  ["panda", "Panda", "Sakitlik", "Çay", section(/^Çay/)],
-  ["cat", "Cat", "Çeviklik", "Pişik yemi, ləzzətlər və qum", both(tag("heyvan"), section(/^Pişik /))],
-  ["bunny", "Bunny", "Vitamin", "Tərəvəz və göyərti", section(/^(Tərəvəz|Göyərti)$/)],
-  ["penguin", "Penguin", "Buz", "Su", section(/^Su$/)],
-  ["unicorn", "Unicorn", "Sehr", "Tort və desert", section(/[Tt]ort|^Desert$|Cookie|Donat|Rulet|Şirniyyat(?! bişirmək)/)],
-  ["bear", "Bear", "Süd", "Süd və kərə yağı", section(/^Süd və kərə/)],
-  ["fox", "Fox", "Hiylə", "Dünya mətbəxi", tag("dunya")],
-  ["shark", "Shark", "Okean", "Suşi və roll", tag("susi")],
-  ["lion", "Lion", "Şah", "Dönər və kabab", tag("doner")],
-  ["tiger", "Tiger", "Pəncə", "Çips və tum", section(/^Çips/)],
-  ["dino", "Dino", "Nəhəng", "Oyuncaqlar", tag("usaq")],
-  ["drone", "Drone", "Uçuş", "Restorandan çatdırılma", kind("restoran"), { percent: undefined, delivery: 20 }],
-  ["astronaut", "Astronaut", "Kosmos", "Kombo menyular", section(/^Kombo|Paylaşmaq/)],
-  ["wizard", "Wizard", "İksir", "Şirə və limonad", section(/şirə|Şirə|Limonad/)],
-  ["ninja", "Ninja", "Sürətli Yemək", "Tez hazırlanan yemək", section(/^Tez hazırlanan/)],
-  ["raccoon", "Raccoon", "Təmizlik", "Yuyucu və təmizlik malları", section(/Camaşır|Təmizlik/)],
-  ["panther", "Panther", "İdman", "İdman malları", tag("idman")],
-  ["frog", "Frog", "Yaşıl", "Sağlam yemək", tag("saglam")],
-  ["chick", "Chick", "Xırt", "Restoranda toyuqlu yemək", both(kind("restoran"), named(/[Tt]oyuq|[Çç]iken|Naggets|[Qq]anad/))],
-  ["chef", "Chef", "Ustad", "Milli mətbəx", tag("milli")],
-  ["aylin", "Aylin", "Oyaqlıq", "Kofe", section(/[Kk]ofe|McCafé|Frappuccino/)],
-  ["capar", "Çapar", "Yol", "Mağazadan çatdırılma", kind("magaza"), { percent: undefined, delivery: 20 }],
-  ["hippo", "Hippo", "İştah", "Burger", section(/Burger/)],
-  ["koala", "Koala", "Səhər", "Səhər yeməyi", section(/^Səhər/)],
-  ["llama", "Llama", "Dağ", "Makaron, düyü və yarma", section(/^(Makaron|Düyü)/)],
-  ["hotdog", "Hotdog", "Qəlyan", "Sendviç və bükmə", section(/Sendviç|Bükmə|Papadias/)],
-  ["dondurma", "Dondurma", "Sərinlik", "Dondurma", any(section(/^Dondurma$/), both(named(/^McFlurry|^Algida|[Dd]ondurma$/)))],
-  ["pizza", "Pizza", "Pizza", "Bütün restoranlarda pizza", section(/[Pp]izza/)],
-  ["fri", "Fri", "Fri", "Bütün restoranlarda kartof fri", both(kind("restoran"), named(/[Kk]artof (fri|dilimləri)|Griddies|Ev sayağı kartof/))],
-  ["cola", "Cola", "Köpük", "Coca-Cola və Pepsi", named(/^(Coca-Cola|Pepsi)/)],
-  ["star", "Star", "Ulduz", "Şokolad və konfet", section(/^Şokolad və/)],
-  ["bolt", "Bolt", "Şarj", "Powerbank və şarj", section(/Powerbank|[Şş]arj/)],
-  ["heart", "Heart", "Sevgi", "Buket və güllər", tag("gul")],
-  ["diamond", "Diamond", "Parıltı", "Ətir", section(/[Əə]tir/)],
-  ["gift", "Gift", "Sürpriz", "Ev və mebel", tag("ev")],
+export const heroes: Hero[] = [
+  { id: "sebet", name: "Ozio Səbət", where: "Market sifarişlərində", how: "3 market sifarişindən sonra", gain: "Növbəti market sifarişinə 2\u00a0₼ endirim", need: 3, counts: inGroup("market"), at: inGroup("market"), amount: 2 },
+  { id: "aspaz", name: "Ozio Aşpaz", where: "Restoran və kafe sifarişlərində", how: "3 restoran sifarişindən sonra", gain: "İştirakçı restoranlarda 5% endirim", need: 3, counts: inGroup("restoran"), at: (v) => v.kind === "restoran" && partner("aspaz", v), percent: 5 },
+  { id: "cevik", name: "Ozio Çevik", where: "Çatdırılma xidmətində", how: "5 çatdırılmalı sifarişdən sonra", gain: "Növbəti sifarişdə 3\u00a0₼-\u2060dək çatdırılma endirimi", need: 5, counts: all, at: all, delivery: 3 },
+  // Seçilmiş məhsullar: köhnə qiyməti olan, yəni onsuz da endirimdə olanlar
+  { id: "furset", name: "Ozio Fürsət", where: "Market, restoran və digər mağazalarda", how: "Kampaniyada iştirak edən mağazalardan 3 sifarişlə", gain: "Seçilmiş məhsullara əlavə 5% endirim", need: 3, counts: (v) => partner("furset", v), at: (v) => partner("furset", v), item: (p) => !!p.was, percent: 5 },
+  { id: "hediyye", name: "Ozio Hədiyyə", where: "Kampaniya və tərəfdaş təkliflərində", how: "Ay ərzində 5 sifariş tamamlandıqda", gain: "İştirakçı tərəfdaşın təqdim etdiyi sürpriz hədiyyə", need: 5, counts: all, monthly: true, at: (v) => partner("hediyye", v), surprise: true },
+  { id: "ulduz", name: "Ozio Ulduz", where: "Ozio Bonus balansında", how: "Market, restoran və digər mağazaların hər birindən ən azı bir sifarişlə", gain: "Hesaba 3\u00a0₼ bonus", need: 3, counts: all, each: true, at: () => false, bonus: 3 },
 ];
-
-const big: Row[] = [
-  ["kiber", "Kiber", "Rəqəmsal", "Ev, idman, oyuncaq, kitab və ev heyvanları mağazaları", tag("ev", "idman", "usaq", "kitab", "heyvan")],
-  ["it", "İT", "Texnologiya", "Elektronika mağazaları", tag("elektronika")],
-  ["das", "Daş Adam", "Qüvvət", "Supermarketlər və ərzaq dükanları", tag("supermarket", "dukan")],
-  ["supergirl", "Girl", "Qadın", "Kosmetika və gül mağazaları", tag("kosmetika", "gul"), { name: "SuperOZİO Girl" }],
-  ["kuryer", "Kuryer", "Sürət", "Bütün sifarişlərin çatdırılması", () => true, { percent: undefined, upTo: undefined, delivery: 100 }],
-  ["ildirim", "İldırım", "Elektrik", "Bütün restoranlar", kind("restoran")],
-];
-
-export const heroes: Hero[] = [...small.map(make("small", { percent: 3 })), ...big.map(make("big", { percent: 10, upTo: 10 }))];
 const byId = new Map(heroes.map((h) => [h.id, h]));
 export const heroOf = (id: string) => byId.get(id);
 
-/** "3% endirim", "Pulsuz" */
-export const gainText = (h: Hero) => (h.delivery === 100 ? "Pulsuz" : `${h.percent ?? h.delivery}% endirim`);
-export const usageText = (h: Hero) => `${h.what}: ${h.delivery === 100 ? "pulsuz" : gainText(h)}, ${DAYS[h.size]} gün${h.upTo ? `. Bir sifarişdə ən çox ${h.upTo} ₼` : ""}.`;
-
-/** Bir məhsula bir kart düşür: ən böyük faiz. Spirtli içkiyə endirim yoxdur. */
-export const bestFor = (p: Item, v: Venue, on: Hero[]) =>
-  p.section.includes("18+") ? undefined : on.filter((h) => h.percent && h.where(p, v)).sort((a, b) => b.percent! - a.percent!)[0];
-export const bestDelivery = (p: Item, v: Venue, on: Hero[]) =>
-  on.filter((h) => h.delivery && h.where(p, v)).sort((a, b) => b.delivery! - a.delivery!)[0];
+/** Spirtli içkiyə endirim yoxdur */
+export const discountable = (h: Hero, p: Item) => !p.section.includes("18+") && (!h.item || h.item(p));
 
 /* Kolleksiya --------------------------------------------------------------- */
 
-/** at: sandıqdan çıxdığı vaxt. on: aktivləşdirildiyi vaxt, 0 = hələ yox */
-export type Card = { id: string; at: number; on: number };
-/** small, big: açılmış sandıqlar. orders: sayılan (çatdırılmış) sifarişlər */
-export type Collection = { cards: Card[]; small: number; big: number; orders: number };
+/** Çatdırılmış sifariş */
+export type Entry = { at: number; venue: string };
+/**
+ * log: çatdırılmış sifarişlər, köhnədən yeniyə. from: qəhrəmanın sayğacı log-un hansı sırasından başlayır.
+ * cards: işlədilməmiş kartlar, eyni qəhrəman iki dəfə ola bilər.
+ */
+export type Collection = { log: Entry[]; from: Record<string, number>; cards: string[] };
 
-const endOf = (c: Card) => c.on + DAYS[heroOf(c.id)!.size] * DAY;
-export type CardState = "locked" | "ready" | "active" | "used";
-export const stateOf = (c: Card | undefined, now: number): CardState => (!c ? "locked" : !c.on ? "ready" : now < endOf(c) ? "active" : "used");
-export const daysLeft = (c: Card, now: number) => Math.min(DAYS[heroOf(c.id)!.size], Math.ceil((endOf(c) - now) / DAY));
+/** Bakı vaxtı ilə ay */
+const monthOf = (at: number) => new Date(at + 4 * 3600e3).toISOString().slice(0, 7);
 
-/** now 0-dırsa (server), heç bir kart işləmir */
-export const activeHeroes = (cards: Card[], now: number) => (now ? cards.filter((c) => stateOf(c, now) === "active").map((c) => heroOf(c.id)!) : []);
-
-/** ready: açılmamış sandıqlar. done: növbəti sandığa yığılan sifarişlər */
-export function chestOf(size: Size, c: Collection) {
-  const done = c.orders % EVERY[size];
-  return { ready: Math.max(0, Math.floor(c.orders / EVERY[size]) - c[size]), done, left: EVERY[size] - done };
-}
-/** Sandıqdan çıxa bilən kartlar: əvvəl yığılmayanlar, hamısı yığılıbsa, müddəti bitənlər */
-export function poolOf(size: Size, { cards }: Collection, now: number) {
-  const all = heroes.filter((h) => h.size === size);
-  const fresh = all.filter((h) => !cards.some((c) => c.id === h.id));
-  return fresh.length ? fresh : all.filter((h) => stateOf(cards.find((c) => c.id === h.id), now) === "used");
+/** next: şərt dolub, sandıq açılanda sayğac log-un bu sırasından davam edir. missing: hər qrupdan sifariş lazımdırsa, qalanlar. */
+export type Progress = { done: number; left: number; next?: number; missing: Group[] };
+export function progressOf(h: Hero, { log, from }: Collection, now: number): Progress {
+  let done = 0;
+  let month = "";
+  const seen = new Set<Group>();
+  for (let i = from[h.id] ?? 0; i < log.length; i++) {
+    const v = venueOf(log[i].venue);
+    if (!v || !h.counts(v)) continue;
+    const m = monthOf(log[i].at);
+    if (h.monthly && m !== month) done = 0;
+    month = m;
+    seen.add(groupOf(v));
+    done = h.each ? seen.size : done + 1;
+    if (done === h.need) return { done, left: 0, next: i + 1, missing: [] };
+  }
+  if (h.monthly && month !== monthOf(now)) done = 0;
+  return { done, left: h.need - done, missing: h.each ? (Object.keys(groupName) as Group[]).filter((g) => !seen.has(g)) : [] };
 }

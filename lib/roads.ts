@@ -30,6 +30,9 @@ function load() {
   return (graph = { edges, from });
 }
 
+/** Bütün yollar: xəritəni çəkmək üçün */
+export const edgesOf = () => load().edges;
+
 /** Ən yaxın yolun ən yaxın nöqtəsi */
 function snap(p: Point): Spot | null {
   let best: Spot | null = null;

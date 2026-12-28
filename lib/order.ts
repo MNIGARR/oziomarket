@@ -1,6 +1,6 @@
 import type { Item } from "./catalog";
 import { money } from "./format";
-import { bestDelivery, bestFor, type Hero } from "./heroes";
+import { discountable, type Hero } from "./heroes";
 import { bonusFor, bonusMoney } from "./lomiozio";
 import type { Choice, Kind, Venue } from "./venues";
 
@@ -57,10 +57,10 @@ export function couponProblem(coupon: Coupon, venue: Venue, items: number, order
 
 /* Hesab -------------------------------------------------------------------- */
 
-/** gifts: qəhrəman kartlarının endirimi. deliveryBy: çatdırılmanı ucuzlaşdıran qəhrəman. bonus: işlənən Lomiozio bonusu, total-dan artıq çıxılıb. */
-export type Totals = { items: number; discount: number; gifts: { name: string; sum: number }[]; delivery: number; deliveryBy?: string; bonus?: number; total: number; toMin: number; toFree: number };
+/** gifts: qəhrəman kartlarının endirimi. deliveryBy: çatdırılmanı ucuzlaşdıran qəhrəman. surprise: sürpriz hədiyyə verən qəhrəman. cards: bu sifarişdə işlənən kartlar. bonus: işlənən Lomiozio bonusu, total-dan artıq çıxılıb. */
+export type Totals = { items: number; discount: number; gifts: { name: string; sum: number }[]; delivery: number; deliveryBy?: string; surprise?: string; cards?: string[]; bonus?: number; total: number; toMin: number; toFree: number };
 
-/** lines: yalnız bu məkanın sətirləri */
+/** lines: yalnız bu məkanın sətirləri. heroes: bu sifarişdə sınanan kartlar, bir şey qazandırmayan kart işlənmiş sayılmır. */
 export function totalsOf(venue: Venue, lines: Line[], coupon?: Coupon, heroes: Hero[] = []): Totals {
   const items = round(lines.reduce((n, l) => n + unitPrice(l.item, l.choices) * l.qty, 0));
   let discount = 0;
@@ -68,22 +68,24 @@ export function totalsOf(venue: Venue, lines: Line[], coupon?: Coupon, heroes: H
   if (coupon?.amount) discount = coupon.amount;
   discount = round(Math.min(discount, items));
 
-  const byHero = new Map<Hero, number>();
-  for (const l of lines) {
-    const h = bestFor(l.item, venue, heroes);
-    if (h) byHero.set(h, (byHero.get(h) ?? 0) + (unitPrice(l.item, l.choices) * l.qty * h.percent!) / 100);
-  }
   let rest = round(items - discount);
-  const gifts = [...byHero].flatMap(([h, n]) => {
-    const sum = round(Math.min(n, h.upTo ?? Infinity, rest));
+  let delivery = coupon?.freeDelivery || items >= venue.freeFrom ? 0 : venue.fee;
+  let deliveryBy: string | undefined;
+  let surprise: string | undefined;
+  const gifts: Totals["gifts"] = [];
+  const cards: string[] = [];
+  for (const h of heroes.filter((x) => x.at(venue))) {
+    const base = lines.filter((l) => discountable(h, l.item)).reduce((n, l) => n + unitPrice(l.item, l.choices) * l.qty, 0);
+    const sum = round(Math.min(h.amount ?? (base * (h.percent ?? 0)) / 100, base, rest));
+    const off = Math.min(h.delivery ?? 0, delivery);
+    if (sum > 0) gifts.push({ name: h.name, sum });
+    if (off > 0) deliveryBy = h.name;
+    if (h.surprise) surprise = h.name;
+    if (sum > 0 || off > 0 || h.surprise) cards.push(h.id);
     rest = round(rest - sum);
-    return sum > 0 ? [{ name: h.name, sum }] : [];
-  });
-
-  const carrier = coupon?.freeDelivery || items >= venue.freeFrom || !lines.length ? undefined : bestDelivery(lines[0].item, venue, heroes);
-  const free = coupon?.freeDelivery || items >= venue.freeFrom || carrier?.delivery === 100;
-  const delivery = free ? 0 : round(venue.fee * (1 - (carrier?.delivery ?? 0) / 100));
-  return { items, discount, gifts, delivery, deliveryBy: carrier?.name, total: round(rest + delivery), toMin: round(Math.max(0, venue.min - items)), toFree: free ? 0 : round(venue.freeFrom - items) };
+    delivery = round(delivery - off);
+  }
+  return { items, discount, gifts, delivery, deliveryBy, surprise, cards, total: round(rest + delivery), toMin: round(Math.max(0, venue.min - items)), toFree: delivery ? round(venue.freeFrom - items) : 0 };
 }
 
 /** Bonus bütün endirimlərdən sonra, çatdırılma daxil qalan məbləğdən çıxılır */
@@ -102,7 +104,8 @@ export function sumTotals(list: Totals[]): Totals {
     discount: add((t) => t.discount),
     gifts: [...gifts].map(([name, sum]) => ({ name, sum })),
     delivery: add((t) => t.delivery),
-    deliveryBy: list.length === 1 ? list[0].deliveryBy : undefined,
+    deliveryBy: list.find((t) => t.deliveryBy)?.deliveryBy,
+    surprise: list.find((t) => t.surprise)?.surprise,
     bonus: add((t) => t.bonus ?? 0),
     total: add((t) => t.total),
     toMin: 0,

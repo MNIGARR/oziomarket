@@ -7,7 +7,24 @@
 .body legend { padding: 0; font-weight: 700; margin-bottom: .2rem; }
 .body legend small { margin-left: .5rem; font-weight: 400; font-size: 14px; color: var(--muted); }
 .body label { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .8rem; min-height: 48px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.body label > small { font-size: inherit; }
 .body label:hover { color: var(--pink-text); }
 .body input { width: 20px; height: 20px; accent-color: var(--pink); }
 .bar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 1rem; padding: 1rem 1.5rem; background: var(--bar); border-top: 1px solid var(--line); }
 .bar > button { flex: 1; font-variant-numeric: tabular-nums; }
+
+/* Yığılan burger və ya pizza: seçim edəndə göz qabağında qalır */
+.stage { position: sticky; top: 0; z-index: 1; border-bottom: 1px solid var(--line); }
+@media (max-height: 640px) { .stage { position: static; } }
+
+/* Şəkilli seçimlər */
+.body .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: .6rem; }
+.tiles legend { margin-bottom: .6rem; }
+.body .tiles label { position: relative; display: flex; flex-direction: column; justify-content: flex-start; gap: .15rem; min-height: 0; padding: .5rem .4rem .6rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); font-size: 14px; line-height: 1.25; text-align: center; transition: background .15s, border-color .15s; }
+.body .tiles label:hover { background: var(--surface-hover); color: inherit; }
+.tiles img { width: 72px; height: 72px; object-fit: contain; }
+.body .tiles small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.body .tiles input { position: absolute; right: 7px; top: 7px; width: 18px; height: 18px; margin: 0; }
+.body .tiles label:has(:checked) { border-color: var(--pink-text); box-shadow: inset 0 0 0 1px var(--pink-text); }
+.body .tiles label:has(:focus-visible) { outline: 3px solid var(--pink-text); outline-offset: 2px; }
+.body .tiles input:focus-visible { outline: none; }

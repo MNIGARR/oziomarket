@@ -24,9 +24,9 @@ export function orderDelivered(manat: number) {
   set({ bonus: g.bonus + Math.floor(Math.max(0, manat) * PER_MANAT), gubre: g.gubre + care, vitamin: g.vitamin + care });
 }
 
-/** Sifarişdə işlənən bonus (lib/cartStore.ts). Sifariş ləğv olunanda geri qaytarılır. */
+/** Sifarişdə işlənən bonus (lib/cartStore.ts). Ləğv olunan sifarişin bonusu və Ozio Ulduzun hədiyyəsi addBonus ilə yazılır. */
 export const spendBonus = (n: number) => set({ bonus: Math.max(0, get().bonus - whole(n)) });
-export const refundBonus = (n: number) => set({ bonus: get().bonus + whole(n) });
+export const addBonus = (n: number) => set({ bonus: get().bonus + whole(n) });
 
 export function buySapling() {
   const g = get();

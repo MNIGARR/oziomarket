@@ -13,11 +13,13 @@
 .lead { margin-top: .4rem; color: var(--muted); font-size: 1.125rem; }
 .garden { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr); gap: 20px; margin-top: 1.2rem; }
 /* Fon Blender-də ağacla eyni kamera və işıqla çəkilib: dibçəyin kölgəsi fondadır, ona görə .plant hündürlüyün düz 90%-i olmalı və aşağıya söykənməlidir */
-.scene { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: end center; height: clamp(520px, 74vh, 680px); border-radius: 26px; background: #9fd3e6 url("/lomiozio/fon.webp") center bottom / cover no-repeat; }
+.scene { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: end center; height: clamp(520px, 74vh, 680px); border-radius: 26px; background: #9fd3e6 url("/lomiozio/sehne.webp") center bottom / cover no-repeat; }
 .scene::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35), inset 0 -60px 60px -50px rgb(70 30 5 / .35); pointer-events: none; }
 .plant { position: relative; height: 90%; aspect-ratio: 700 / 1080; }
 .pop { position: absolute; inset: 0; transform-origin: 50% 91%; animation: pop .6s cubic-bezier(.3, 1.5, .5, 1); }
 .pop > img { width: 100%; height: 100%; }
+/* Sulama: kətanın fondakı yeri lib/watering.ts-dəki VIEW ilə eynidir, burada .plant 595 × 918 pikseldir */
+.water { position: absolute; z-index: 1; left: 30.84%; top: 18.3%; width: 154.62%; height: 71.9%; max-width: none; pointer-events: none; }
 /* Yığılanda düşən limonlar */
 .lemons img { position: absolute; width: 9.6%; height: auto; transform: translate(-50%, -50%); animation: fall 1.15s calc(var(--i) * 80ms) both; }
 .sapling { position: absolute; left: 6%; bottom: 7%; width: auto; height: 33%; filter: drop-shadow(12px -1px 7px rgb(74 38 10 / .4)); animation: pop .6s cubic-bezier(.3, 1.5, .5, 1); transform-origin: 50% 100%; }

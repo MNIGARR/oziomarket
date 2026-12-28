@@ -1,3 +1,4 @@
+import type { Area, Flat } from "./area";
 import { DEMO } from "./heroes";
 import { steps, unpaid, type Order, type Point } from "./order";
 import { venues, type Venue } from "./venues";
@@ -30,30 +31,30 @@ export function dueStep(o: Order, now: number) {
 export const rideOf = (o: Order, now: number) =>
   o.status === "yolda" && o.stepAt ? Math.min(1, Math.max(0, (now - o.stepAt) / (LASTS.yolda * 1000))) : 0;
 
-/** Küçələrlə yol. Server cavab verməsə və ya yaxında yol yoxdursa, düz xətt. */
-export async function pathOf(from: Point, to: Point): Promise<Point[]> {
+/** Küçələrlə yol və ətrafının xəritəsi. found: false olanda yol tapılmayıb, düz xəttdir. Server cavab verməsə, null. */
+export async function areaBetween(from: Point, to: Point): Promise<{ found: boolean; area: Area } | null> {
   try {
     const res = await fetch("/api/yol", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from, to }) });
-    const { path } = await res.json();
-    if (Array.isArray(path) && path.length > 1) return path;
+    return res.ok ? await res.json() : null;
   } catch {
     // şəbəkə yoxdur
+    return null;
   }
-  return [from, to];
 }
 
-/** Yolun verilmiş hissəsindəki yer (0 əvvəl, 1 son): kuryer uzun və qısa küçələrdə eyni sürətlə gedir */
-export function placeOn(path: Point[]) {
+/** Yolun uzunluğu (metr) və əvvəlindən verilmiş məsafədəki yer: kuryer uzun və qısa küçələrdə eyni sürətlə gedir */
+export function trackOf(path: Flat) {
   const ends = [0];
-  for (let i = 1; i < path.length; i++) ends.push(ends[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], (path[i][1] - path[i - 1][1]) * 0.76));
-  return (part: number): Point => {
-    const at = part * ends[ends.length - 1];
-    const i = Math.max(1, ends.findIndex((n) => n >= at));
-    const long = ends[i] - ends[i - 1];
-    const t = long ? Math.min(1, (at - ends[i - 1]) / long) : 0;
-    const [a, b] = [path[i - 1], path[i]];
-    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  for (let i = 2; i < path.length; i += 2) ends.push(ends.at(-1)! + Math.hypot(path[i] - path[i - 2], path[i + 1] - path[i - 1]));
+  const length = ends.at(-1)!;
+  const at = (meters: number) => {
+    const d = Math.min(length, Math.max(0, meters));
+    const i = Math.max(1, ends.findIndex((n) => n >= d));
+    const t = (d - ends[i - 1]) / (ends[i] - ends[i - 1] || 1);
+    const k = i * 2;
+    return { x: path[k - 2] + (path[k] - path[k - 2]) * t, z: path[k - 1] + (path[k + 1] - path[k - 1]) * t };
   };
+  return { length, at };
 }
 
 /** Kuryerin çatmasına qalan dəqiqə */

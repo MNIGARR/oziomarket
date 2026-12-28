@@ -155,6 +155,9 @@ img { display: block; }
 /* Şəklin solu şəffafdır, aşağısı səhifənin fonuna qarışır */
 .hero-img::after { content: ""; position: absolute; inset: 0 0 auto; height: calc(440 * var(--u)); background: linear-gradient(transparent 90%, var(--bg) 96%); }
 /* Sol küncdəki bitki: ailə şəkli ilə eyni miqyasda */
+/* Rozetlərin çevrilən surətləri şəkillə eyni miqyasdadır: --s şəklin bir pikseli, --ox və --oy şəklin kəsilən hissəsi */
+.hero-band { --s: calc(1600 * var(--h) / 2173); --ox: 0; --oy: 0; position: absolute; top: 0; right: 0; width: calc(1600 * var(--h)); height: calc(300 * var(--s)); overflow: hidden; pointer-events: none; }
+.hero-band i { position: absolute; left: calc((var(--x) - var(--ox) - 30) * var(--s)); top: calc((var(--y) - var(--oy) - 30) * var(--s)); width: calc(60 * var(--s)); height: calc(60 * var(--s)); background: url("/images/rozetler.webp") calc(var(--i) * 10%) 0 / 1100% 100%; }
 .hero-plant { position: absolute; left: 0; top: calc(195 * var(--h)); width: calc(135.5 * var(--h)); height: auto; }
 .hero-text { --u: var(--t); position: relative; top: calc(212 * (var(--h) - var(--t))); }
 .hero h1 {
@@ -188,10 +191,7 @@ img { display: block; }
 }
 .card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px var(--shade); }
 /* Hero-dakı milli naxış, zəif ağ */
-.card::before {
-  content: ""; position: absolute; left: 0; bottom: 0; z-index: -1; height: 68%; aspect-ratio: 354 / 264; background: #fff; opacity: .09;
-  -webkit-mask: url("/images/ornament-left.webp") left bottom / 100% 100% no-repeat; mask: url("/images/ornament-left.webp") left bottom / 100% 100% no-repeat;
-}
+.card-ornament { position: absolute; left: 0; bottom: 0; z-index: -1; height: 68%; aspect-ratio: 354 / 264; fill: #fff; opacity: .09; }
 /* Şəkil kəsilmir: sağda tam görünür, solu kartın rənginə qarışır */
 .card > img {
   position: absolute; left: auto !important; z-index: -1; width: auto !important; height: 100%; aspect-ratio: var(--photo); transform-origin: right bottom; transition: transform .4s;
@@ -242,11 +242,8 @@ img { display: block; }
 
 /* ---------- Üstünlüklər ---------- */
 .benefits { position: relative; padding: calc(11 * var(--u)) calc(var(--edge) + 66 * var(--u)) calc(33 * var(--u)); }
-.benefits::before, .benefits::after {
-  content: ""; position: absolute; bottom: calc(33 * var(--u)); width: calc(118 * var(--u)); height: calc(88 * var(--u)); background: center / 100% 100% no-repeat;
-}
-.benefits::before { left: 0; background-image: url("/images/ornament-left.webp"); }
-.benefits::after { right: 0; background-image: url("/images/ornament-right.webp"); }
+.benefits-ornament { position: absolute; left: 0; bottom: calc(33 * var(--u)); width: calc(118 * var(--u)); height: calc(88 * var(--u)); fill: #e50b54; }
+.benefits-ornament + .benefits-ornament { left: auto; right: 0; transform: scaleX(-1); }
 .benefits ul {
   position: relative; z-index: 1; height: calc(75 * var(--u)); padding: 0 calc(20 * var(--u)); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
   border-radius: 99px; background: var(--surface); box-shadow: var(--shadow);
@@ -254,6 +251,15 @@ img { display: block; }
 .benefits li { display: flex; align-items: center; justify-content: center; gap: calc(17 * var(--u)); font-size: max(12.5px, calc(17 * var(--u))); line-height: 1.22; font-weight: 600; }
 .benefits li + li { border-left: 1px solid var(--line); }
 .benefits .icon { width: calc(48 * var(--u)); height: calc(48 * var(--u)); color: var(--pink-text); }
+
+/* ---------- Ornamentlər sürüşdürdükcə çevrilir: 100px-də 30 dərəcə, qonşular əks istiqamətə. Dəstəkləməyən brauzerdə sabit qalır ---------- */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .spin { animation: spin-on-scroll linear both; animation-timeline: scroll(root); animation-range: 0px 24000px; }
+    .spin:nth-of-type(even) { animation-direction: reverse; }
+  }
+}
+@keyframes spin-on-scroll { to { rotate: 7200deg; } }
 
 /* ================= Geniş ekran ================= */
 @media (min-width: 1480px) {
@@ -288,6 +294,8 @@ img { display: block; }
   .hero-img::after { height: 100%; background: linear-gradient(90deg, var(--bg), transparent 22%), linear-gradient(transparent 92%, var(--bg)); }
   .hero-text { grid-column: 1; grid-row: 1; padding: 28px 20px 28px 112px; }
   .hero-plant { top: auto; bottom: 0; width: 104px; }
+  /* Planşetdə şəklin zolağı kadrdan kənardadır */
+  .hero-band { display: none; }
   .header { font-stretch: 88%; }
   .hero :is(h1, p), .perks { position: static; width: auto; white-space: normal; }
   .hero h1 { font-size: clamp(34px, 5cqw, 52px); }
@@ -309,7 +317,7 @@ img { display: block; }
   .banner-heart { left: 210px; top: 30px; }
 
   .benefits { padding: 28px 24px 32px; }
-  .benefits::before, .benefits::after { display: none; }
+  .benefits-ornament { display: none; }
   .benefits ul { height: auto; padding: 18px 8px; border-radius: 28px; }
   .benefits li { flex-direction: column; gap: 6px; text-align: center; font-size: 15px; }
 }
@@ -339,6 +347,7 @@ img { display: block; }
   .hero-img img { position: static; height: auto; aspect-ratio: 2.1; object-position: center; }
   .hero-text { padding: 20px 16px 24px; }
   .hero-plant { display: none; }
+  .hero-band { --s: calc(100cqw / 2.1 / 535); --ox: 994.75; --oy: 45; display: block; width: 100%; }
   .hero h1 { font-size: clamp(32px, 11cqw, 48px); }
   .hero p { font-size: 16px; }
   .search { gap: 8px; padding-left: 14px; }

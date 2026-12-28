@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { clearVenue, includeVenue, pickCoupon, refreshCart, setPayBonus, setQty, useCart } from "@/lib/cartStore";
 import { money } from "@/lib/format";
-import { activeHeroes } from "@/lib/heroes";
+import { heroOf, type Hero } from "@/lib/heroes";
 import { useCollection } from "@/lib/heroStore";
 import { bonusFor, bonusMoney } from "@/lib/lomiozio";
 import { useGarden } from "@/lib/lomiozioStore";
-import { couponOf, couponProblem, detailOf, imageOf, linesOf, sumOf, sumTotals, totalsOf, withBonus, type Coupon, type Line, type Totals } from "@/lib/order";
-import { useNow } from "@/lib/useNow";
+import { couponOf, couponProblem, detailOf, linesOf, sumOf, sumTotals, totalsOf, withBonus, type Coupon, type Line, type Totals } from "@/lib/order";
 import { venues, type Venue } from "@/lib/venues";
 import { Field, Stepper } from "./Form";
+import ItemPhoto from "./ItemPhoto";
 import OpenStatus from "./OpenStatus";
 import css from "./Basket.module.css";
 import checkout from "./Checkout.module.css";
@@ -22,17 +22,16 @@ export type Part = { venue: Venue; lines: Line[]; totals: Totals; on: boolean; c
 
 /**
  * Bütün səbət. chosen: sifarişə gedən hissələr, yəni işarələnmiş və minimumu dolmuş məkanlar.
- * Kupon bir dəfə, ən çox qazandırdığı məkana tətbiq olunur. Qəhrəman kartı yalnız aktiv olanda sayılır.
+ * Kupon və hər qəhrəman kartı bir dəfə, ən çox qazandırdığı məkana tətbiq olunur.
  */
 export function useBasket() {
   const { ready, lines, skip, coupon, payBonus, orders } = useCart();
   const { bonus: have } = useGarden();
   const { cards } = useCollection();
-  const heroes = activeHeroes(cards, useNow());
 
   let parts: Part[] = venues.flatMap((venue) => {
     const mine = linesOf(venue.id, lines);
-    return mine.length ? [{ venue, lines: mine, totals: totalsOf(venue, mine, undefined, heroes), on: !skip.includes(venue.id), coupon: "" }] : [];
+    return mine.length ? [{ venue, lines: mine, totals: totalsOf(venue, mine), on: !skip.includes(venue.id), coupon: "" }] : [];
   });
   const ordered = (p: Part) => p.on && p.totals.toMin === 0;
 
@@ -42,7 +41,7 @@ export function useBasket() {
     const before = orders.filter((o) => o.status !== "legv").length;
     // Ən böyük məkan əvvəl: heç birində keçmirsə, onun səbəbi yazılır
     const tries = parts.filter(ordered).sort((a, b) => b.totals.items - a.totals.items).map((part) => {
-      const totals = totalsOf(part.venue, part.lines, picked, heroes);
+      const totals = totalsOf(part.venue, part.lines, picked);
       return { part, totals, saved: part.totals.total - totals.total, problem: couponProblem(picked, part.venue, part.totals.items, before) };
     });
     const fits = tries.filter((t) => !t.problem);
@@ -50,6 +49,19 @@ export function useBasket() {
     if (best) parts = parts.map((p) => (p === best.part ? { ...p, totals: best.totals, coupon: picked.code } : p));
     else if (fits.length) problem = "Bu kupon hazırkı səbətdə əlavə endirim vermir.";
     else problem = (tries.find((t) => !picked.kind || t.part.venue.kind === picked.kind) ?? tries[0])?.problem ?? null;
+  }
+
+  // Eyni qəhrəmanın iki kartı varsa, bir ödənişdə yalnız biri işlənir
+  const used = new Map<string, Hero[]>();
+  for (const h of [...new Set(cards)].map((id) => heroOf(id)!)) {
+    const best = parts.filter(ordered).flatMap((part) => {
+      const on = [...(used.get(part.venue.id) ?? []), h];
+      const totals = totalsOf(part.venue, part.lines, part.coupon ? picked : undefined, on);
+      return totals.cards!.includes(h.id) ? [{ part, on, totals, saved: part.totals.total - totals.total }] : [];
+    }).sort((a, b) => b.saved - a.saved)[0];
+    if (!best) continue;
+    used.set(best.part.venue.id, best.on);
+    parts = parts.map((p) => (p === best.part ? { ...p, totals: best.totals } : p));
   }
 
   let chosen = parts.filter(ordered);
@@ -80,7 +92,7 @@ function Lines({ lines }: { lines: Line[] }) {
     <ul className={css.lines}>
       {lines.map((l) => (
         <li key={l.key}>
-          <img src={imageOf(l.item, l.choices)} alt="" width={480} height={360} />
+          <ItemPhoto item={l.item} chosen={l.choices} />
           <div>
             <h3>{l.item.name}</h3>
             {l.choices.length > 0 && <p>{detailOf(l)}</p>}
@@ -103,6 +115,7 @@ export function Sums({ totals: t, coupon }: { totals: Totals; coupon?: string })
       {t.discount > 0 && <div><dt>Endirim{coupon && ` (${coupon})`}</dt><dd>−{money(t.discount)}</dd></div>}
       {t.gifts.map((g) => <div key={g.name}><dt>{g.name}</dt><dd>−{money(g.sum)}</dd></div>)}
       <div><dt>Çatdırılma{t.deliveryBy && ` (${t.deliveryBy})`}</dt><dd>{t.delivery ? money(t.delivery) : "Pulsuz"}</dd></div>
+      {t.surprise && <div><dt>{t.surprise}</dt><dd>Sürpriz hədiyyə</dd></div>}
       {!!t.bonus && <div><dt>Bonus ({t.bonus})</dt><dd>−{money(bonusMoney(t.bonus))}</dd></div>}
       <div><dt>Cəmi</dt><dd>{money(t.total)}</dd></div>
     </dl>

@@ -1,174 +1,81 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
-import { DAYS, DEMO, EVERY, chestOf, daysLeft, heroOf, heroes, poolOf, stateOf, usageText, type Hero, type Size } from "@/lib/heroes";
-import { activateCard, addOrders, resetHeroes, useCollection } from "@/lib/heroStore";
+import { useState } from "react";
+import { DEMO, groupName, heroes, progressOf, type Group, type Hero, type Progress } from "@/lib/heroes";
+import { countOrder, resetHeroes, useCollection } from "@/lib/heroStore";
 import { useNow } from "@/lib/useNow";
 import ChestDialog, { ChestArt } from "./Chest";
-import Dialog from "./Dialog";
 import { Face } from "./HeroCard";
 import css from "./Heroes.module.css";
 import ui from "./ui.module.css";
 
-const chestName = { small: "Sandıq", big: "Böyük sandıq" };
-const groups: { size: Size; title: string; text: string }[] = [
-  { size: "small", title: "Qəhrəmanlar", text: `Hər ${EVERY.small} çatdırılan sifarişə bir sandıq. Kart ${DAYS.small} gün işləyir.` },
-  { size: "big", title: "Böyük qəhrəmanlar", text: `Hər ${EVERY.big} çatdırılan sifarişə bir böyük sandıq. Kart ${DAYS.big} gün işləyir.` },
-];
-const stateName = { locked: "bağlıdır", ready: "aktivləşdirmək olar", active: "aktivdir", used: "müddəti bitib" };
+/** Nümunə düymələri: hər qrupdan bir məkanın çatdırılmış sifarişi */
+const samples: Record<Group, string> = { market: "market", restoran: "kfc", diger: "oyuncaq" };
+const groups = Object.keys(samples) as Group[];
 
-/** small: hər sifarişə bir xana, big: bütöv zolaq */
-function Steps({ size, done }: { size: Size; done: number }) {
-  return (
-    <span className={css.meter} role="img" aria-label={`${EVERY[size]} sifarişdən ${done}`}>
-      {size === "small"
-        ? Array.from({ length: EVERY.small }, (_, i) => <i key={i} data-on={i < done || undefined} />)
-        : <i data-bar="" style={{ "--part": `${(done / EVERY.big) * 100}%` } as CSSProperties} />}
-    </span>
-  );
-}
+const leftText = ({ left, missing }: Progress) => (missing.length ? `Qalıb: ${missing.map((g) => groupName[g]).join(", ")}` : `${left} sifariş qalıb`);
 
-/** empty: sandıqdan çıxa bilən kart qalmayıb */
-function useChest(size: Size) {
+/** Sifariş səhifələrində: hazır sandıq və ya ən yaxın qəhrəman */
+export function HeroBar() {
   const mine = useCollection();
   const now = useNow();
-  return { ...chestOf(size, mine), empty: !poolOf(size, mine, now).length };
-}
-
-/** Sifariş səhifələrində: növbəti sandığa nə qədər qalıb */
-export function ChestBar() {
-  const small = useChest("small");
-  const big = useChest("big");
-  const bigReady = big.ready > 0 && !big.empty;
-  const ready = bigReady || (small.ready > 0 && !small.empty);
+  if (!mine.ready || !now) return null;
+  const [near] = heroes.map((hero) => ({ hero, ...progressOf(hero, mine, now) })).sort((a, b) => a.left - b.left);
   return (
     <div className={css.strip}>
-      <ChestArt size={bigReady ? "big" : "small"} />
-      <p><b>{ready ? "Sandığınız hazırdır!" : `Sandığa ${small.left} sifariş qalıb`}</b><span>{ready ? "Açın, qəhrəman kartınızı götürün." : "Sifariş çatdırılanda sayılır."}</span></p>
-      <Link href="/qehremanlar" className={ready ? ui.btn : ui.ghost}>{ready ? "Sandığı aç" : "Qəhrəmanlara bax"}</Link>
+      {near.next ? <ChestArt /> : <img src={`/heroes/${near.hero.id}.webp`} alt="" width={406} height={496} />}
+      <p>
+        <b>{near.next ? `${near.hero.name} sizi gözləyir!` : `${near.hero.name}. ${leftText(near)}`}</b>
+        <span>{near.next ? "Sandığı açın, qazancınızı götürün." : `${near.hero.gain}. Sifariş çatdırılanda sayılır.`}</span>
+      </p>
+      <Link href="/qehremanlar" className={near.next ? ui.btn : ui.ghost}>{near.next ? "Sandığı aç" : "Qəhrəmanlara bax"}</Link>
     </div>
   );
 }
 
-function ChestPanel({ size, onOpen }: { size: Size; onOpen: () => void }) {
-  const { ready, done, left, empty } = useChest(size);
-  return (
-    <section className={css.box} data-ready={(ready > 0 && !empty) || undefined}>
-      <ChestArt size={size} />
-      <div>
-        <h2>{chestName[size]}{ready > 1 && ` × ${ready}`}</h2>
-        <p>{ready ? (empty ? "Bütün kartlar sizdədir. Birinin müddəti bitəndən sonra sandığı aça bilərsiniz." : "Hazırdır, içində bir qəhrəman var.") : `${left} sifariş qalıb.`}</p>
-        <Steps size={size} done={done} />
-        <button type="button" className={ui.btn} disabled={!ready || empty} onClick={onOpen}>Sandığı aç</button>
-      </div>
-    </section>
-  );
-}
-
-function HeroDialog({ hero: h, onClose }: { hero: Hero; onClose: () => void }) {
-  const { cards } = useCollection();
+function HeroItem({ hero: h, onOpen }: { hero: Hero; onOpen: () => void }) {
+  const mine = useCollection();
   const now = useNow();
-  const card = cards.find((c) => c.id === h.id);
-  const state = stateOf(card, now);
+  const progress = progressOf(h, mine, now);
+  const have = mine.cards.filter((id) => id === h.id).length;
   return (
-    <Dialog title={h.name} onClose={onClose}>
-      <div className={css.detail}>
-        <Face hero={h} state={state} />
+    <li className={css.item} data-ready={!!progress.next || undefined}>
+      <Face hero={h} />
+      <div>
         <h2>{h.name}</h2>
-        <p>{usageText(h)}</p>
-        {state === "locked" && <p className={css.note}>Kart hələ sizdə deyil. {h.size === "big" ? "Böyük sandıqdan" : "Sandıqdan"} çıxa bilər.</p>}
-        {state === "ready" && (
-          <>
-            <button type="button" className={ui.btn} onClick={() => activateCard(h.id)}>Aktivləşdir</button>
-            <small>{DAYS[h.size]} günlük müddət düyməyə basan kimi başlayır.</small>
-          </>
-        )}
-        {state === "active" && <p className={css.note} role="status"><b>Aktivdir, {daysLeft(card!, now)} gün qalıb.</b> Endirim səbətdə özü hesablanır.</p>}
-        {state === "used" && <p className={css.note}>Müddəti bitib. Bütün kartları yığandan sonra yenidən çıxa bilər.</p>}
+        <p className={css.gain}>{h.gain}</p>
+        <dl>
+          <div><dt>Harada istifadə olunur?</dt><dd>{h.where}</dd></div>
+          <div><dt>Necə qazanılır?</dt><dd>{h.how}</dd></div>
+        </dl>
+        {have > 0 && <p className={css.have}><b>{have > 1 ? `${have} kartınız var.` : "Kart sizdədir."}</b> Səbətdə özü işləyəcək.</p>}
+        <div className={css.foot}>
+          <span className={css.meter} role="img" aria-label={`Sayılan sifariş: ${progress.done}, lazım olan: ${h.need}`}>
+            {Array.from({ length: h.need }, (_, i) => <i key={i} data-on={i < progress.done || undefined} />)}
+          </span>
+          {progress.next ? <button type="button" className={ui.btn} onClick={onOpen} aria-label={`${h.name}: sandığı aç`}>Sandığı aç</button> : <p>{have > 0 && "Növbəti karta "}{leftText(progress)}</p>}
+        </div>
       </div>
-    </Dialog>
+    </li>
   );
 }
 
 export default function Heroes() {
-  const { ready, cards, orders } = useCollection();
-  const now = useNow();
-  const [chest, setChest] = useState<Size | null>(null);
-  const [shown, setShown] = useState<Hero | null>(null);
-  const cardOf = (h: Hero) => cards.find((c) => c.id === h.id);
-  const active = cards.filter((c) => stateOf(c, now) === "active");
-
+  const { ready, log } = useCollection();
+  const [chest, setChest] = useState<Hero | null>(null);
   return (
     <>
-      {ready && (
-        <>
-          <div className={css.boxes}>
-            <ChestPanel size="small" onOpen={() => setChest("small")} />
-            <ChestPanel size="big" onOpen={() => setChest("big")} />
-          </div>
-          {DEMO && (
-            <div className={css.demo}>
-              <p><b>Nümunə rejimi.</b> Sayılan sifariş: {orders}. Sifariş vermədən sandıqları göstərə bilərsiniz.</p>
-              <button type="button" className={ui.ghost} onClick={() => addOrders(5)}>5 sifariş əlavə et</button>
-              <button type="button" className={ui.link} onClick={resetHeroes}>Kolleksiyanı sıfırla</button>
-            </div>
-          )}
-          {active.length > 0 && (
-            <section className={css.group}>
-              <div className={css.title}><h2>Aktiv güclər</h2></div>
-              <ul className={css.active}>
-                {active.map((c) => {
-                  const h = heroOf(c.id)!;
-                  return (
-                    <li key={c.id}>
-                      <img src={`/heroes/${h.id}.webp`} alt="" />
-                      <p><b>{h.name}</b>{usageText(h)}<span>{daysLeft(c, now)} gün qalıb</span></p>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-        </>
+      <ul className={css.list}>{heroes.map((h) => <HeroItem key={h.id} hero={h} onOpen={() => setChest(h)} />)}</ul>
+      <p className={css.more}>Yalnız çatdırılan sifarişlər sayılır. Hər kart bir sifarişdə, səbətdə özü işləyir, kuponla birlikdə də keçir. Spirtli içkilərə endirim yoxdur.</p>
+      {DEMO && ready && (
+        <div className={css.demo}>
+          <p><b>Nümunə rejimi.</b> Sayılan sifariş: {log.length}. Sifariş vermədən qəhrəmanları göstərə bilərsiniz.</p>
+          {groups.map((g) => <button key={g} type="button" className={ui.ghost} onClick={() => countOrder(samples[g])}>+1 {groupName[g]}</button>)}
+          <button type="button" className={ui.link} onClick={resetHeroes}>Kolleksiyanı sıfırla</button>
+        </div>
       )}
-
-      {groups.map((g) => {
-        const all = heroes.filter((h) => h.size === g.size);
-        return (
-          <section key={g.size} className={css.group}>
-            <div className={css.title}>
-              <h2>{g.title}</h2>
-              <p className={css.count}><b>{all.filter(cardOf).length}</b> / {all.length} yığılıb</p>
-            </div>
-            <p className={css.lead}>{g.text}</p>
-            <ul className={css.grid} data-size={g.size}>
-              {all.map((h) => {
-                const card = cardOf(h);
-                const state = stateOf(card, now);
-                return (
-                  <li key={h.id}>
-                    <button type="button" onClick={() => setShown(h)} aria-label={`${h.name}, ${h.what}, ${stateName[state]}`}>
-                      <Face hero={h} state={state} />
-                      <span className={css.what}>{h.what}</span>
-                      {state !== "locked" && (
-                        <span className={css.state} data-state={state}>
-                          {state === "active" ? `Aktiv, ${daysLeft(card!, now)} gün` : state === "ready" ? "Aktivləşdir" : "Müddəti bitib"}
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
-
-      <p className={css.more}>Bir məhsula bir kartın endirimi düşür: ən böyüyü. Kupon da işləyir. Spirtli içkilərə endirim yoxdur.</p>
-
-      {chest && <ChestDialog size={chest} onClose={() => setChest(null)} />}
-      {shown && <HeroDialog hero={shown} onClose={() => setShown(null)} />}
+      {chest && <ChestDialog hero={chest} onClose={() => setChest(null)} />}
     </>
   );
 }

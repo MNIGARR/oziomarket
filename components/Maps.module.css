@@ -1,19 +1,47 @@
-/* isolation: xəritənin daxili z-index-ləri başlığın üstünə çıxmasın */
-.map { isolation: isolate; height: clamp(260px, 46vh, 420px); border-radius: 14px; background: var(--surface-hover); font: inherit; }
-.small { height: 220px; cursor: pointer; }
+/* Ünvan pəncərəsindəki xəritə. isolation: xəritənin daxili z-index-ləri başlığın üstünə çıxmasın */
+.map { isolation: isolate; height: 220px; border-radius: 14px; background: var(--surface-hover); font: inherit; cursor: pointer; }
 :global([data-theme="dark"]) .map :global(.leaflet-tile-pane) { filter: invert(1) hue-rotate(180deg) grayscale(.65) brightness(1.05) contrast(.85); }
 .map :global(.leaflet-bar a) { width: 40px; height: 40px; line-height: 40px; background: var(--bar); color: var(--ink); border-color: var(--line); }
 .map :global(.leaflet-bar a:hover) { background: var(--surface-hover); }
 .map :global(.leaflet-control-attribution) { background: var(--bar); color: var(--muted); }
 .map :global(.leaflet-control-attribution a) { color: var(--pink-text); }
 
-.mark { display: grid; place-items: center; border: 3px solid #fff; border-radius: 50%; background: #fff; color: #cc1053; box-shadow: 0 2px 10px rgb(0 0 0 / .4); }
-/* Leaflet şəkillərə width: auto verir, ona görə seçici güclüdür */
-.map .mark.venue img { width: 32px; height: 32px; object-fit: contain; }
+.mark { display: grid; place-items: center; border: 3px solid #fff; border-radius: 50%; background: #1c1217; color: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / .4); }
 .mark :global(.icon) { width: 24px; height: 24px; }
-.home { background: #1c1217; color: #fff; }
-.courier { background: #cc1053; color: #fff; }
-.courier::before { content: ""; position: absolute; inset: -3px; z-index: -1; border-radius: 50%; background: #cc1053; animation: pulse 1.8s ease-out infinite; }
-.road { stroke: var(--pink-text); stroke-width: 4; stroke-dasharray: 2 10; stroke-linecap: round; }
-@keyframes pulse { from { opacity: .6; } to { opacity: 0; transform: scale(2); } }
-@media (prefers-reduced-motion: reduce) { .courier::before { animation: none; opacity: 0; } }
+
+/* Sifarişin izometrik xəritəsi. --map-* rənglərini lib/mapScene.ts oxuyur, onlar yalnız hex ola bilər. */
+.scene {
+  --map-land: #2b1f27; --map-road: #54404b; --map-green: #2c4034; --map-sea: #1a2a3b;
+  --map-house: #857284; --map-tree: #4f7a5a; --map-shadow: #000000; --map-shade: .42;
+  --map-route: #ff3f80; --map-past: #8a3d5a; --map-casing: #2b1f27;
+  position: relative; isolation: isolate; overflow: hidden; height: clamp(400px, 56vh, 500px);
+  border: 1px solid var(--line); border-radius: 20px; background: var(--map-land);
+}
+:global([data-theme="light"]) .scene {
+  --map-land: #e6e9ee; --map-road: #ffffff; --map-green: #cbe6c8; --map-sea: #c3dcef;
+  --map-house: #ccd6e6; --map-tree: #93c492; --map-shadow: #3b4a66; --map-shade: .2;
+  --map-route: #e0195c; --map-past: #f0a3bd; --map-casing: #ffffff;
+}
+/* Bir barmaq səhifəni sürüşdürür, iki barmaq xəritəni */
+.scene canvas { display: block; width: 100%; height: 100%; touch-action: pan-x pan-y; }
+.head { position: absolute; inset: 0 0 auto; padding: 1.25rem 1.5rem 3.5rem; background: linear-gradient(var(--map-land) 35%, transparent); pointer-events: none; }
+.head h2 { font-size: clamp(21px, 2.2vw, 28px); font-weight: 700; line-height: 1.25; }
+
+.shop, .goal { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
+.shop b { position: absolute; left: 0; display: flex; align-items: center; gap: .45rem; padding: .25rem .8rem .25rem .3rem; border-radius: 99px; background: #fff; color: #2a151d; font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 10px rgb(0 0 0 / .22); transform: translate(-50%, 20px); }
+.shop[data-side="up"] b { transform: translate(-50%, calc(-100% - 92px)); }
+.shop img { width: 28px; height: 28px; border-radius: 50%; object-fit: contain; }
+.shop :global(.icon) { width: 24px; height: 24px; margin: 2px; color: #cc1053; }
+.goal :global(.icon) { position: absolute; left: -29px; top: -55px; width: 58px; height: 58px; color: var(--map-route); filter: drop-shadow(0 3px 5px rgb(0 0 0 / .3)); }
+
+.chip { position: absolute; left: 1rem; bottom: 1rem; display: flex; align-items: center; gap: .55rem; padding: .6rem 1.1rem .6rem .9rem; border-radius: 14px; background: var(--bar); font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: 0 3px 14px rgb(0 0 0 / .16); }
+.chip :global(.icon) { color: var(--pink-text); }
+.zoom { position: absolute; right: 1rem; bottom: 2.6rem; display: grid; overflow: hidden; border-radius: 14px; background: var(--bar); box-shadow: 0 3px 14px rgb(0 0 0 / .16); }
+.zoom button { width: 44px; height: 44px; font-size: 1.5rem; line-height: 1; }
+.zoom button + button { border-top: 1px solid var(--line); }
+.zoom button:hover:not(:disabled) { background: var(--surface-hover); }
+.zoom button:disabled { color: var(--muted); opacity: .5; cursor: default; }
+.zoom button:focus-visible { outline-offset: -4px; border-radius: 14px; }
+.osm { position: absolute; right: 1rem; bottom: .6rem; padding: .1rem .45rem; border-radius: 6px; background: var(--bar); font-size: 12px; color: var(--muted); }
+.osm:hover { text-decoration: underline; }
+.failed { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; }

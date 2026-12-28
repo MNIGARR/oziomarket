@@ -1,8 +1,8 @@
 import { addUser, currentUser, useAccount, type User } from "./accountStore";
 import type { Item } from "./catalog";
 import { dueStep } from "./courier";
-import { addOrders } from "./heroStore";
-import { orderDelivered, refundBonus, spendBonus } from "./lomiozioStore";
+import { countOrder, returnCards, spendCards } from "./heroStore";
+import { addBonus, orderDelivered, spendBonus } from "./lomiozioStore";
 import { MAX_QTY, choicesValid, couponOf, lineKey, linesOf, pointFrom, steps, unpaid, venueIdOf, type Address, type Line, type Order } from "./order";
 import { money } from "./format";
 import { WELCOME, notify } from "./noticeStore";
@@ -175,6 +175,7 @@ export function placeOrders(list: Omit<Order, "no" | "user" | "at" | "status" | 
     payBonus: false,
   });
   spendBonus(made.reduce((n, o) => n + (o.totals.bonus ?? 0), 0));
+  spendCards(made.flatMap((o) => o.totals.cards ?? []));
   made.forEach(notifyOrder);
   return made.map((o) => o.no);
 }
@@ -191,7 +192,7 @@ export const markPaid = (nos: string[]) => changeUnpaid(nos, { paid: "odenilib" 
 /** Onlayn ödənişdən imtina: sifariş qapıda ödənilir */
 export const payAtDoor = (nos: string[], pay: string) => changeUnpaid(nos, { paid: undefined, pay });
 
-/** Yalnız çatdırılan sifariş qəhrəman sandığına sayılır və Lomiozio üçün bonus verir. Ləğv olunan sifarişdə işlənmiş bonus geri qayıdır. */
+/** Yalnız çatdırılan sifariş qəhrəmanlara sayılır və Lomiozio üçün bonus verir. Ləğv olunan sifarişdə işlənmiş bonus və kartlar geri qayıdır. */
 export function setStatus(no: string, status: Order["status"], at = Date.now()) {
   const { orders } = get();
   const old = orders.find((o) => o.no === no);
@@ -201,9 +202,12 @@ export function setStatus(no: string, status: Order["status"], at = Date.now()) 
   const next: Order = { ...old, status, stepAt: at };
   set({ orders: orders.map((o) => (o === old ? next : o)) });
   notifyOrder(next);
-  if (status === "legv") refundBonus(old.totals.bonus ?? 0);
+  if (status === "legv") {
+    addBonus(old.totals.bonus ?? 0);
+    returnCards(old.totals.cards ?? []);
+  }
   if (status !== "catdirildi") return;
-  addOrders(1);
+  countOrder(old.venue, at);
   orderDelivered(old.totals.total);
 }
 

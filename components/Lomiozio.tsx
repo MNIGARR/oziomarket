@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { money } from "@/lib/format";
 import { DEMO } from "@/lib/heroes";
 import { BONUS_RATE, EXTRA, LEMONS, LEMON_BONUS, PER_MANAT, PRICE, REGROW, RIPE, artOf, bonusMoney, careProblem, isRipe, lemonsOf, progressOf, saplingProblem, stageOf, type Care, type Garden } from "@/lib/lomiozio";
 import { buySapling, giveCare, harvest, orderDelivered, plant, resetGarden, useGarden } from "@/lib/lomiozioStore";
+import { startWatering } from "@/lib/watering";
 import css from "./Lomiozio.module.css";
 import ui from "./ui.module.css";
 
@@ -21,6 +22,25 @@ const Falling = ({ count, onEnd }: { count: number; onEnd: () => void }) => (
     ))}
   </span>
 );
+
+const load = (name: string) => Object.assign(new Image(), { src: art(name) });
+/** Susəpən qalxır, dönür, su tökür və yerinə qayıdır (lib/watering.ts). Şəkil açılmasa, ağac animasiyasız böyüyür. */
+function Watering({ onGrow, onEnd }: { onGrow: () => void; onEnd: () => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const on = useRef({ onGrow, onEnd });
+  useEffect(() => { on.current = { onGrow, onEnd }; });
+  useEffect(() => {
+    let stop = () => {}, gone = false;
+    const sheet = load("susepen"), gap = load("yer");
+    Promise.all([sheet.decode(), gap.decode()]).then(
+      () => { if (!gone) stop = startWatering(canvas.current!, sheet, gap, () => on.current.onGrow(), () => on.current.onEnd()); },
+      () => { if (!gone) { on.current.onGrow(); on.current.onEnd(); } },
+    );
+    return () => { gone = true; stop(); };
+  }, []);
+  return <canvas ref={canvas} className={css.water} aria-hidden="true" />;
+}
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const cares: { id: Care; name: string; text: string; note: string }[] = [
   { id: "gubre", name: "Gübrə", text: "Ağacı bir pillə böyüdür.", note: "Ağac böyüdü!" },
@@ -42,18 +62,25 @@ function headline(g: Garden): [string, string] {
   return [stageOf(g), `Limonların yetişməsinə ${progressOf(g).left} gübrə qalıb. Hazırda ${lemonsOf(g)} limon gözlənilir.`];
 }
 
-function Buy({ image, name, text, price, problem, onBuy }: { image: string; name: string; text: string; price: number; problem: string | null; onBuy: () => void }) {
+function Buy({ image, name, text, price, problem, busy, onBuy }: { image: string; name: string; text: string; price: number; problem: string | null; busy?: boolean; onBuy: () => void }) {
   return (
     <li>
       <span className={css.pic}><img src={art(image)} alt="" /></span>
       <p><b>{name}</b>{text}{problem && <small>{problem}</small>}</p>
-      <button type="button" className={ui.btn} disabled={!!problem} onClick={onBuy} aria-label={`${name}: ${price} bonusa al`}>{price} bonusa al</button>
+      <button type="button" className={ui.btn} disabled={!!problem} aria-disabled={busy || undefined} onClick={onBuy} aria-label={`${name}: ${price} bonusa al`}>{price} bonusa al</button>
     </li>
   );
 }
 
 export default function Lomiozio() {
-  const g = useGarden();
+  const live = useGarden();
+  /** Sulama gedir: before – ağacın sudan əvvəlki halı, done – su artıq tökülüb */
+  const [water, setWater] = useState<{ before: typeof live; note: string } | null>(null);
+  const [done, setDone] = useState(false);
+  /** İkiqat klik qulluğu iki dəfə yazmasın */
+  const busy = useRef(false);
+  // Qulluq dərhal yazılır, amma ağac və mətnlər yalnız su töküləndən sonra dəyişir
+  const g = water && !done ? { ...water.before, bonus: live.bonus } : live;
   const [note, setNote] = useState({ n: 0, text: "" });
   const [fallen, setFallen] = useState(0);
   const say = (text: string) => setNote(({ n }) => ({ n: n + 1, text }));
@@ -61,17 +88,28 @@ export default function Lomiozio() {
   const image = artOf(g);
   const next = artOf({ ...g, tree: "planted", grown: g.tree === "planted" ? Math.min(RIPE, g.grown + 1) : 0 });
   // Növbəti pillənin şəkli əvvəlcədən yüklənir ki, ağac böyüyəndə səhnə boş qalmasın
-  useEffect(() => { new Image().src = art(next); }, [next]);
+  useEffect(() => { load(next); }, [next]);
+
+  // Susəpənin kadrları (təxminən 0,7 MB) yalnız ağac əkiləndən sonra lazımdır
+  const planted = live.tree === "planted";
+  useEffect(() => { if (planted && !still()) { load("susepen"); load("yer"); } }, [planted]);
 
   if (!g.ready) return <div className={css.garden}><div className={css.scene} /></div>;
 
   const [title, text] = headline(g);
-  const { all, done } = progressOf(g);
+  const { all, done: passed } = progressOf(g);
+  const care = (id: Care, text: string) => {
+    if (busy.current || !giveCare(id)) return;
+    if (still()) return say(text);
+    busy.current = true;
+    setDone(false);
+    setWater({ before: live, note: text });
+  };
   const pick = () => {
     const n = harvest();
     if (!n) return;
     say(`${n} limon yığıldı: +${n * LEMON_BONUS} bonus`);
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setFallen(n);
+    if (!still()) setFallen(n);
   };
 
   return (
@@ -79,9 +117,10 @@ export default function Lomiozio() {
       <div className={css.garden}>
         <div className={css.scene}>
           <div className={css.plant}>
-            <div key={image} className={css.pop}>
+            <div key={`${image}-${note.n}`} className={css.pop}>
               <img src={art(image)} width={700} height={1080} alt={g.tree !== "planted" ? "Boş dibçək" : isRipe(g) ? "Dibçəkdə limonları yetişmiş ağac" : `Dibçəkdə: ${stageOf(g).toLocaleLowerCase("az")}`} />
             </div>
+            {water && <Watering onGrow={() => { setDone(true); say(water.note); }} onEnd={() => { setWater(null); busy.current = false; }} />}
             {fallen > 0 && <Falling count={fallen} onEnd={() => setFallen(0)} />}
           </div>
           {g.tree === "bought" && <img className={css.sapling} src={art("sapling")} alt="Əkilməyi gözləyən limon fidanı" />}
@@ -94,8 +133,8 @@ export default function Lomiozio() {
             <h2>{title}</h2>
             <p className={css.text}>{text}</p>
             {g.tree === "planted" && (
-              <span className={css.meter} role="img" aria-label={`Keçilən pillə: ${done}, cəmi: ${all}`}>
-                {Array.from({ length: all }, (_, i) => <i key={i} data-on={i < done || undefined} />)}
+              <span className={css.meter} role="img" aria-label={`Keçilən pillə: ${passed}, cəmi: ${all}`}>
+                {Array.from({ length: all }, (_, i) => <i key={i} data-on={i < passed || undefined} />)}
               </span>
             )}
             {g.tree === "bought" && <button type="button" className={`${ui.btn} ${css.main}`} onClick={() => { plant(); say("Fidan əkildi!"); }}>Dibçəyə ək</button>}
@@ -108,7 +147,7 @@ export default function Lomiozio() {
             {g.tree === "planted" && !isRipe(g) && (
               <ul className={css.shop}>
                 {cares.map((c) => (
-                  <Buy key={c.id} image={c.id} name={c.name} text={c.text} price={PRICE[c.id]} problem={careProblem(g, c.id)} onBuy={() => { if (giveCare(c.id)) say(c.note); }} />
+                  <Buy key={c.id} image={c.id} name={c.name} text={c.text} price={PRICE[c.id]} problem={careProblem(g, c.id)} busy={!!water} onBuy={() => care(c.id, c.note)} />
                 ))}
               </ul>
             )}
@@ -118,7 +157,7 @@ export default function Lomiozio() {
             <div className={css.demo}>
               <p><b>Nümunə rejimi.</b> Sifariş vermədən ağacın necə böyüdüyünə baxa bilərsiniz.</p>
               <button type="button" className={ui.ghost} onClick={() => orderDelivered(DEMO_ORDER)}>{DEMO_ORDER} manatlıq sifariş əlavə et</button>
-              <button type="button" className={ui.link} onClick={() => { resetGarden(); setNote({ n: 0, text: "" }); }}>Yenidən başla</button>
+              <button type="button" className={ui.link} onClick={() => { resetGarden(); setWater(null); busy.current = false; setNote({ n: 0, text: "" }); }}>Yenidən başla</button>
             </div>
           )}
         </div>

@@ -1,18 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { heroOf, usageText, type Hero, type Size } from "@/lib/heroes";
-import { activateCard, openChest } from "@/lib/heroStore";
+import { useId, useState } from "react";
+import type { Hero } from "@/lib/heroes";
+import { openChest } from "@/lib/heroStore";
 import { Back, Face } from "./HeroCard";
 import Dialog from "./Dialog";
 import css from "./Heroes.module.css";
 import ui from "./ui.module.css";
 
 /** Sandıq üç qatdır: açılanda bağlı qapaq yatır, arxasından içi görünən qapaq qalxır. */
-export function ChestArt({ size }: { size: Size }) {
-  const id = (name: string) => `${name}-${size}`;
+export function ChestArt() {
+  const key = useId();
+  const id = (name: string) => `${name}-${key}`;
   return (
-    <span className={css.art} data-size={size} aria-hidden="true">
+    <span className={css.art} aria-hidden="true">
       <svg className={css.inside} viewBox="0 0 320 260">
         <path d="M44 128 V72 Q44 28 92 28 H228 Q276 28 276 72 V128 Z" fill="var(--c-deep)" stroke="var(--c-metal)" strokeWidth="7" />
         <path d="M62 128 V78 Q62 46 96 46 H224 Q258 46 258 78 V128 Z" fill="var(--c-glow)" opacity=".5" />
@@ -47,22 +48,21 @@ export function ChestArt({ size }: { size: Size }) {
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Sandığa toxunulur, titrəyib açılır, kart içindən qalxıb fırlanır və üzü ilə dayanır. */
-export default function ChestDialog({ size, onClose }: { size: Size; onClose: () => void }) {
-  const [hero, setHero] = useState<Hero>();
+export default function ChestDialog({ hero, onClose }: { hero: Hero; onClose: () => void }) {
+  const [opened, setOpened] = useState(false);
   const [landed, setLanded] = useState(false);
   const open = () => {
-    if (hero) return;
-    const id = openChest(size);
-    if (!id) return onClose();
-    setHero(heroOf(id));
+    if (opened) return;
+    if (!openChest(hero.id)) return onClose();
+    setOpened(true);
     if (still()) setLanded(true);
   };
   return (
-    <Dialog title={size === "big" ? "Böyük sandıq" : "Sandıq"} onClose={onClose}>
-      <div className={css.stage} data-size={size} data-open={hero ? "" : undefined}>
+    <Dialog title={`${hero.name}: sandıq`} onClose={onClose}>
+      <div className={css.stage} data-open={opened ? "" : undefined}>
         <i className={css.rays} />
-        <button type="button" className={css.chest} onClick={open} disabled={!!hero} aria-label="Sandığı aç"><ChestArt size={size} /></button>
-        {hero && (
+        <button type="button" className={css.chest} onClick={open} disabled={opened} aria-label="Sandığı aç"><ChestArt /></button>
+        {opened && (
           <div className={css.rise}>
             <div className={css.spin} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setLanded(true); }}>
               <Back />
@@ -70,16 +70,13 @@ export default function ChestDialog({ size, onClose }: { size: Size; onClose: ()
             </div>
           </div>
         )}
-        {!hero && <p className={css.tap}>Sandığa toxunun</p>}
+        {!opened && <p className={css.tap}>Sandığa toxunun</p>}
         <div className={css.won} role="status">
-          {hero && landed && (
+          {landed && (
             <>
               <h2>{hero.name} sizindir!</h2>
-              <p>{usageText(hero)}</p>
-              <div>
-                <button type="button" className={ui.btn} autoFocus onClick={() => { activateCard(hero.id); onClose(); }}>Aktivləşdir</button>
-                <button type="button" className={ui.ghost} onClick={onClose}>Sonra</button>
-              </div>
+              <p>{hero.gain}. {hero.bonus ? "Bonus artıq hesabınızdadır." : "Kart səbətdə özü işləyəcək."}</p>
+              <button type="button" className={ui.btn} autoFocus onClick={onClose}>Əla!</button>
             </>
           )}
         </div>

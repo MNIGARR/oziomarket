@@ -1,22 +1,51 @@
+import type { Build } from "./builder";
 import type { Group } from "./venues";
 import { grocery } from "./grocery";
 import { pets } from "./pets";
 
-/** more: köhnə qiymət (was), bitib (out), seçimlər (groups), başqa ünvandakı şəkil (image) */
-export type Row = [key: string, name: string, unit: string, price: number, text: string, more?: { was?: number; out?: boolean; groups?: Group[]; image?: string }];
+/** more: köhnə qiymət (was), bitib (out), seçimlər (groups), başqa ünvandakı şəkil (image), müştərinin özü yığdığı məhsul (build) */
+export type Row = [key: string, name: string, unit: string, price: number, text: string, more?: { was?: number; out?: boolean; groups?: Group[]; image?: string; build?: Build }];
 type Menu = Record<string, Row[]>;
 
 /* Seçimlər ----------------------------------------------------------------- */
 
-const group = (id: string, name: string, kind: "biri" | "coxu" | "isteye", choices: [string, number][]): Group => ({
+const group = (id: string, name: string, kind: "biri" | "coxu" | "isteye", choices: [name: string, price: number, pic?: string][]): Group => ({
   id, name, many: kind === "coxu", required: kind === "biri",
-  choices: choices.map(([label, price], i) => ({ id: `${id}${i + 1}`, name: label, price })),
+  choices: choices.map(([label, price, pic], i) => ({ id: `${id}${i + 1}`, name: label, price, ...(pic && { pic }) })),
 });
 
 const pizzaSize = group("olcu", "Ölçü", "biri", [["25 sm", 0], ["30 sm", 4], ["35 sm", 7]]);
-const pizzaExtra = group("elave", "Əlavələr", "coxu", [["Mozzarella", 2], ["Göbələk", 1.5], ["Qara zeytun", 1], ["Acı bibər", 0.5]]);
+const pizzaExtra = group("elave", "Əlavələr", "coxu", [["Mozzarella", 2, "mozzarella"], ["Göbələk", 1.5, "gobelek"], ["Qara zeytun", 1, "zeytun"], ["Acı bibər", 0.5, "xalapenyo"]]);
 const burgerSet = group("menyu", "Necə olsun?", "biri", [["Tək", 0], ["Fri və limonadla", 5]]);
-const burgerExtra = group("elave", "Əlavələr", "coxu", [["Əlavə çedar", 1], ["Əlavə kotlet", 4], ["Turşu xiyar", 0.5], ["Soğansız", 0]]);
+const burgerExtra = group("elave", "Əlavələr", "coxu", [["Əlavə çedar", 1, "cedar"], ["Əlavə kotlet", 4, "mal"], ["Turşu xiyar", 0.5, "xiyar"], ["Soğansız", 0, "sogansiz"]]);
+/** Soğansız resept üçün eyni əlavələr */
+const cheeseExtra = { ...burgerExtra, choices: burgerExtra.choices.filter((o) => o.pic !== "sogansiz") };
+
+/* "Özünüz yığın": hər seçimin şəkli həm siyahıda, həm də yığılan burgerin və ya pizzanın üstündə görünür (lib/builder.ts) */
+const ownBurger = (price: number): Row => ["oz-burger", "Burgerinizi yığın", "1 ədəd", price, "Bulkanı, kotleti, pendiri, sousu və tərəvəzləri özünüz seçin.", {
+  build: "burger", image: "/qatlar/burger.webp",
+  groups: [
+    group("bulka", "Bulka", "biri", [["Küncütlü", 0, "bulka-kuncut"], ["Sadə", 0, "bulka-sade"], ["Tünd, küncütlü", 0.5, "bulka-tund"]]),
+    group("kotlet", "Kotlet", "biri", [["Mal əti", 0, "mal"], ["İkiqat mal əti", 4, "mal-2"], ["Xırtıldayan toyuq", 0, "toyuq"]]),
+    group("pendir", "Pendir", "biri", [["Çedar", 0, "cedar"], ["Ağ pendir", 0, "ag-pendir"], ["Pendirsiz", 0, "pendirsiz"]]),
+    group("sous", "Sous", "biri", [["Ketçup", 0, "sous-ketcup"], ["Mayonez", 0, "sous-mayonez"], ["Barbekyu", 0, "sous-barbekyu"], ["Acı sous", 0, "sous-aci"], ["Soussuz", 0, "soussuz"]]),
+    group("elave", "Əlavələr", "coxu", [["Kahı", 0.5, "kahi"], ["Pomidor", 0.5, "pomidor"], ["Qırmızı soğan", 0.5, "sogan"], ["Turşu xiyar", 0.5, "xiyar"], ["Xalapenyo", 0.5, "xalapenyo"]]),
+  ],
+}];
+const ownPizza = (price: number): Row => ["oz-pizza", "Pizzanızı yığın", "25 sm", price, "Xəmiri, sousu, pendiri və əlavələri özünüz seçin.", {
+  build: "pizza", image: "/qatlar/pizza.webp",
+  groups: [
+    pizzaSize,
+    group("xemir", "Xəmir", "biri", [["Klassik", 0, "klassik"], ["Nazik", 0, "nazik"]]),
+    group("sous", "Sous", "biri", [["Pomidor sousu", 0, "sous-pomidor"], ["Ranç", 0, "sous-ranc"], ["Barbekyu", 0, "sous-barbekyu"]]),
+    group("pendir", "Pendir", "biri", [["Mozzarella", 0, "mozzarella"], ["İkiqat mozzarella", 2, "mozzarella-2"], ["Mozzarella və çedar", 1.5, "mozzarella-cedar"], ["Dörd pendir", 3, "dord-pendir"]]),
+    group("elave", "Əlavələr", "coxu", [
+      ["Pepperoni", 2.5, "pepperoni"], ["Toyuq", 2.5, "p-toyuq"], ["Qiymə", 2.5, "qiyme"], ["Göbələk", 1.5, "gobelek"],
+      ["Pomidor", 1, "pomidor"], ["Bolqar bibəri", 1, "bibor"], ["Qırmızı soğan", 0.5, "p-sogan"], ["Qara zeytun", 1, "zeytun"],
+      ["Xalapenyo", 0.5, "xalapenyo"], ["Ananas", 1.5, "ananas"], ["Qarğıdalı", 1, "qargidali"], ["Reyhan", 0.5, "reyhan"],
+    ]),
+  ],
+}];
 const sauce = group("sous", "Sous", "biri", [["Ketçup", 0], ["Mayonez", 0], ["Sarımsaqlı", 0], ["Acı", 0]]);
 const wings = group("say", "Neçə ədəd?", "biri", [["6 ədəd", 0], ["12 ədəd", 7], ["18 ədəd", 13]]);
 const kabab = group("yan", "Yanında", "coxu", [["Lavaş", 0.5], ["Közdə tərəvəz", 3], ["Soğan və sumaq", 0]]);
@@ -25,7 +54,6 @@ const cup = group("hecm", "Həcm", "biri", [["250 ml", 0], ["350 ml", 1]]);
 const milk = group("sud", "Süd", "biri", [["Adi süd", 0], ["Yulaf südü", 1.5], ["Laktozasız", 1]]);
 const stems = group("say", "Neçə ədəd?", "biri", [["7 ədəd", 0], ["15 ədəd", 20], ["25 ədəd", 42]]);
 const card = group("kart", "Əlavə", "coxu", [["Təbrik kartı", 2], ["Bağlama kağızı", 3]]);
-const subSize = group("olcu", "Ölçü", "biri", [["15 sm", 0], ["30 sm", 5]]);
 const subBread = group("corek", "Çörək", "biri", [["Ağ", 0], ["Taxıllı", 0], ["Pendirli", 0.5]]);
 const donuts = group("say", "Neçə ədəd?", "biri", [["1 ədəd", 0], ["6 ədəd", 12], ["12 ədəd", 23]]);
 const scoops = group("say", "Neçə kürə?", "biri", [["1 kürə", 0], ["2 kürə", 3], ["3 kürə", 5.5]]);
@@ -40,6 +68,9 @@ const sizeOf = (venue: string) => (key: string, name: string, choices: [string, 
 const pjSize = sizeOf("papa-johns");
 
 const mcSize = sizeOf("mcdonalds");
+/** Subway: sendviçin 15 və 30 sm-i, hər ikisi içki və qəlyanaltı ilə də */
+const subSize = (key: string) => sizeOf("subway")(key, "Ölçü", [["15 sm", 0], ["30 sm", 5], ["15 sm + içki və qəlyanaltı", 4.5], ["30 sm + içki və qəlyanaltı", 9.5]]);
+const subRoll = (key: string) => sizeOf("subway")(key, "Necə olsun?", [["Tək", 0], ["İçki və qəlyanaltı ilə", 4.5]]);
 const isSize = sizeOf("ispace");
 // Şaurma №1: bütün ölçülərin şəkli eynidir, ona görə seçim şəkli dəyişmir. Həcm isə başqa butulkadır.
 const shSize = sizeOf("saurma-n1");
@@ -59,6 +90,16 @@ const mcSprite = group("icki", "İçki", "biri", [["Sprite", 0], ["Coca-Cola", 0
 const mcSauce = group("sous", "Sous", "biri", [["Ketçup", 0], ["Barbekyu", 0], ["Turşa-şirin", 0], ["Şirin çili", 0], ["Sarımsaqlı", 0]]);
 
 const sbCup = group("olcu", "Ölçü", "biri", [["Kiçik, 354 ml", 0], ["Orta, 473 ml", 0.8], ["Böyük, 591 ml", 1.6]]);
+
+const kozSize = sizeOf("koz-manqal");
+/** Köz Manqal kombosu 1–5 nəfərlik, step: hər əlavə nəfərin qiyməti */
+const kozPeople = (key: string, step: number) => kozSize(key, "Neçə nəfərlik?", [1, 2, 3, 4, 5].map((n) => [`${n} nəfərlik`, (n - 1) * step]));
+const kozMeat = group("et", "Ət", "biri", [["Adi", 0], ["İkiqat", 3]]);
+
+const kfcSize = sizeOf("kfc");
+/** Acılı variantın öz şəkli varsa kfcHot, şəkil eynidirsə kfcTaste */
+const kfcHot = (key: string) => kfcSize(key, "Dad", [["Orijinal", 0], ["Acılı", 0]]);
+const kfcTaste = group("dad", "Dad", "biri", [["Orijinal", 0], ["Acılı", 0]]);
 
 const cmShake = group("dad", "Dad", "biri", [["Şokolad", 0], ["Çiyələk", 0], ["Karamel", 0], ["Vanil", 0]]);
 const cmFrappe = group("dad", "Dad", "biri", [["Klassik", 0], ["Çiyələk", 0], ["Karamel", 0], ["Şokolad", 0]]);
@@ -120,6 +161,7 @@ export const menus: Record<string, Menu> = {
       ["maqnit", "Happy Meal maqniti", "1 ədəd", 2.5, "Soyuducu üçün."],
       ["xeyriyye", "Xeyriyyə ovucu", "1 ədəd", 1, "Xeyriyyə kampaniyasına dəstək."],
     ],
+    "Özünüz yığın": [ownBurger(7.5)],
     "Burger və roll": [
       ["bigmac", "Big Mac", "1 ədəd", 8.9, "İki kotlet, çedar, kahı, turşu xiyar, xüsusi sous.", { groups: [burgerExtra] }],
       ["dabl-bigmac", "Dabl Big Mac", "1 ədəd", 12.5, "Dörd kotlet, çedar, kahı, xüsusi sous.", { groups: [burgerExtra] }],
@@ -256,24 +298,100 @@ export const menus: Record<string, Menu> = {
     ],
   },
   kfc: {
-    Toyuq: [
-      ["toyuq-file", "Orijinal vedrə", "8 tikə", 19.9, "Bud, qanad və döş, 11 ədviyyat ilə.", { was: 23.9, groups: [heat] }],
-      ["qanad", "Acılı qanadlar", "6 ədəd", 8.5, "Xırtıldayan qabıqda.", { groups: [wings] }],
-      ["strips", "Toyuq stripsləri", "5 ədəd", 8.9, "Bütöv toyuq filesi.", { groups: [sauce, heat] }],
-      ["popkorn-toyuq", "Popkorn toyuq", "200 q", 7.5, "Bir loxmalıq toyuq.", { groups: [sauce] }],
+    Kombo: [
+      ["burger-kombo", "Burger Kombo", "1 kombo", 11.9, "Toyuq burger, qanadlar, fri, Coca-Cola."],
+      ["tauer-kombo", "Tauer Kombo", "1 kombo", 13.5, "Tauer burger, fri, Coca-Cola."],
+      ["magic-cup", "Magic Cup Kombo", "1 kombo", 14.9, "Burger, kəndsayağı kartof, kolslo, Coca-Cola, stəkan."],
     ],
-    "Burger və rap": [
-      ["mcchicken", "Toyuq burger", "1 ədəd", 6.9, "Xırtıldayan file, kahı, mayonez.", { groups: [burgerSet] }],
-      ["rap", "Twister", "1 ədəd", 7.2, "Strips, pomidor və kahı lavaşda.", { groups: [heat] }],
+    Basket: [
+      ["basket", "Basket", "S", 9.9, "Xırtıldayan toyuq, KFC səbətində.", { groups: [kfcSize("basket", "Ölçü", [["S", 0], ["M + fri və sous", 7], ["L + fri və sous", 13]])] }],
+      ["basket-duet", "Basket Duet", "2 nəfərlik", 16.9, "Toyuq və kartof fri bir səbətdə."],
+      ["sanders-basket", "Sanders Basket", "1 basket", 18.9, "Müxtəlif toyuq tikələri."],
+      ["basket-qanad", "Basket, 16 qanad", "16 ədəd", 22.9, "Acılı qanadlar, fri, iki sous."],
+      ["basket-6", "Basket 6", "1 basket", 19.9, "Toyuq tikələri və kartof fri."],
+      ["basket-9", "Basket, 9 acısız tikə", "9 tikə", 27.9, "Acısız toyuq tikələri və kartof fri."],
+    ],
+    "Family Boks": [
+      ["boks-miks", "Miks Family Boks", "1 boks", 34.9, "Müxtəlif toyuq, fri, souslar."],
+      ["boks-tvister", "Tvister Family Boks", "1 boks", 34.9, "Tvisterlər, qanad, fri, souslar."],
+      ["boks-tike-qanad", "Family Boks, tikə və qanad", "1 boks", 37.9, "Toyuq tikələri, qanad, kartof, souslar."],
+      ["boks-tike", "Family Boks, tikə", "1 boks", 35.9, "Toyuq tikələri, fri, souslar."],
+      ["boks-zinger", "Zinger Family Boks", "1 boks", 36.9, "Zinger burgerlər, qəlyanaltı, souslar."],
+      ["boks-qanad", "Family Boks, qanad", "1 boks", 33.9, "Acılı qanadlar, fri, souslar."],
+    ],
+    "Dum seriyası": [
+      ["dum-basket", "Dum Basket", "2 nəfərlik", 24.9, "Toyuq, kartof fri, Dum sousları.", { groups: [kfcSize("dum-basket", "Neçə nəfərlik?", [["2 nəfərlik", 0], ["3 nəfərlik", 10]])] }],
+      ["dum-menyu", "Dum Burger menyu", "1 menyu", 14.9, "Dum burger, fri, Coca-Cola, sous."],
+      ["dabl-dum-menyu", "Dabl Dum Burger menyu", "1 menyu", 16.9, "Dabl Dum burger, fri, Coca-Cola, sous."],
+      ["dum-burger", "Dum Burger", "1 ədəd", 8.9, "Qara bulka, toyuq filesi, pendir, kahı.", { groups: [kfcHot("dum-burger")] }],
+      ["dabl-dum-burger", "Dabl Dum Burger", "1 ədəd", 10.9, "Bulka əvəzinə iki toyuq filesi, pendir, kahı."],
+      ["dum-qanad", "Dum qanadları", "3 ədəd", 5.5, "Tünd sousda toyuq qanadları.", { groups: [kfcSize("dum-qanad", "Neçə ədəd?", [["3 ədəd", 0], ["6 ədəd", 4.5]])] }],
+      ["dum-fri", "Dum fri və bayts", "1 porsiya", 6.9, "Kartof fri, toyuq tikələri, sous."],
+      ["dum-cola", "Cola sousu", "1 ədəd", 1.2, "Şirin, tünd sous."],
+      ["dum-mayo", "Smoky yaşıl mayo sousu", "1 ədəd", 1.2, "Hisli dadlı yaşıl mayonez."],
+      ["dum-edviyyat", "Xüsusi ədviyyat", "1 ədəd", 0.9, "Yaşıl ədviyyat qarışığı."],
+    ],
+    Toyuq: [
+      ["qanad", "Acılı qanadlar", "3 ədəd", 4.9, "Xırtıldayan qabıqda.", { groups: [kfcSize("qanad", "Neçə ədəd?", [["3 ədəd", 0], ["6 ədəd", 3.6], ["9 ədəd", 7]])] }],
+      ["strips", "Strips", "3 ədəd", 5.5, "Bütöv toyuq filesi.", { groups: [kfcSize("strips", "Neçə ədəd?", [["3 ədəd", 0], ["6 ədəd", 4.4], ["9 ədəd", 8.4]]), kfcTaste] }],
+      ["bud", "Acılı bud", "1 ədəd", 2.9, "Xırtıldayan toyuq budu.", { groups: [kfcSize("bud", "Neçə ədəd?", [["1 ədəd", 0], ["2 ədəd", 2.7], ["3 ədəd", 5]])] }],
+      ["tike", "Toyuq tikə", "1 ədəd", 3.5, "Sümüklü toyuq tikəsi.", { groups: [kfcSize("tike", "Neçə ədəd?", [["1 ədəd", 0], ["3 ədəd", 6.4], ["6 ədəd", 14.4]])] }],
+      ["bayts", "Bayts", "S", 4.5, "Bir loxmalıq toyuq.", { groups: [kfcSize("bayts", "Ölçü", [["S", 0], ["M", 2.4], ["L", 4.9]])] }],
+    ],
+    Burger: [
+      ["zinger", "Zinger Burger", "1 ədəd", 6.9, "Acılı toyuq filesi, kahı, mayonez."],
+      ["sanders", "Sanders Burger", "1 ədəd", 6.9, "Toyuq filesi, pendir, kahı.", { groups: [kfcHot("sanders")] }],
+      ["big-sanders", "Big Sanders Burger", "1 ədəd", 8.9, "İri toyuq filesi, pendir, tərəvəz.", { groups: [kfcHot("big-sanders")] }],
+      ["tauer", "Tauer Burger", "1 ədəd", 8.5, "Toyuq filesi, kartof kotleti, pendir.", { groups: [kfcTaste] }],
+      ["sefburger", "Şefburger", "1 ədəd", 6.5, "Toyuq filesi, turşu xiyar, kahı, sous.", { groups: [kfcHot("sefburger")] }],
+      ["sefburger-deluks", "Şefburger Delüks", "1 ədəd", 7.9, "Toyuq filesi, pendir, pomidor, kahı.", { groups: [kfcTaste] }],
+      ["pickle-ranch", "Pickle Ranch Şefburger", "1 ədəd", 7.9, "Toyuq filesi, turşu xiyar, ranç sousu."],
+      ["dabl-krispi", "Dabl Krispi", "1 ədəd", 9.5, "Bulka əvəzinə iki toyuq filesi, arasında pendir.", { groups: [kfcTaste] }],
+      ["cizburger", "Çizburger", "1 ədəd", 4.5, "Toyuq, pendir, turşu xiyar, ketçup."],
+      ["longer", "Longer", "1 ədəd", 3.9, "Uzun bulkada toyuq strips, pendir, sous."],
+    ],
+    "Tvister və rol": [
+      ["tvister", "Tvister", "1 ədəd", 6.9, "Lavaşda strips, pomidor, kahı, sous.", { groups: [kfcHot("tvister")] }],
+      ["boksmaster", "Boksmaster", "1 ədəd", 8.9, "Lavaşda toyuq filesi, kartof, pendir, kahı.", { groups: [kfcHot("boksmaster")] }],
+      ["meqa-roll", "Meqa Roll", "1 ədəd", 8.5, "İri lavaşda toyuq, tərəvəz, sous.", { groups: [kfcTaste] }],
+      ["i-tvister", "İ-tvister", "1 ədəd", 3.9, "Tvisterin kiçiyi."],
+      ["vegetarian-tvister", "Vegetarian Tvister, pendirli", "1 ədəd", 6.5, "Lavaşda pendir və tərəvəz. Ətsiz."],
     ],
     "Yanında": [
-      ["fri", "Kartof fri", "orta", 3.5, "Duzlu, isti."],
-      ["kolslo", "Kolslo", "150 q", 2.9, "Kələm və kök salatı."],
-      ["kartof-pure", "Kartof püresi", "200 q", 3.4, "Kərə yağı ilə."],
-      ["kola", "Coca-Cola", "330 ml", 2.2, "Soyuq kola."],
+      ["fri", "Kartof fri", "kiçik", 2.5, "Duzlu, isti.", { groups: [kfcSize("fri", "Ölçü", [["Kiçik", 0], ["Orta", 1], ["Basket", 2.9]])] }],
+      ["kendsayagi", "Kəndsayağı kartof", "kiçik", 2.9, "Ədviyyatlı kartof dilimləri.", { groups: [kfcSize("kendsayagi", "Ölçü", [["Kiçik", 0], ["Standart", 1]])] }],
+      ["pendirli-stik", "Pendirli stiklər", "3 ədəd", 4.5, "Xırtıldayan qabıqda ərimiş pendir.", { groups: [kfcSize("pendirli-stik", "Neçə ədəd?", [["3 ədəd", 0], ["5 ədəd", 2.4], ["7 ədəd", 4.8]])] }],
+      ["qargidali", "Qarğıdalı", "1 ədəd", 2.9, "İsti qıça qarğıdalı."],
+      ["tursu", "Turşu", "1 qab", 1.9, "Doğranmış, duza qoyulmuş."],
+    ],
+    Sous: [
+      ["ketcup", "Ketçup", "1 ədəd", 0.8, "Klassik."],
+      ["barbekyu", "Barbekyu sousu", "1 ədəd", 0.9, "Hisli, şirin-turş."],
+      ["sarimsaqli", "Sarımsaqlı sous", "1 ədəd", 0.9, "Kremli, sarımsaqlı."],
+      ["pendirli-sous", "Heinz pendirli sous", "1 ədəd", 0.9, "Kremli, pendir dadlı."],
+      ["acika", "Acika", "1 ədəd", 0.9, "Acı pomidor və bibər sousu."],
+    ],
+    Desert: [
+      ["napoleon", "Çiyələkli Napoleon", "1 qab", 4.5, "Krem, çiyələk, xəmir qırıntıları."],
+      ["maffin-qaragat", "Qara qarağatlı maffin", "1 ədəd", 2.9, "Yumşaq, giləmeyvəli."],
+      ["maffin-sokolad", "Şokoladlı maffin", "1 ədəd", 2.9, "Kakaolu, yumşaq."],
+      ["pecenye-ikiqat", "İkiqat şokoladlı peçenye", "1 ədəd", 2.5, "Kakaolu xəmir, şokolad damlaları."],
+      ["pecenye", "Şokoladlı peçenye", "1 ədəd", 2.5, "Şokolad damlaları ilə."],
+    ],
+    "İçki": [
+      ["kola", "Coca-Cola", "orta", 2.5, "Soyuq."],
+      ["kola-zero", "Coca-Cola Şəkərsiz", "orta", 2.5, "Soyuq."],
+      ["fanta", "Fanta", "orta", 2.5, "Soyuq, portağal dadlı."],
+      ["sprite", "Sprite", "orta", 2.5, "Soyuq."],
+      ["fuse-limon", "Fuse Tea, limon", "500 ml", 2.7, "Soyuq çay."],
+      ["fuse-saftali", "Fuse Tea, şaftalı", "500 ml", 2.7, "Soyuq çay."],
+      ["fuse-manqo", "Fuse Tea, manqo-ananas", "500 ml", 2.7, "Soyuq çay."],
+      ["su-qazsiz", "Qazsız su", "1 butulka", 1.2, "Bonaqua."],
+      ["su-qazli", "Qazlı su", "1 butulka", 1.2, "Bonaqua."],
     ],
   },
   "burger-king": {
+    "Özünüz yığın": [ownBurger(7.9)],
     Burger: [
       ["whopper", "Whopper", "1 ədəd", 9.9, "Açıq alovda qril kotlet, pomidor, kahı, soğan.", { was: 11.9, groups: [burgerSet, burgerExtra] }],
       ["cizburger", "Çizburger", "1 ədəd", 4.2, "Qril kotlet, çedar, turşu xiyar.", { groups: [burgerSet] }],
@@ -294,6 +412,7 @@ export const menus: Record<string, Menu> = {
       ["super5", "Super 5 Kombo", "1 kombo", 15, "Daha yaxşı Super 5 kombolar."],
       ["bbq-kombo", "Toyuqlu barbekyu kombo", "1 kombo", 19, "Kiçik toyuqlu barbekyu pizza, sarımsaqlı çubuqlar və kartof dilimləri."],
     ],
+    "Özünüz yığın": [ownPizza(11.9)],
     "Klassik pizzalar": [
       ["pepperoni", "Klassik Pepperoni", "25 sm", 13.9, "Mal ətindən pepperoni, mozzarella.", { was: 16.9, groups: [pizzaSize, pizzaExtra] }],
       ["marqarita", "Marqarita", "25 sm", 11.9, "Pomidor, mozzarella.", { groups: [pizzaSize, pizzaExtra] }],
@@ -430,6 +549,7 @@ export const menus: Record<string, Menu> = {
     ],
   },
   dominos: {
+    "Özünüz yığın": [ownPizza(10.9)],
     Pizza: [
       ["nyu-york", "Nyu-York pizzası", "25 sm", 12.9, "Nazik xəmir, bol mozzarella.", { groups: [pizzaSize, pizzaExtra] }],
       ["pepperoni", "Pepperoni", "25 sm", 13.5, "Mal ətindən pepperoni.", { groups: [pizzaSize, pizzaExtra] }],
@@ -443,6 +563,7 @@ export const menus: Record<string, Menu> = {
     ],
   },
   "pizza-hut": {
+    "Özünüz yığın": [ownPizza(11.9)],
     Pizza: [
       ["cikaqo", "Dərin formada pizza", "25 sm", 15.5, "Qalın xəmir, üstündə pomidor sousu.", { groups: [pizzaSize, pizzaExtra] }],
       ["gobelekli-pizza", "Göbələk və zeytun", "25 sm", 14.2, "Hinduşka, göbələk, ənginar, zeytun.", { was: 16.5, groups: [pizzaSize, pizzaExtra] }],
@@ -627,27 +748,144 @@ export const menus: Record<string, Menu> = {
     ],
   },
   subway: {
-    "Sendviç": [
-      ["sab", "Italian B.M.T.", "15 sm", 7.9, "Salyami, pepperoni, hinduşka, tərəvəz.", { groups: [subSize, subBread, heat] }],
-      ["tuna", "Tunesli sendviç", "15 sm", 7.5, "Tunes, mayonez, tərəvəz.", { groups: [subSize, subBread] }],
-      ["frikadel-sab", "Ət kürəli sendviç, marinara", "15 sm", 8.2, "Ət kürələri, marinara, ərimiş pendir.", { was: 9.5, groups: [subSize, subBread] }],
-      ["rap", "Toyuqlu rap", "1 ədəd", 7.9, "Toyuq filesi, kahı, pomidor."],
+    "Menyu və qutu": [
+      ["menyu-1", "Endirimli menyu", "1 nəfərlik", 9.9, "15 sm sendviç, peçenye və içki.", { was: 11.9 }],
+      ["menyu-2", "Endirimli menyu", "2 nəfərlik", 22.9, "İki sendviç, kartof, peçenye və iki içki."],
+      ["sub-qutu", "Sub qutu", "1 qutu", 34.9, "Üç sendviç, kartof, peçenye və souslar."],
     ],
-    "Yanında": [
-      ["pecenye", "Peçenye", "1 ədəd", 1.9, "Şokolad damlaları ilə."],
-      ["kobb", "Toyuqlu salat", "300 q", 8.5, "Toyuq, yumurta, kahı, qarğıdalı."],
-      ["kola", "Coca-Cola", "330 ml", 2.2, "Soyuq kola."],
+    "Sendviç": [
+      ["bmt", "Italian B.M.T.", "15 sm", 7.9, "Salyami, pepperoni, hinduşka, tərəvəz.", { groups: [subSize("bmt"), subBread] }],
+      ["saurma", "Şaurma sendviçi", "15 sm", 7.9, "Şaurma əti, turşu xiyar, sous.", { groups: [subSize("saurma"), subBread] }],
+      ["toyuq-barbekyu", "Toyuq Barbekyu", "15 sm", 8.5, "Toyuq, barbekyu sousu, pendir, tərəvəz.", { groups: [subSize("toyuq-barbekyu"), subBread] }],
+      ["teriyaki", "Teriyaki toyuq", "15 sm", 8.2, "Toyuq, teriyaki sousu, tərəvəz.", { groups: [subSize("teriyaki"), subBread] }],
+      ["peri-peri", "Peri-peri toyuq", "15 sm", 8.2, "Toyuq, peri-peri ədviyyatı, tərəvəz. Acılı.", { groups: [subSize("peri-peri"), subBread] }],
+      ["sezar", "Böyük Sezar", "15 sm", 8.5, "Toyuq, kahı, Sezar sousu.", { groups: [subSize("sezar"), subBread] }],
+      ["meksika", "Acılı Meksika", "15 sm", 8.5, "Acı souslu sendviç, pendir, tərəvəz.", { groups: [subSize("meksika"), subBread] }],
+      ["steyk", "Steyk və pendir", "15 sm", 8.9, "Steyk tikələri, ərimiş pendir, tərəvəz.", { groups: [subSize("steyk"), subBread] }],
+      ["peperoni-steyk", "Pepperoni, steyk və pendir", "15 sm", 9.2, "Steyk, pepperoni, ərimiş pendir.", { groups: [subSize("peperoni-steyk"), subBread] }],
+      ["mal-eti", "Qızardılmış mal əti", "15 sm", 8.9, "Nazik doğranmış mal əti, tərəvəz.", { groups: [subSize("mal-eti"), subBread] }],
+      ["club", "Club", "15 sm", 8.5, "Bir neçə növ dilimlənmiş ət, tərəvəz.", { groups: [subSize("club"), subBread] }],
+      ["bella", "Bella Mozzarella", "15 sm", 8.5, "Uzanan mozzarella, tərəvəz.", { groups: [subSize("bella"), subBread] }],
+      ["tuna", "Tunesli sendviç", "15 sm", 7.9, "Tunes, mayonez, tərəvəz.", { groups: [subSize("tuna"), subBread] }],
+      ["veggie", "Veggie Delight", "15 sm", 6.5, "Təzə tərəvəz və göyərti. Ətsiz.", { groups: [subSize("veggie"), subBread] }],
+    ],
+    Rol: [
+      ["rol-teriyaki", "Teriyaki toyuq rolu", "1 ədəd", 8.5, "Lavaşda toyuq, teriyaki sousu, tərəvəz.", { groups: [subRoll("rol-teriyaki")] }],
+      ["rol-mal-eti", "Qızardılmış mal əti rolu", "1 ədəd", 8.9, "Lavaşda mal əti, tərəvəz.", { groups: [subRoll("rol-mal-eti")] }],
+      ["rol-meksika", "Acılı Meksika rolu", "1 ədəd", 8.5, "Lavaşda acı souslu içlik, tərəvəz.", { groups: [subRoll("rol-meksika")] }],
+    ],
+    Salat: [
+      ["salat-teriyaki", "Teriyaki toyuq salatı", "1 porsiya", 8.9, "Toyuq, göyərti, soğan, zeytun, pendir."],
+      ["salat-tuna", "Tunesli salat", "1 porsiya", 8.5, "Tunes, kahı, xiyar, zeytun, sous."],
+      ["salat-royal", "Tərəvəzli Royal salatı", "1 porsiya", 8.5, "Göyərti, zeytun, küncüt, sous."],
+    ],
+    "Qəlyanaltı": [
+      ["kartof", "Sobada bişmiş kartof", "1 porsiya", 3.5, "Qızılı kartof dilimləri."],
+      ["toyuq-toplari", "Toyuq topları", "6 ədəd", 5.5, "Xırtıldayan toyuq tikələri."],
+      ["lays", "Lay's", "50 q", 2.2, "Pendir dadlı kartof çipsi."],
+      ["cheetos", "Cheetos", "50 q", 2.2, "Qarğıdalı çubuqları."],
+    ],
+    "Peçenye": [
+      ["pecenye-sokolad", "Şokoladlı peçenye", "1 ədəd", 1.9, "Şokolad damlaları ilə."],
+      ["pecenye-ikiqat", "İkiqat şokoladlı peçenye", "1 ədəd", 1.9, "Kakaolu xəmir, şokolad damlaları."],
+      ["pecenye-moruq", "Moruqlu peçenye", "1 ədəd", 1.9, "Moruq və ağ şokolad."],
+      ["pecenye-3", "Peçenye qutusu", "3 ədəd", 5.2, "Üç peçenye, qutuda."],
+      ["pecenye-6", "Peçenye qutusu", "6 ədəd", 9.9, "Altı peçenye, qutuda."],
+    ],
+    "İçki": [
+      ["kola", "Coca-Cola", "0,5 l", 2.5, "Soyuq."],
+      ["kola-zero", "Coca-Cola Zero", "0,5 l", 2.5, "Soyuq, şəkərsiz."],
+      ["fanta", "Fanta", "0,5 l", 2.5, "Soyuq, portağal dadlı."],
+      ["sprite", "Sprite", "0,5 l", 2.5, "Soyuq."],
+      ["cappy", "Cappy, portağal", "0,5 l", 2.9, "Portağal şirəsi."],
+      ["fuse-peach", "Fuse Tea, şaftalı", "0,5 l", 2.7, "Soyuq çay."],
+      ["fuse-lemon", "Fuse Tea, limon", "0,5 l", 2.7, "Soyuq çay."],
+      ["ayran", "Ayran", "0,2 l", 1.5, "Soyuq."],
+      ["su-qazsiz", "Qazsız su", "0,5 l", 1.2, "Bonaqua."],
+      ["su-qazli", "Qazlı su", "0,5 l", 1.2, "Bonaqua."],
+    ],
+    Sous: [
+      ["sous-cipotle", "Çipotle sousu", "30 ml", 0.9, "Hisə verilmiş bibər dadı, bir az acı."],
+      ["sous-bal-xardal", "Bal-xardal sousu", "30 ml", 0.9, "Şirin və bir az kəskin."],
+      ["sous-barbekyu", "Barbekyu sousu", "30 ml", 0.9, "Hisli, şirin-turş."],
+      ["sous-ranc", "Ranç sousu", "30 ml", 0.9, "Kremli, göyərtili."],
+      ["sous-sogan", "Şirin soğan sousu", "30 ml", 0.9, "Şirin, yumşaq soğan dadı."],
+      ["sous-sezar", "Sezar sousu", "30 ml", 0.9, "Kremli, pendir dadlı."],
+      ["sous-mayonez", "Mayonez", "30 ml", 0.7, "Klassik."],
+      ["sous-ketcup", "Ketçup", "30 ml", 0.7, "Klassik."],
     ],
   },
   cinnabon: {
     Rulet: [
-      ["darcin", "Darçınlı rulet", "1 ədəd", 6.5, "Darçın və şəkər, isti verilir."],
-      ["strudel", "Almalı ştrudel", "1 ədəd", 6.9, "Alma, darçın, kişmiş.", { was: 7.9 }],
-      ["brauni", "Brauni", "1 ədəd", 4.9, "Tünd şokolad."],
+      ["classic", "Klassik Cinnabon", "1 ədəd", 6.5, "Darçınlı rulet, üstü krem pendirli."],
+      ["chocobon", "Chocobon", "1 ədəd", 6.9, "Darçınlı rulet, üstü kremli və şokoladlı."],
+      ["pekanbon", "Karamelli Pekanbon", "1 ədəd", 7.5, "Karamel və pekan qozu ilə."],
+      ["dubai", "Dubay şokoladlı Cinnabon", "1 ədəd", 8.9, "Püstə kremi və şokolad."],
+      ["minibon", "Minibon", "1 ədəd", 4.5, "Klassik ruletin kiçiyi."],
+      ["minichoco", "Minichoco", "1 ədəd", 4.9, "Şokoladlı ruletin kiçiyi."],
+      ["mini-pekan", "Mini Pekanbon", "1 ədəd", 5.5, "Karamel və pekan qozu, kiçik ölçü."],
+      ["mini-dubai", "Dubay şokoladlı Minibon", "1 ədəd", 6.5, "Püstə kremi və şokolad, kiçik ölçü."],
     ],
-    "İçki": [
-      ["kapucino", "Kapuçino", "250 ml", 4.9, "Espresso və süd köpüyü.", { groups: [cup, milk] }],
-      ["isti-sokolad", "İsti şokolad", "250 ml", 5.9, "Marşmellou ilə."],
+    "Özünüzlə götürün": [
+      ["roll-chocolate", "Stəkanda şokoladlı rulet", "1 stəkan", 6.9, "Rulet tikələri, krem, şokolad."],
+      ["roll-caramel", "Stəkanda karamelli rulet", "1 stəkan", 6.9, "Rulet tikələri, krem, karamel."],
+      ["stix", "Cinnabon Stix", "1 qutu", 5.5, "Darçınlı, şəkərli xəmir çubuqları."],
+      ["chips", "Cinnabon Chips", "1 stəkan", 5.9, "Xırtıldayan nazik ruletlər."],
+    ],
+    "Qutuda": [
+      ["classic-pack", "Klassik Cinnabon qutusu", "1 qutu", 24.9, "Klassik ruletlər, hədiyyəlik qutuda."],
+      ["chocobon-4", "Chocobon qutusu", "4 ədəd", 25.9, "Dörd şokoladlı rulet."],
+      ["minibon-9", "Minibon qutusu", "9 ədəd", 35.9, "Doqquz kiçik klassik rulet."],
+    ],
+    Desert: [
+      ["cheesecake-blueberry", "Qaragiləli çizkeyk", "1 dilim", 6.9, "Krem pendir, üstü qaragiləli."],
+      ["cheesecake-lemon", "Limonlu çizkeyk", "1 dilim", 6.9, "Krem pendir, üstü limonlu."],
+      ["black-forest", "Qara meşə tortu", "1 dilim", 6.9, "Şokoladlı biskvit, krem, albalı."],
+      ["red-velvet", "Qırmızı məxmər tortu", "1 ədəd", 6.9, "Qırmızı biskvit, ağ krem."],
+      ["honey-cake", "Ballı tort", "1 dilim", 6.5, "Nazik ballı qatlar, krem."],
+      ["tiramisu", "Tiramisu", "1 dilim", 6.9, "Yumşaq krem, üstü kakaolu."],
+      ["muffin", "Şokoladlı maffin", "1 ədəd", 4.5, "Şokolad sousu ilə."],
+      ["cookie-black", "Tünd şokoladlı peçenye", "1 ədəd", 3.5, "Kakaolu, içi yumşaq."],
+      ["cookie-white", "Şokolad damlalı peçenye", "1 ədəd", 3.5, "Açıq xəmir, şokolad damlaları."],
+    ],
+    "İsti içki": [
+      ["americano", "Amerikano", "1 stəkan", 4.5, "Espresso və isti su."],
+      ["latte", "Latte", "1 stəkan", 5.5, "Espresso və isti süd.", { groups: [milk] }],
+      ["caramel-latte", "Karamelli latte", "1 stəkan", 6.2, "Espresso, süd, karamel.", { groups: [milk] }],
+      ["salted-caramel-latte", "Duzlu karamelli latte", "1 stəkan", 6.5, "Duzlu karamel, üstü qaymaqlı.", { groups: [milk] }],
+      ["flat-white", "Flat White", "1 stəkan", 5.5, "İkiqat espresso, məxmər süd.", { groups: [milk] }],
+      ["hot-chocolate", "İsti şokolad", "1 stəkan", 5.9, "Süd, şokolad, qaymaq.", { groups: [milk] }],
+      ["nutella-chocolate", "Marşmellou və Nutellalı isti şokolad", "orta", 7.5, "Süd, Nutella, marşmellou.", { groups: [milk] }],
+    ],
+    "Soyuq kofe": [
+      ["iced-americano", "Buzlu amerikano", "1 stəkan", 4.9, "Espresso, su, buz."],
+      ["iced-latte", "Buzlu latte", "1 stəkan", 5.9, "Espresso, soyuq süd, buz.", { groups: [milk] }],
+      ["iced-vanilla-latte", "Buzlu vanilli latte", "1 stəkan", 6.5, "Vanil siropu ilə, buzla.", { groups: [milk] }],
+      ["iced-caramel-latte", "Buzlu karamelli latte", "1 stəkan", 6.5, "Karamel siropu ilə, buzla.", { groups: [milk], image: "/foods/cinnabon/iced-vanilla-latte.webp" }],
+      ["iced-caramel-macchiato", "Buzlu karamelli makiato", "1 stəkan", 6.9, "Espresso, süd, karamel, qaymaq.", { groups: [milk] }],
+      ["iced-mocha", "Buzlu mokka", "1 stəkan", 6.9, "Espresso, süd, şokolad, qaymaq.", { groups: [milk] }],
+      ["iced-mocha-raspberry", "Buzlu moruqlu mokka", "1 stəkan", 7.5, "Mokka, moruq siropu, qaymaq.", { groups: [milk] }],
+      ["iced-mocha-strawberry", "Buzlu çiyələkli mokka", "1 stəkan", 7.5, "Mokka, çiyələk siropu, qaymaq.", { groups: [milk] }],
+      ["iced-chocolate", "Buzlu şokolad", "1 stəkan", 6.5, "Süd, şokolad, buz, qaymaq.", { groups: [milk] }],
+    ],
+    "Chillata və milkşeyk": [
+      ["chillata-strawberry", "Çiyələkli Chillata", "1 stəkan", 7.5, "Buzla çalınmış, üstü qaymaqlı."],
+      ["chillata-mango", "Manqolu Chillata", "1 stəkan", 7.5, "Buzla çalınmış, üstü qaymaqlı."],
+      ["chillata-kiwi", "Kivili Chillata", "1 stəkan", 7.5, "Buzla çalınmış, üstü qaymaqlı."],
+      ["chillata-oreo", "Oreolu Chillata", "1 stəkan", 7.9, "Oreo peçenyesi, şokolad, qaymaq."],
+      ["chillata-cinnamon", "Darçınlı rulet dadlı Chillata", "1 stəkan", 7.9, "Darçın dadı, üstü qaymaqlı."],
+      ["chillata-mocha", "Mokka Chillata", "1 stəkan", 7.9, "Kofe, şokolad, qaymaq."],
+      ["javanilla", "Javanilla milkşeyk", "1 stəkan", 7.9, "Kofe və vanil, üstü qaymaqlı."],
+    ],
+    "Sərinləşdirici içki": [
+      ["kola", "Coca-Cola", "330 ml", 2.5, "Soyuq."],
+      ["kola-zero", "Coca-Cola Zero", "330 ml", 2.5, "Soyuq, şəkərsiz."],
+      ["fanta", "Fanta", "330 ml", 2.5, "Soyuq, portağal dadlı."],
+      ["sprite", "Sprite", "330 ml", 2.5, "Soyuq."],
+      ["fuse-peach", "Fuse Tea, şaftalı", "330 ml", 2.7, "Soyuq çay."],
+      ["fuse-mango", "Fuse Tea, manqo-ananas", "330 ml", 2.7, "Soyuq çay."],
+      ["sirab-qazli", "Sirab Premium, qazlı", "330 ml", 2.2, "Şüşə butulkada."],
+      ["sirab-qazsiz", "Sirab Premium, qazsız", "330 ml", 2.2, "Şüşə butulkada."],
     ],
   },
   dunkin: {
@@ -823,6 +1061,54 @@ export const menus: Record<string, Menu> = {
       ["hummus", "Humus", "200 q", 4.9, "Noxud, tahin."],
       ["kunefe", "Künəfə", "1 porsiya", 7.5, "İsti pendir, şirə, püstə."],
       ["ayran", "Ayran", "300 ml", 1.5, "Soyuq."],
+    ],
+  },
+  "koz-manqal": {
+    Kombolar: [
+      ["babat", "Babat Kombo", "1 nəfərlik", 8.9, "Təndir çörəyində toyuq dönər, kartof fri, ayran.", { groups: [kozPeople("babat", 8.5)] }],
+      ["lavasitos", "Lavaşitos Köz Kombitos", "1 nəfərlik", 8.9, "Lavaşda toyuq dönər, kartof fri, ayran.", { groups: [kozPeople("lavasitos", 8.5)] }],
+      ["basdirmitos", "Basdirmitos Kombo", "1 nəfərlik", 9.5, "Bastırma dönər, kartof fri, ayran.", { groups: [kozPeople("basdirmitos", 9)] }],
+      ["saurmito", "Şaurmito Kombo", "1 nəfərlik", 8.9, "Toyuq şaurma, kartof fri, ayran.", { groups: [kozSize("saurmito", "Çörək", [["Türk çörəyi", 0], ["Lavaş", 0]])] }],
+      ["telebe-toyuq", "Tələbə menyusu, toyuq dönər", "1 nəfərlik", 5.9, "Təndir çörəyində toyuq dönər və ayran.", { groups: [kozSize("telebe-toyuq", "Neçə nəfərlik?", [["1 nəfərlik", 0], ["3 nəfərlik", 11]])] }],
+      ["telebe-et", "Tələbə menyusu, ət dönər", "1 nəfərlik", 7.9, "Təndir çörəyində ət dönər və ayran.", { groups: [kozSize("telebe-et", "Neçə nəfərlik?", [["1 nəfərlik", 0], ["3 nəfərlik", 15]])] }],
+      ["kombo-menyu", "Kombo menyu, toyuq dönər", "1 nəfərlik", 9.9, "Dönər, kartof fri, Coca-Cola, sous.", { groups: [sauce] }],
+      ["doneritos", "Döneritos və Kebabitos", "1 kombo", 12.9, "Dönər, toyuq qanadları, Coca-Cola, ketçup."],
+      ["cibobom", "Doyumlu Cibobom menyu", "1 kombo", 11.9, "4 toyuq budu, düyü, Coca-Cola, ketçup."],
+    ],
+    "Toyuq dönər": [
+      ["ekonom-toyuq", "Ekonom toyuq dönər", "1 ədəd", 3.5, "Közdə toyuq dönər, təndir çörəyində.", { groups: [heat] }],
+      ["toyuq", "Közdə toyuq dönər", "1 ədəd", 4.9, "Toyuq, tərəvəz, sous.", { groups: [kozSize("toyuq", "Çörək", [["Təndir çörəyi", 0], ["Lavaş", 0], ["Tombik", 0.5]]), heat] }],
+      ["pendirli-toyuq", "Pendirli toyuq dönər", "1 ədəd", 5.9, "Toyuq və ərimiş pendir.", { groups: [kozSize("pendirli-toyuq", "Çörək", [["Təndir çörəyi", 0], ["Lavaş", 0]]), heat] }],
+      ["toyuq-saurma", "Közdə toyuq şaurma", "1 ədəd", 5.5, "Toyuq, turşu xiyar, sous.", { groups: [kozSize("toyuq-saurma", "Çörək", [["Türk çörəyi", 0], ["Lavaş", 0]]), heat] }],
+      ["toyuq-porsion", "Toyuq dönər porsion", "1 porsiya", 8.9, "Boşqabda toyuq dönər, kartof fri, tərəvəz.", { groups: [heat] }],
+      ["toyuq-plov", "Toyuq dönər plovüstü", "1 porsiya", 9.5, "Düyü, toyuq dönər, kartof fri, tərəvəz.", { groups: [heat] }],
+    ],
+    "Ət dönər": [
+      ["ekonom-et", "Ekonom ət dönər", "1 ədəd", 4.9, "Közdə ət dönər, təndir çörəyində.", { groups: [heat] }],
+      ["hepsteks", "Həpşteks", "1 ədəd", 4.9, "Tez bazar ət dönər, təndir çörəyində.", { groups: [heat], image: "/foods/koz-manqal/ekonom-et.webp" }],
+      ["et", "Közdə ət dönər", "1 ədəd", 6.9, "Ət, tərəvəz, sous.", { groups: [kozSize("et", "Çörək", [["Təndir çörəyi", 0], ["Türk çörəyi", 0], ["Tombik", 0.5]]), heat] }],
+      ["pendirli-et", "Pendirli ət dönər", "1 ədəd", 7.9, "Ət və ərimiş pendir.", { groups: [kozSize("pendirli-et", "Çörək", [["Təndir çörəyi", 0], ["Lavaş", 0]]), kozMeat, heat] }],
+      ["et-saurma", "İkiqat ət şaurma", "1 ədəd", 9.9, "İkiqat ət, turşu xiyar, sous.", { groups: [kozSize("et-saurma", "Çörək", [["Türk çörəyi", 0], ["Təndir çörəyi", 0], ["Lavaş", 0]]), heat] }],
+      ["et-porsion", "Ət dönər porsion", "1 porsiya", 11.9, "Boşqabda ət dönər, kartof fri, tərəvəz.", { groups: [kozSize("et-porsion", "Ət", [["Adi", 0], ["İkiqat", 4]]), heat] }],
+      ["et-plov", "Ət dönər plovüstü", "1 porsiya", 12.5, "Düyü, ət dönər, kartof fri, tərəvəz.", { groups: [kozSize("et-plov", "Ət", [["Adi", 0], ["İkiqat", 4]]), heat] }],
+    ],
+    "Özəl dönər": [
+      ["bol-bastirma", "Bol bastırma dönər", "1 ədəd", 6.5, "Közdə, təndir çörəyində."],
+      ["bastirma-et", "Bastırma ət dönər", "1 ədəd", 7.9, "Ət dönər, təndir çörəyində."],
+      ["delixana", "Dəlixana dönər", "1 ədəd", 6.9, "Çörəkdə dönər, pomidor, soğan, göyərti."],
+      ["xestexana", "Xəstəxana dönər", "1 ədəd", 6.9, "Çox acı. Pomidor, soğan, göyərti."],
+    ],
+    "Közdə toyuq": [
+      ["qanad", "Juicy Kebab Chicken qanad", "5 ədəd", 6.9, "Közdə bişmiş toyuq qanadları.", { groups: [group("say", "Neçə ədəd?", "biri", [["5 ədəd", 0], ["10 ədəd", 6], ["20 ədəd", 17], ["25 ədəd", 22]])] }],
+      ["bud", "Juicy Kebab Chicken bud", "3 ədəd", 6.5, "Közdə bişmiş toyuq budları.", { groups: [group("say", "Neçə ədəd?", "biri", [["3 ədəd", 0], ["5 ədəd", 3.5], ["10 ədəd", 12.5], ["15 ədəd", 21]])] }],
+      ["bud-dibi", "Juicy Kebab Chicken bud dibi", "3 ədəd", 6.9, "Közdə bişmiş toyuq bud dibi.", { groups: [group("say", "Neçə ədəd?", "biri", [["3 ədəd", 0], ["5 ədəd", 4], ["10 ədəd", 13.5], ["20 ədəd", 32]])] }],
+    ],
+    "Yanında": [
+      ["biber", "Turşu bibər", "1 ədəd", 0.3, "Duza qoyulmuş yaşıl bibər."],
+      ["ayran", "Ayran", "180 ml", 1, "Soyuq."],
+      ["kola", "Coca-Cola", "300 ml", 1.8, "Soyuq."],
+      ["fanta", "Fanta", "300 ml", 1.8, "Soyuq, portağal dadlı."],
+      ["sprite", "Sprite", "300 ml", 1.8, "Soyuq."],
     ],
   },
   coffeemania: {
@@ -1393,6 +1679,7 @@ export const menus: Record<string, Menu> = {
     ],
   },
   "pizza-evi": {
+    "Özünüz yığın": [ownPizza(9)],
     Pizza: [
       ["marqarita", "Marqarita", "25 sm", 9, "Pomidor sousu, mozzarella, təzə reyhan.", { groups: [pizzaSize, pizzaExtra] }],
       ["pepperoni", "Pepperoni", "25 sm", 11.5, "Mal ətindən pepperoni, mozzarella, pomidor sousu.", { was: 13.5, groups: [pizzaSize, pizzaExtra] }],
@@ -1411,9 +1698,10 @@ export const menus: Record<string, Menu> = {
     ],
   },
   burgerxana: {
+    "Özünüz yığın": [ownBurger(7)],
     Burger: [
       ["burger", "Klassik burger", "320 q", 9, "Mal əti kotleti, pomidor, kahı, qızardılmış soğan.", { groups: [burgerSet, burgerExtra] }],
-      ["cizburger", "Çizburger", "290 q", 8, "Mal əti kotleti, çedar, turşu xiyar.", { was: 9.5, groups: [burgerSet, burgerExtra] }],
+      ["cizburger", "Çizburger", "290 q", 8, "Mal əti kotleti, çedar, turşu xiyar.", { was: 9.5, groups: [burgerSet, cheeseExtra] }],
       ["toyuq-burger", "Toyuqlu sendviç", "300 q", 7.5, "Toyuq filesi, kahı, mayonez, taxıllı çörək."],
       ["klab", "Klab sendviç", "340 q", 9.5, "Hinduşka, yumurta, pomidor, üç qat tost."],
     ],
@@ -1464,23 +1752,6 @@ export const menus: Record<string, Menu> = {
       ["sekerbura", "Şəkərbura", "3 ədəd", 5.5, "İçi fındıq və hil."],
       ["cay2", "Armudu çay", "1 stəkan", 1.5, "Qara çay, limon ayrıca."],
       ["kompot", "Ərik kompotu", "1 l", 4, "Evdə bağlanmış."],
-    ],
-  },
-  doner: {
-    "Lavaşda": [
-      ["durum", "Toyuq dürüm", "320 q", 5.5, "Toyuq dönəri, pomidor, turşu, lavaş.", { groups: [heat, sauce] }],
-      ["falafel", "Falafel", "8 ədəd", 6, "Noxud köftəsi, tahin sousu. Ətsiz."],
-    ],
-    "Boşqabda": [
-      ["lule2", "Adana kababı", "300 q", 12, "Acılı quzu qiyməsi, közlənmiş pomidor, lavaş.", { groups: [heat] }],
-      ["sis-toyuq", "Şiş toyuq", "300 q", 10, "Marinadlı toyuq filesi, düyü, tərəvəz.", { was: 11.5, groups: [heat] }],
-      ["manti", "Mantı", "300 q", 8.5, "Ətli xəmir, qatıq və pomidor sousu."],
-      ["gozleme", "Gözləmə", "2 ədəd", 5, "İçi pendir və ispanaq."],
-    ],
-    "Yanında": [
-      ["hummus", "Humus", "200 q", 5, "Noxud, tahin, zeytun yağı."],
-      ["mercimek", "Mərci şorbası", "300 ml", 4, "Qırmızı mərci, limon."],
-      ["ayran", "Ayran", "300 ml", 1.8, "Köpüklü, soyuq."],
     ],
   },
   susi: {

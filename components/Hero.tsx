@@ -1,4 +1,5 @@
 import { perks } from "@/lib/data";
+import HeroBand from "./HeroBand";
 import Icon from "./Icon";
 
 export default function Hero() {
@@ -14,6 +15,7 @@ export default function Hero() {
           alt="ozio çantası və meyvələrlə süfrə ətrafında gülümsəyən ailə, arxada Alov qüllələri"
         />
       </picture>
+      <HeroBand />
       <img className="hero-plant" src="/images/hero-plant.webp" width={184} height={322} alt="" />
 
       <div className="hero-text">
