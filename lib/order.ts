@@ -152,8 +152,13 @@ export type Point = [number, number];
 /** Kənardan gələn dəyər yer deyilsə, undefined */
 export const pointFrom = (v: unknown): Point | undefined =>
   Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) && Math.abs(v[0]) <= 90 && Math.abs(v[1]) <= 180 ? [v[0], v[1]] : undefined;
-/** at: müştərinin xəritədə göstərdiyi yer. user: hesabın nömrəsi, qonağın ünvanında yoxdur. city yoxdursa, Bakı. */
-export type Address = { id: string; user?: string; city?: string; street: string; flat: string; entrance: string; note: string; at?: Point };
+/** at: müştərinin xəritədə göstərdiyi yer. user: hesabın nömrəsi, qonağın ünvanında yoxdur. city yoxdursa, Bakı. label yoxdursa, Ev. */
+export type Address = { id: string; user?: string; label?: string; city?: string; street: string; flat: string; entrance: string; note: string; at?: Point };
+/** Ünvanın adı → ikonu */
+const labels: Record<string, string> = { Ev: "home", İş: "work", Digər: "pin" };
+export const labelNames = Object.keys(labels);
+export const labelOf = (a: Address) => a.label ?? labelNames[0];
+export const labelIcon = (a: Address) => labels[labelOf(a)];
 export const addressText = (a: Address) => [a.city !== cities[0] && a.city, a.street, a.flat && `mənzil ${a.flat}`, a.entrance && `giriş ${a.entrance}`].filter(Boolean).join(", ");
 
 export const steps = ["qebul", "hazirlanir", "yolda", "catdirildi"] as const;

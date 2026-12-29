@@ -2,9 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { saveAddress } from "@/lib/cartStore";
-import type { Address } from "@/lib/order";
+import { labelNames, type Address } from "@/lib/order";
 import Dialog from "./Dialog";
-import { Field } from "./Form";
+import { Field, Radios } from "./Form";
 import { PinMap } from "./Maps";
 import css from "./Checkout.module.css";
 import ui from "./ui.module.css";
@@ -48,6 +48,7 @@ export default function AddressDialog({ start, onClose }: { start?: Address; onC
           <Field id="unvan-giris" label="Giriş və mərtəbə" value={a.entrance} onChange={put("entrance")} />
         </div>
         <Field id="unvan-qeyd" label="Kuryer üçün qeyd" value={a.note} onChange={put("note")} hint="Domofon kodu, dayanacaq, nişangah" />
+        <Radios legend="Ünvanın adı" name="unvan-adi" options={labelNames} value={a.label ?? labelNames[0]} onChange={(label) => setA((now) => ({ ...now, label }))} />
         <div className={css.where} data-part="yer">
           <b>Xəritədə yeri</b>
           <PinMap value={a.at} onChange={(at) => setA((now) => ({ ...now, at }))} />

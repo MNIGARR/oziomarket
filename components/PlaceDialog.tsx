@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { saveAddress, useCart } from "@/lib/cartStore";
+import { pickAddress, saveAddress, useCart } from "@/lib/cartStore";
 import { cities } from "@/lib/data";
-import type { Point } from "@/lib/order";
+import type { Address, Point } from "@/lib/order";
 import { useDismiss } from "@/lib/useDismiss";
+import AddressDialog from "./AddressDialog";
 import BakuScene from "./BakuScene";
 import Dialog from "./Dialog";
 import Icon from "./Icon";
+import PlaceList from "./PlaceList";
 import css from "./PlaceDialog.module.css";
 import ui from "./ui.module.css";
 
@@ -40,10 +42,11 @@ export function useFirstAsk(wanted: boolean, open: () => void) {
 }
 
 /** Şəhər, küçə və bina. Mənzil, giriş və xəritədəki yer sifariş rəsmiləşdiriləndə soruşulur. */
-export default function PlaceDialog({ onClose }: { onClose: () => void }) {
+function PlaceForm({ start, onClose }: { /** Əvvəlcədən seçilmiş şəhər */ start?: string; onClose: () => void }) {
   const { user, addresses, address } = useCart();
-  const place = addresses.find((a) => a.id === address);
-  const [city, setCity] = useState(place?.city ?? cities[0]);
+  // Qonağın bir ünvanı var, burada onu dəyişir. Hesabı olan isə həmişə yenisini əlavə edir.
+  const place = user ? undefined : addresses.find((a) => a.id === address);
+  const [city, setCity] = useState(start ?? place?.city ?? cities[0]);
   const [street, setStreet] = useState(place?.street ?? "");
   const [at, setAt] = useState<Point>();
   const [picking, setPicking] = useState(false);
@@ -94,10 +97,9 @@ export default function PlaceDialog({ onClose }: { onClose: () => void }) {
   const save = (e: FormEvent) => {
     e.preventDefault();
     if (text.length < 4) return;
-    const same = place?.street === text && (place.city ?? cities[0]) === city ? place : undefined;
-    // Hesabı olanın köhnə ünvanı qalır, yenisi siyahıya düşür. Qonağın bir ünvanı var.
-    const id = same || !user ? place?.id : undefined;
-    saveAddress({ flat: "", entrance: "", note: "", ...same, id, city, street: text, at: at ?? same?.at });
+    // Eyni ünvan ikinci dəfə siyahıya düşmür, sadəcə seçilir
+    const same = addresses.find((a) => a.street === text && (a.city ?? cities[0]) === city);
+    saveAddress({ flat: "", entrance: "", note: "", ...same, id: same?.id ?? place?.id, city, street: text, at: at ?? same?.at });
     close();
   };
 
@@ -137,4 +139,16 @@ export default function PlaceDialog({ onClose }: { onClose: () => void }) {
       <BakuScene />
     </Dialog>
   );
+}
+
+/** Başlıqdakı ünvan düyməsi: hesabın ünvanları varsa, onların siyahısı, yoxdursa, yeni ünvan forması */
+export default function PlaceDialog({ onClose }: { onClose: () => void }) {
+  const { user, addresses, address } = useCart();
+  const [adding, setAdding] = useState<{ city?: string } | null>(user && addresses.length ? null : {});
+  const [editing, setEditing] = useState<{ place: Address; /** Redaktədən əvvəl seçilmiş ünvan */ chosen: string } | null>(null);
+
+  // Redaktə etmək seçmək deyil: əvvəlki seçim qalır
+  if (editing) return <AddressDialog start={editing.place} onClose={() => { pickAddress(editing.chosen); setEditing(null); }} />;
+  if (adding) return <PlaceForm start={adding.city} onClose={onClose} />;
+  return <PlaceList onClose={onClose} onEdit={(place) => setEditing({ place, chosen: address })} onAdd={(city) => setAdding({ city })} />;
 }

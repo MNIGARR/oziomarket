@@ -1,0 +1,33 @@
+.list { --gap: 1.5rem; padding: 4.4rem 0 1rem; }
+.list h2 { margin: 0 var(--gap) .7rem; font-size: clamp(25px, 5vw, 34px); font-weight: 800; }
+.list h2:focus { outline: 0; }
+
+.place { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: .6rem 1.2rem; margin-left: var(--gap); padding: 1.1rem var(--gap) 1.1rem 0; }
+.place + .place { border-top: 1px solid var(--line); }
+.place i { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--surface-hover); }
+.place i :global(.icon) { width: 24px; height: 24px; }
+.place p { overflow-wrap: anywhere; color: var(--muted); font-size: 16px; line-height: 1.4; }
+.place b { display: flex; align-items: center; gap: .4rem; color: var(--ink); font-size: 17px; }
+.place b :global(.icon) { width: 18px; height: 18px; }
+.place[data-on] :is(p, b) { color: var(--pink-text); }
+.place[data-on] i { background: var(--pink); color: #fff; }
+.place div { display: flex; gap: .7rem; }
+.place button, .cities button { min-height: 50px; padding: .5rem 1.15rem; border-radius: 16px; background: color-mix(in srgb, var(--pink) 20%, var(--bar)); color: var(--pink-text); font-weight: 700; transition: background .2s; }
+:global([data-theme="light"]) :is(.place, .cities) button { background: var(--surface); }
+:is(.place, .cities) button:hover, :global([data-theme="light"]) :is(.place, .cities) button:hover { background: var(--surface-hover); }
+
+.row { display: flex; align-items: center; gap: 1.2rem; width: 100%; min-height: 80px; padding: .6rem var(--gap); border-top: 1px solid var(--line); font-size: 17px; font-weight: 700; line-height: 1.35; text-align: left; }
+.row:hover { background: var(--surface); }
+.row:focus-visible { outline-offset: -4px; }
+.row :global(.icon) { width: 28px; height: 28px; margin: 0 10px; }
+.cities { display: flex; flex-wrap: wrap; gap: .7rem; padding: .8rem var(--gap) 1rem calc(var(--gap) + 48px + 1.2rem); }
+
+@media (max-width: 560px) {
+  .list { --gap: 1rem; padding-top: 4rem; }
+  /* Düymələr ünvanın altına düşür ki, ünvan sıxılmasın */
+  .place { grid-template-columns: 48px minmax(0, 1fr); column-gap: 1rem; }
+  .place div { grid-column: 2; }
+  .place button { min-height: 44px; }
+  .row { gap: 1rem; min-height: 68px; }
+  .cities { padding-left: calc(var(--gap) + 48px + 1rem); }
+}

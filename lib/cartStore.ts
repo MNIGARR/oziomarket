@@ -4,7 +4,7 @@ import { dueStep } from "./courier";
 import { cities } from "./data";
 import { countOrder, returnCards, spendCards } from "./heroStore";
 import { addBonus, orderDelivered, spendBonus } from "./lomiozioStore";
-import { MAX_QTY, addressText, choicesValid, couponOf, lineKey, linesOf, pointFrom, steps, unpaid, venueIdOf, type Address, type Line, type Order } from "./order";
+import { MAX_QTY, addressText, choicesValid, couponOf, labelNames, lineKey, linesOf, pointFrom, steps, unpaid, venueIdOf, type Address, type Line, type Order } from "./order";
 import { money } from "./format";
 import { WELCOME, notify } from "./noticeStore";
 import { notifyOrder } from "./orderNotices";
@@ -45,7 +45,7 @@ const { get, set, use } = persist<State>(
   "ozio-sebet",
   { lines: [], skip: [], addresses: [], address: "", coupon: "", payBonus: false, orders: [] },
   (saved) => {
-    const addresses = list(saved.addresses).filter((a) => a.id && a.street).map((a) => ({ id: str(a.id), user: str(a.user) || undefined, city: cities.find((c) => c === a.city), street: str(a.street), flat: str(a.flat), entrance: str(a.entrance), note: str(a.note), at: pointFrom(a.at) }));
+    const addresses = list(saved.addresses).filter((a) => a.id && a.street).map((a) => ({ id: str(a.id), user: str(a.user) || undefined, label: labelNames.find((l) => l === a.label), city: cities.find((c) => c === a.city), street: str(a.street), flat: str(a.flat), entrance: str(a.entrance), note: str(a.note), at: pointFrom(a.at) }));
     return {
       lines: linesFrom(saved.lines),
       skip: Array.isArray(saved.skip) ? saved.skip.filter((id) => typeof id === "string" && venueOf(id)) : [],

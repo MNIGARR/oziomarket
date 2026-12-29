@@ -8,7 +8,7 @@ import { useCart } from "@/lib/cartStore";
 import { categories, cities } from "@/lib/data";
 import { useFavorites } from "@/lib/favStore";
 import { useNotices } from "@/lib/noticeStore";
-import { countOf } from "@/lib/order";
+import { countOf, labelIcon, labelOf } from "@/lib/order";
 import { useDismiss } from "@/lib/useDismiss";
 import { useRoll } from "@/lib/useRoll";
 import CategoryIcon from "./CategoryIcon";
@@ -64,8 +64,8 @@ export default function Header() {
 
       <div className={menuOpen ? "menu is-open" : "menu"} id="menu">
         <button className="loc-btn" type="button" aria-haspopup="dialog" onClick={() => { closeAll(); setAsking(true); }}>
-          <Icon name="pin" />
-          <span>{place?.city ?? cities[0]}, {place?.street ?? "Azərbaycan"}</span>
+          <Icon name={user && place ? labelIcon(place) : "pin"} />
+          <span>{user && place ? `${labelOf(place)} (${place.street})` : `${place?.city ?? cities[0]}, ${place?.street ?? "Azərbaycan"}`}</span>
           <Icon name="down" className="caret" />
         </button>
 

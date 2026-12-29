@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { pickAddress, placeOrder, useCart } from "@/lib/cartStore";
 import { isOpen, money } from "@/lib/format";
-import { addressText, phoneOf, slotsOf, timeOf, type Address } from "@/lib/order";
+import { addressText, labelOf, phoneOf, slotsOf, timeOf, type Address } from "@/lib/order";
 import { ONLINE, doneUrl, payUrl, pays } from "@/lib/payment";
 import { useNow } from "@/lib/useNow";
 import AddressDialog from "./AddressDialog";
@@ -116,7 +116,7 @@ export default function Checkout() {
               <ul className={css.places}>
                 {cart.addresses.map((a) => (
                   <li key={a.id}>
-                    <label><input type="radio" name="unvan" checked={a.id === cart.address} onChange={() => pickAddress(a.id)} /><span>{addressText(a)}{a.note && <small>{a.note}</small>}</span></label>
+                    <label><input type="radio" name="unvan" checked={a.id === cart.address} onChange={() => pickAddress(a.id)} /><span>{labelOf(a)}: {addressText(a)}{a.note && <small>{a.note}</small>}</span></label>
                     <button type="button" className={ui.link} onClick={() => setEditing({ start: a })} aria-label={`${addressText(a)}: dəyiş`}>Dəyiş</button>
                   </li>
                 ))}
