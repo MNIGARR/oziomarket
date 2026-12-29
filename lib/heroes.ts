@@ -46,6 +46,7 @@ export type Hero = {
   delivery?: number;
   surprise?: boolean;
   bonus?: number;
+  collectible?: boolean;
 };
 
 const all = () => true;
@@ -59,6 +60,7 @@ export const heroes: Hero[] = [
   { id: "furset", name: "Ozio Fürsət", where: "Market, restoran və digər mağazalarda", how: "Kampaniyada iştirak edən mağazalardan 3 sifarişlə", gain: "Seçilmiş məhsullara əlavə 5% endirim", need: 3, counts: (v) => partner("furset", v), at: (v) => partner("furset", v), item: (p) => !!p.was, percent: 5 },
   { id: "hediyye", name: "Ozio Hədiyyə", where: "Kampaniya və tərəfdaş təkliflərində", how: "Ay ərzində 5 sifariş tamamlandıqda", gain: "İştirakçı tərəfdaşın təqdim etdiyi sürpriz hədiyyə", need: 5, counts: all, monthly: true, at: (v) => partner("hediyye", v), surprise: true },
   { id: "ulduz", name: "Ozio Ulduz", where: "Ozio Bonus balansında", how: "Market, restoran və digər mağazaların hər birindən ən azı bir sifarişlə", gain: "Hesaba 3\u00a0₼ bonus", need: 3, counts: all, each: true, at: () => false, bonus: 3 },
+  { id: "samuray", name: "Samuray", where: "Şəxsi kolleksiyada", how: "3 sifarişdən sonra", gain: "Xüsusi qılınc animasiyası", need: 3, counts: all, at: () => false, collectible: true },
 ];
 const byId = new Map(heroes.map((h) => [h.id, h]));
 export const heroOf = (id: string) => byId.get(id);
@@ -82,6 +84,7 @@ const monthOf = (at: number) => new Date(at + 4 * 3600e3).toISOString().slice(0,
 /** next: şərt dolub, sandıq açılanda sayğac log-un bu sırasından davam edir. missing: hər qrupdan sifariş lazımdırsa, qalanlar. */
 export type Progress = { done: number; left: number; next?: number; missing: Group[] };
 export function progressOf(h: Hero, { log, from }: Collection, now: number): Progress {
+  if (h.collectible && from[h.id]) return { done: h.need, left: 0, missing: [] };
   let done = 0;
   let month = "";
   const seen = new Set<Group>();

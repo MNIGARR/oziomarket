@@ -30,7 +30,7 @@ export function openChest() {
   if (!pool.length) return;
   const { hero: h, next } = pool[Math.floor(Math.random() * pool.length)];
   const id = h.id;
-  set({ from: { ...mine.from, [id]: next }, cards: h.bonus ? mine.cards : [...mine.cards, id] });
+  set({ from: { ...mine.from, [id]: next }, cards: h.bonus || h.collectible ? mine.cards : [...mine.cards, id] });
   if (h.bonus) addBonus(h.bonus * BONUS_RATE);
   return h;
 }

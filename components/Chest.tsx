@@ -48,14 +48,15 @@ export function ChestArt() {
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Sandığa toxunulur, titrəyib açılır, kart içindən qalxıb fırlanır və üzü ilə dayanır. */
-export default function ChestDialog({ onClose }: { onClose: () => void }) {
+export default function ChestDialog({ preview, onClose }: { preview?: Hero; onClose: () => void }) {
   const [hero, setHero] = useState<Hero>();
   const opened = useRef(false);
+  const [play, setPlay] = useState(0);
   const [landed, setLanded] = useState(false);
   const open = () => {
     if (opened.current) return;
     opened.current = true;
-    const reward = openChest();
+    const reward = preview ?? openChest();
     if (!reward) return onClose();
     setHero(reward);
     if (still()) setLanded(true);
@@ -80,19 +81,27 @@ export default function ChestDialog({ onClose }: { onClose: () => void }) {
         )}
         <button type="button" className={css.chest} onClick={open} disabled={!!hero} aria-label="Sandığı aç"><ChestArt /></button>
         {hero && (
-          <div className={css.rise}>
+          <div className={css.rise} key={play}>
             <div className={css.spin} aria-hidden={!landed} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setLanded(true); }}>
               <Back />
               <Face hero={hero} />
             </div>
+            {hero.id === "samuray" && <svg className={css.slash} aria-hidden="true" viewBox="0 0 200 300">
+              <path d="M-29 38 Q35 160 239 222 Q45 174 -29 38" fill="white" />
+              <path d="M-23 72 Q50 174 210 221" fill="none" stroke="#ffd477" strokeWidth="1.4" />
+            </svg>}
           </div>
         )}
         {!hero && <p className={css.tap}>Sandığa toxunun</p>}
         <div className={css.won} role="status">
           {landed && hero && (
             <>
-              <h2>{hero.name} sizindir!</h2>
-              <p>{hero.gain}. {hero.bonus ? "Bonus artıq hesabınızdadır." : "Kart səbətdə özü işləyəcək."}</p>
+              <h2>{hero.name}{!preview && " sizindir!"}</h2>
+              <p>{hero.gain}. {preview ? "" : hero.collectible ? "Kart kolleksiyanızda qalır." : hero.bonus ? "Bonus artıq hesabınızdadır." : "Kart səbətdə özü işləyəcək."}</p>
+              {hero.collectible && !still() && <button className={css.again} type="button" onClick={() => {
+                setLanded(false);
+                setPlay(n => n + 1);
+              }}>↻ Yenidən göstər</button>}
               <button type="button" className={ui.btn} autoFocus onClick={onClose}>Əla!</button>
             </>
           )}
