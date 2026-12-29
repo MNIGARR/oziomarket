@@ -24,7 +24,7 @@
 .repeat { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; }
 
 .orders { display: grid; gap: .8rem; margin-top: 1.4rem; }
-.orders li { display: grid; grid-template-columns: 124px 1fr auto auto; align-items: center; gap: .6rem 1.4rem; padding: 1rem 1.2rem 1rem 1rem; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.orders li { display: grid; grid-template-columns: 124px 1fr auto auto; align-items: center; gap: .6rem 1.4rem; padding: 1rem 1.2rem 1rem 1rem; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
 /* Bir neçə məkandan sifarişdə şəkil bölünür */
 .pics { display: flex; gap: 2px; width: 124px; height: 84px; overflow: hidden; border-radius: 14px; }
 .pics img { flex: 1; min-width: 0; height: 100%; object-fit: cover; }

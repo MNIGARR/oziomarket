@@ -236,7 +236,8 @@ export function playIntro(canvas: HTMLCanvasElement, { onStart, onOpen, onEnd }:
     }
 
     /* Çəkiliş */
-    g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    // Hesablamalar soldan sağa gedir, kətan isə güzgülənir: motor sağdan gəlib sola gedir
+    g.setTransform(-ratio, 0, 0, ratio, W * ratio, 0);
     g.clearRect(0, 0, W, H);
     const gone = t - LAUNCH;
     if (gone <= 0 || !curtain) {

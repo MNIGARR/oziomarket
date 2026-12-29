@@ -21,20 +21,18 @@ export default function VenueCard({ venue: v, sale }: { venue: Venue; sale?: num
           {v.logo && !v.banner && <Image className="v-logo" src={`/brands/${v.id}.webp`} alt="" width={320} height={200} />}
           <div className="v-badges">
             {closed && <span className="v-badge">Bağlıdır, {hoursText(v)}</span>}
-            {!closed && sale && <span className="v-badge is-sale"><Icon name="percent" />{sale}%-dək endirim</span>}
+            {!closed && sale && <span className="v-badge is-sale">{sale}%-dək endirim</span>}
             {!closed && v.isNew && <span className="v-badge">Yeni</span>}
           </div>
         </div>
         <div className="v-info">
-          <div>
-            <h3>{v.name}</h3>
-            <p>{v.text}</p>
-          </div>
-          <span className="v-time"><b>{v.time.join("–")}</b> dəq</span>
+          <h3>{v.name}</h3>
+          <p>{v.text}</p>
         </div>
         <p className="v-facts">
-          <span><Icon name="moped" /><span className="sr">Çatdırılma </span>{money(v.fee)}</span>
-          <span>Min. {money(v.min)}</span>
+          <span><Icon name="moped" /><span className="sr">Çatdırılma müddəti </span>{v.time.join("–")} dəq</span>
+          <span><Icon name="basket" />Min. {money(v.min)}</span>
+          <span><Icon name="truck" /><span className="sr">Çatdırılma haqqı </span>{money(v.fee)}</span>
           <span className="v-rate"><Icon name="starfill" /><span className="sr">Reytinq </span>{rateText(v)}</span>
         </p>
       </Link>

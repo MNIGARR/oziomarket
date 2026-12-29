@@ -12,6 +12,7 @@ import { countOf, venueIdOf } from "@/lib/order";
 import { venueOf } from "@/lib/venues";
 import FavButton from "./FavButton";
 import { Stepper } from "./Form";
+import Icon from "./Icon";
 import ProductDialog from "./ProductDialog";
 
 /** Kartın hər yeri məhsulun pəncərəsini açır. "+" seçimsiz məhsulu birbaşa səbətə atır. */
@@ -36,6 +37,7 @@ export default function ProductCard({ item: p, children }: { item: Item; childre
       <div className="p-photo">
         <Image src={p.image} alt="" width={480} height={360} />
         {p.was && !p.out && <span className="p-sale">−{Math.round((1 - p.price / p.was) * 100)}%</span>}
+        {p.build && <span className="p-own"><Icon name="sliders" />Özünüz yığın</span>}
         <FavButton kind="items" id={p.id} name={p.name} />
       </div>
       <h3><button type="button" className="p-open" onClick={() => setOpen(true)}>{p.name}</button></h3>

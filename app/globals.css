@@ -19,6 +19,10 @@
   --bar: #fff;
   --surface: #faecee;
   --surface-hover: #f4dce2;
+  /* Kartlar: demək olar ağ, kənarı nazik xətlə seçilir */
+  --card: #fffdfd;
+  --card-hover: #fcf1f3;
+  --card-edge: 0 0 0 1px #f2e2e6, 0 2px 8px rgb(90 20 45 / .06);
   --line: #e6cad2;
   /* Mətn */
   --ink: #2a151d;
@@ -214,12 +218,12 @@ img { display: block; }
 .tiles { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: calc(10 * var(--u)); margin-top: calc(12 * var(--u)); }
 .tile {
   height: calc(102 * var(--u)); padding: calc(8 * var(--u)) calc(7 * var(--u)) calc(7 * var(--u)); display: flex; flex-direction: column; align-items: center;
-  border-radius: calc(22 * var(--u)); background: var(--surface); text-align: center;
+  border-radius: calc(22 * var(--u)); background: var(--card); box-shadow: var(--card-edge); text-align: center;
   font-size: max(11px, calc(15 * var(--u))); font-weight: 600; font-stretch: 82%; line-height: 1.12; transition: transform .2s, background .2s;
 }
 .tile span { flex: 1; display: grid; place-items: center; }
 .tile .cat-icon { width: calc(50 * var(--u)); height: calc(50 * var(--u)); }
-.tile:hover { transform: translateY(-4px); background: var(--surface-hover); }
+.tile:hover { transform: translateY(-4px); background: var(--card-hover); }
 .tile:target { box-shadow: 0 0 0 3px var(--pink-text); }
 
 .banner { position: relative; isolation: isolate; overflow: hidden; height: calc(159 * var(--u)); border-radius: calc(27 * var(--u)); background: #d6054c; color: #fff; }

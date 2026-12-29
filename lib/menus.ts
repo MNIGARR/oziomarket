@@ -20,7 +20,7 @@ const burgerExtra = group("elave", "Əlavələr", "coxu", [["Əlavə çedar", 1,
 /** Soğansız resept üçün eyni əlavələr */
 const cheeseExtra = { ...burgerExtra, choices: burgerExtra.choices.filter((o) => o.pic !== "sogansiz") };
 
-/* "Özünüz yığın": hər seçimin şəkli həm siyahıda, həm də yığılan burgerin və ya pizzanın üstündə görünür (lib/builder.ts) */
+/* "Özünüz yığın" (pizza və burger adi məhsulların bölməsində birinci gəlir, kartda nişanı var): hər seçimin şəkli həm siyahıda, həm də yığılan burgerin və ya pizzanın üstündə görünür (lib/builder.ts) */
 const own = (build: Build, name: string, unit: string, text: string, groups: Group[]): Row => {
   const { base, price } = buildPrice(build, groups);
   return [`oz-${build}`, name, unit, price, text, { build, base, image: `/qatlar/${build}.webp`, groups }];
@@ -156,8 +156,8 @@ export const menus: Record<string, Menu> = {
       ["maqnit", "Happy Meal maqniti", "1 ədəd", 2.5, "Soyuducu üçün."],
       ["xeyriyye", "Xeyriyyə ovucu", "1 ədəd", 1, "Xeyriyyə kampaniyasına dəstək."],
     ],
-    "Özünüz yığın": [ownBurger],
     "Burger və roll": [
+      ownBurger,
       ["bigmac", "Big Mac", "1 ədəd", 8.9, "İki kotlet, çedar, kahı, turşu xiyar, xüsusi sous.", { customizable: "burger", recipe: "alt-kuncut mal cedar kahi xiyar mayonez ara mal kahi mayonez qapaq-kuncut", groups: [burgerExtra] }],
       ["dabl-bigmac", "Dabl Big Mac", "1 ədəd", 12.5, "Dörd kotlet, çedar, kahı, xüsusi sous.", { customizable: "burger", recipe: "alt-kuncut mal mal cedar kahi mayonez ara mal mal kahi mayonez qapaq-kuncut", groups: [burgerExtra] }],
       ["bigarch", "Big Arch", "1 ədəd", 12.9, "İki böyük kotlet, ağ pendir, kahı, soğan, Big Arch sousu.", { customizable: "burger", recipe: "alt-kuncut mal ag-pendir mal kahi sogan mayonez qapaq-kuncut", groups: [burgerExtra] }],
@@ -419,8 +419,8 @@ export const menus: Record<string, Menu> = {
       ["sebet-strips-xl", "King Səbət Strips XL", "1 səbət", 22.9, "Bir səbət dolusu strips."],
       ["sebet-qanad-xl", "King Səbət Qanad XL", "1 səbət", 22.9, "Bir səbət dolusu toyuq qanadı."],
     ],
-    "Özünüz yığın": [ownBurger],
     "Burger və roll": [
+      ownBurger,
       ["vopper", "Vopper", "1 ədəd", 9.9, "Qril kotlet, pomidor, kahı, soğan, turşu xiyar.", { customizable: "burger", recipe: "alt-kuncut mal pomidor kahi sogan xiyar qapaq-kuncut" }],
       ["vopper-cunior", "Vopper Cunior", "1 ədəd", 5.9, "Vopperin kiçiyi: kotlet, pomidor, kahı, soğan.", { customizable: "burger", recipe: "alt-kuncut mal pomidor kahi sogan qapaq-kuncut" }],
       ["big-king-cunior", "Big King Cunior", "1 ədəd", 5.5, "İki kotlet, pendir, kahı, soğan, turşu xiyar.", { customizable: "burger", recipe: "alt-kuncut mal cedar mal kahi sogan xiyar qapaq-kuncut" }],
@@ -474,8 +474,8 @@ export const menus: Record<string, Menu> = {
       ["super5", "Super 5 Kombo", "1 kombo", 15, "Daha yaxşı Super 5 kombolar."],
       ["bbq-kombo", "Toyuqlu barbekyu kombo", "1 kombo", 19, "Kiçik toyuqlu barbekyu pizza, sarımsaqlı çubuqlar və kartof dilimləri."],
     ],
-    "Özünüz yığın": [ownPizza],
     "Klassik pizzalar": [
+      ownPizza,
       ["pepperoni", "Klassik Pepperoni", "25 sm", 13.9, "Mal ətindən pepperoni, mozzarella.", { customizable: "pizza", recipe: "klassik pomidor-sousu mozzarella pepperoni", was: 16.9, groups: [pizzaSize, pizzaExtra] }],
       ["marqarita", "Marqarita", "25 sm", 11.9, "Pomidor, mozzarella.", { customizable: "pizza", recipe: "klassik pomidor-sousu mozzarella pomidor", groups: [pizzaSize, pizzaExtra] }],
       ["super-papa", "Super Papa", "25 sm", 15.9, "Pepperoni, göbələk, bibər, soğan, zeytun.", { customizable: "pizza", recipe: "klassik pomidor-sousu mozzarella pepperoni gobelek bibor sogan zeytun", groups: [pizzaSize, pizzaExtra] }],
@@ -611,8 +611,8 @@ export const menus: Record<string, Menu> = {
     ],
   },
   dominos: {
-    "Özünüz yığın": [ownPizza],
     Pizza: [
+      ownPizza,
       ["nyu-york", "Nyu-York pizzası", "25 sm", 12.9, "Nazik xəmir, bol mozzarella.", { customizable: "pizza", recipe: "nazik pomidor-sousu ikiqat", groups: [pizzaSize, pizzaExtra] }],
       ["pepperoni", "Pepperoni", "25 sm", 13.5, "Mal ətindən pepperoni.", { customizable: "pizza", recipe: "klassik pomidor-sousu mozzarella pepperoni", groups: [pizzaSize, pizzaExtra] }],
       ["pendirli-pizza", "Dörd pendirli", "25 sm", 14.9, "Mozzarella, çedar, parmezan, göy pendir.", { customizable: "pizza", recipe: "klassik pomidor-sousu dord", was: 17.5, groups: [pizzaSize, pizzaExtra] }],
@@ -625,8 +625,8 @@ export const menus: Record<string, Menu> = {
     ],
   },
   "pizza-hut": {
-    "Özünüz yığın": [ownPizza],
     Pizza: [
+      ownPizza,
       ["cikaqo", "Dərin formada pizza", "25 sm", 15.5, "Qalın xəmir, üstündə pomidor sousu.", { customizable: "pizza", recipe: "klassik mozzarella pomidor-sousu", groups: [pizzaSize, pizzaExtra] }],
       ["gobelekli-pizza", "Göbələk və zeytun", "25 sm", 14.2, "Hinduşka, göbələk, ənginar, zeytun.", { customizable: "pizza", recipe: "klassik pomidor-sousu mozzarella hinduska gobelek enginar zeytun", was: 16.5, groups: [pizzaSize, pizzaExtra] }],
       ["kalzone", "Kalzone", "1 ədəd", 11.5, "Bağlı pizza, içi pendir və pomidor.", { customizable: "pizza", recipe: "qab klassik pomidor-sousu mozzarella pomidor bagli" }],
@@ -1850,8 +1850,8 @@ export const menus: Record<string, Menu> = {
     ],
   },
   "pizza-evi": {
-    "Özünüz yığın": [ownPizza],
     Pizza: [
+      ownPizza,
       ["marqarita", "Marqarita", "25 sm", 9, "Pomidor sousu, mozzarella, təzə reyhan.", { customizable: "pizza", recipe: "klassik pomidor-sousu mozzarella reyhan", groups: [pizzaSize, pizzaExtra] }],
       ["pepperoni", "Pepperoni", "25 sm", 11.5, "Mal ətindən pepperoni, mozzarella, pomidor sousu.", { customizable: "pizza", recipe: "klassik pomidor-sousu mozzarella pepperoni", was: 13.5, groups: [pizzaSize, pizzaExtra] }],
       ["pendirli-pizza", "Dörd pendirli", "25 sm", 13, "Mozzarella, çedar, parmezan və göy pendir.", { customizable: "pizza", recipe: "klassik pomidor-sousu dord", groups: [pizzaSize, pizzaExtra] }],
@@ -1869,8 +1869,8 @@ export const menus: Record<string, Menu> = {
     ],
   },
   burgerxana: {
-    "Özünüz yığın": [ownBurger],
     Burger: [
+      ownBurger,
       ["burger", "Klassik burger", "320 q", 9, "Mal əti kotleti, pomidor, kahı, qızardılmış soğan.", { customizable: "burger", recipe: "alt-kuncut mal pomidor kahi halqa qapaq-kuncut", groups: [burgerSet, burgerExtra] }],
       ["cizburger", "Çizburger", "290 q", 8, "Mal əti kotleti, çedar, turşu xiyar.", { customizable: "burger", recipe: "alt-kuncut mal cedar xiyar qapaq-sade", was: 9.5, groups: [burgerSet, cheeseExtra] }],
       ["toyuq-burger", "Toyuqlu sendviç", "300 q", 7.5, "Toyuq filesi, kahı, mayonez, taxıllı çörək.", { customizable: "burger", recipe: "alt-tund toyuq kahi mayonez qapaq-tund" }],

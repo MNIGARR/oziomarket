@@ -22,7 +22,7 @@
 
 /* Siyahı: solda kart, sağda onun şərti və üstünlüyü */
 .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); gap: 16px; margin-top: 16px; }
-.item { min-width: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 1.3rem; padding: 1.1rem; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.item { min-width: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 1.3rem; padding: 1.1rem; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
 .unknown {
   display: grid; place-items: center; align-self: center; aspect-ratio: 406 / 496;
   color: #fff4ce; font-size: clamp(38px, 6vw, 76px); font-weight: 900;

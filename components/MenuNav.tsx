@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { calm } from "@/lib/fx";
 import type { Category } from "@/lib/sections";
 import { useDismiss } from "@/lib/useDismiss";
 import { useStrip } from "@/lib/useStrip";
 import Icon from "./Icon";
 
-export type NavCategory = Omit<Category, "sections"> & { sections: { id: string; name: string }[] };
+export type NavCategory = Omit<Category, "sections"> & { sections: { id: string; name: string; items: unknown[] }[] };
 
 /** Səhifədə hazırda baxılan bölmə. hold: basılan bölmə səhifə ora çatanadək seçili qalır. */
 function useCurrent(ids: string[], nav: RefObject<HTMLElement | null>) {
@@ -62,16 +62,28 @@ export default function MenuNav({ categories }: { categories: NavCategory[] }) {
     if (box && chip) box.scrollTo({ left: chip.offsetLeft - (box.clientWidth - chip.offsetWidth) / 2, behavior: calm() ? "instant" : "smooth" });
   }, [active, strip]);
 
+  // Siyahı öz düyməsinin altında açılır. Zolağın içində olsa kəsilərdi, ona görə yeri ölçülür.
+  const place = useCallback(() => {
+    const chip = strip.current?.querySelector<HTMLElement>('[aria-expanded="true"]');
+    if (chip) nav.current?.style.setProperty("--x", `${chip.offsetLeft - strip.current!.scrollLeft}px`);
+  }, [strip]);
+  useLayoutEffect(() => {
+    if (!open) return;
+    place();
+    addEventListener("resize", place);
+    return () => removeEventListener("resize", place);
+  }, [open, place]);
+
   const go = (id: string) => { hold(id); setOpen(""); };
 
   return (
     <nav className="m-nav" ref={nav} aria-label="Menyu bölmələri">
-      <ul className="m-strip" ref={strip} onScroll={measure}>
+      <ul className="m-strip" ref={strip} onScroll={() => { measure(); place(); }}>
         {categories.map((c, i) => (
           <li key={c.name}>
             {c.sections.length > 1 ? (
               <button type="button" className="m-chip" aria-current={i === active || undefined} aria-expanded={c === opened} aria-controls="alt-kateqoriyalar" onClick={() => setOpen(c === opened ? "" : c.name)}>
-                <Icon name={c.icon} />{c.name}<Icon name="down" className="caret" />
+                <Icon name={c.icon} />{c.name}
               </button>
             ) : (
               <a className="m-chip" href={`#${c.sections[0].id}`} aria-current={i === active || undefined} onClick={() => go(c.sections[0].id)}>
@@ -85,9 +97,8 @@ export default function MenuNav({ categories }: { categories: NavCategory[] }) {
       {!at.end && <button type="button" className="m-slide is-next" onClick={() => move(1)} aria-label="Növbəti kateqoriyalar"><Icon name="arrow" /></button>}
       {opened && (
         <div className="dropdown-panel m-sub" id="alt-kateqoriyalar">
-          <b>{opened.name}</b>
-          <ul>
-            {opened.sections.map((s) => <li key={s.id}><a href={`#${s.id}`} aria-current={s.id === current || undefined} onClick={() => go(s.id)}>{s.name}</a></li>)}
+          <ul aria-label={opened.name}>
+            {opened.sections.map((s) => <li key={s.id}><a href={`#${s.id}`} aria-current={s.id === current || undefined} onClick={() => go(s.id)}>{s.name}<small aria-label={`${s.items.length} məhsul`}>{s.items.length}</small></a></li>)}
           </ul>
         </div>
       )}

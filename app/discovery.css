@@ -21,8 +21,8 @@
 .rail-list[data-size="wide"] { --n: 4; }
 .rail-list > li { min-width: 0; scroll-snap-align: start; }
 
-.brand { display: block; height: 100%; overflow: hidden; border-radius: 20px; background: var(--surface); transition: transform .2s, background .2s; }
-.brand:hover { transform: translateY(-4px); background: var(--surface-hover); }
+.brand { display: block; height: 100%; overflow: hidden; border-radius: 20px; background: var(--card); box-shadow: var(--card-edge); transition: transform .2s, background .2s; }
+.brand:hover { transform: translateY(-4px); background: var(--card-hover); }
 .brand-logo { position: relative; display: block; aspect-ratio: 16 / 10; background: #fff; }
 .brand-logo img { position: absolute; inset: 14%; width: 72%; height: 72%; object-fit: contain; }
 .brand > b { display: block; padding: 11px 14px 2px; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -35,7 +35,7 @@
 .is-featured .rail-arrows button { background: rgb(0 0 0 / .28); color: #fff; }
 .is-featured .rail-arrows button:hover { background: rgb(0 0 0 / .45); }
 .rail .p-card { height: 100%; content-visibility: visible; }
-.is-featured .p-card { background: var(--bg); }
+.is-featured .p-card { box-shadow: none; }
 
 .all-more { display: block; width: fit-content; margin: 24px auto 0; padding: 13px 28px; border-radius: 99px; background: var(--surface); color: var(--pink-text); font-weight: 600; transition: background .2s; }
 .all-more:hover { background: var(--surface-hover); }

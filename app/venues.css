@@ -18,8 +18,8 @@
 .v-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font-size: 16px; font-weight: 500; }
 
 .v-tags { display: flex; gap: 10px; margin: 18px calc(-1 * clamp(16px, 2.6cqw, 42px)) 0; padding: 6px clamp(16px, 2.6cqw, 42px) 14px; overflow-x: auto; scrollbar-width: thin; }
-.v-tags a { flex: 1 0 108px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px 12px; border-radius: 20px; background: var(--surface); font-size: 14px; font-weight: 600; font-stretch: 84%; text-align: center; transition: transform .2s, background .2s; }
-.v-tags a:hover { transform: translateY(-2px); background: var(--surface-hover); }
+.v-tags a { flex: 1 0 108px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px 12px; border-radius: 20px; background: var(--card); box-shadow: var(--card-edge); font-size: 14px; font-weight: 600; font-stretch: 84%; text-align: center; transition: transform .2s, background .2s; }
+.v-tags a:hover { transform: translateY(-2px); background: var(--card-hover); }
 .v-tags a[aria-current] { background: var(--pink); color: #fff; }
 .v-tags img { width: 52px; height: 52px; object-fit: contain; }
 
@@ -30,10 +30,10 @@
 .v-tools select { height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; }
 
 .v-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 20px; }
-.v-item { position: relative; transition: transform .2s; }
+.v-item { position: relative; container-type: inline-size; transition: transform .2s; }
 .v-item:hover { transform: translateY(-4px); }
-.v-card { position: relative; display: block; height: 100%; overflow: hidden; border-radius: 22px; background: var(--surface); transition: background .2s; }
-.v-card:hover { background: var(--surface-hover); }
+.v-card { position: relative; display: block; height: 100%; overflow: hidden; border-radius: 22px; background: var(--card); box-shadow: var(--card-edge); transition: background .2s; }
+.v-card:hover { background: var(--card-hover); }
 .v-photo { position: relative; aspect-ratio: 16 / 9; }
 .v-photo > img:first-child { width: 100%; height: 100%; object-fit: cover; }
 .v-photo.is-closed > img { filter: grayscale(.8) brightness(.75); }
@@ -41,22 +41,18 @@
 .v-photo .v-logo { position: absolute; left: 12px; bottom: 12px; }
 .v-badges { position: absolute; top: 12px; left: 12px; right: 64px; display: flex; flex-wrap: wrap; gap: 6px; }
 .v-badge { display: flex; align-items: center; gap: 4px; padding: 5px 11px; border-radius: 99px; background: #fff; color: #cc1053; font-size: 13px; font-weight: 700; }
-.v-badge.is-sale { padding-left: 8px; background: #cc1053; color: #fff; }
-.v-badge .icon { width: 16px; height: 16px; }
-.v-info { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px 11px 16px; }
-.v-info > div { min-width: 0; }
+.v-badge.is-sale { background: #cc1053; color: #fff; }
+.v-info { padding: 11px 14px 0; }
 .v-info h3 { margin: 0; font-size: 17.5px; font-weight: 700; }
 .v-info p { margin-top: 2px; color: var(--muted); font-size: 14px; }
 .v-info :is(h3, p) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.v-time { flex: none; padding: 5px 9px; border-radius: 11px; background: var(--surface-hover); color: var(--pink-text); font-size: 12.5px; line-height: 1.15; text-align: center; transition: background .2s; }
-.v-time b { display: block; font-size: 14px; }
-.v-card:hover .v-time { background: var(--bg); }
-.v-facts { display: flex; align-items: center; gap: 16px; margin: 0 16px; padding: 10px 0 12px; border-top: 1px dashed var(--line); font-size: 14px; font-weight: 600; }
-.v-facts > span { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
-.v-facts .icon { width: 18px; height: 18px; color: var(--pink-text); }
+/* Müddət | minimum | haqq, sağda reytinq. Yazı kartın eninə görə kiçilir ki, hamısı bir sətrə sığsın */
+.v-facts { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 12px 13px 14px; font-size: clamp(11px, 4.4cqw, 14px); font-weight: 600; font-stretch: 78%; }
+.v-facts > span { display: flex; align-items: center; gap: .25em; white-space: nowrap; }
+.v-facts > span + span:not(.v-rate) { padding-left: 5px; border-left: 1px solid var(--line); }
+.v-facts .icon { width: 1.2em; height: 1.2em; color: var(--pink-text); }
 .v-rate { display: flex; align-items: center; gap: 4px; font-weight: 700; }
-.v-rate .icon, .v-facts .v-rate .icon { width: 17px; height: 17px; color: #f0a100; }
-.v-facts .v-rate { margin-left: auto; }
+.v-rate .icon, .v-facts .v-rate .icon { width: 1.15em; height: 1.15em; color: #f0a100; }
 .v-empty { padding: 40px 0; text-align: center; color: var(--muted); font-size: 17px; }
 .s-block { margin-top: 28px; }
 .s-block h2 { margin-bottom: 14px; }
@@ -69,6 +65,8 @@
 .fav-title { display: flex; align-items: center; gap: 12px; }
 .fav-title > :first-child { min-width: 0; }
 .fav-note { margin-top: 10px; color: var(--muted); line-height: 1.4; }
+
+.v-item > .fav { background: #fff; }
 
 /* Məkan */
 .m-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; color: var(--pink-text); font-weight: 600; }
@@ -99,19 +97,21 @@
 .m-strip li { flex: none; }
 .m-chip { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 22px; border-radius: 99px; background: var(--surface); font-size: 15px; font-weight: 600; white-space: nowrap; transition: background .2s, color .2s; }
 .m-chip .icon { width: 23px; height: 23px; color: var(--pink-text); }
-.m-chip .caret { width: 15px; height: 15px; }
-.m-chip:hover, .m-chip[aria-expanded="true"] { background: var(--surface-hover); }
+.m-chip:hover { background: var(--surface-hover); }
 .m-chip[aria-current] { background: var(--pink); color: #fff; }
+.m-chip[aria-expanded="true"]:not([aria-current]) { background: var(--bar); box-shadow: inset 0 0 0 1.5px var(--pink-text); }
 .m-chip[aria-current] .icon { color: inherit; }
 .m-chip:focus-visible { outline-offset: 2px; }
 .m-slide { position: absolute; top: 0; left: 0; display: grid; place-items: center start; width: calc(var(--side) + 64px); height: 66px; padding-left: calc(var(--side) - 6px); background: linear-gradient(90deg, var(--bg) 62%, transparent); color: var(--pink-text); }
 .m-slide .icon { width: 42px; height: 42px; padding: 11px; border-radius: 50%; background: var(--surface-hover); }
 .m-slide:not(.is-next) .icon { transform: scaleX(-1); }
 .m-slide.is-next { left: auto; right: 0; place-items: center end; padding: 0 calc(var(--side) - 6px) 0 0; background: linear-gradient(-90deg, var(--bg) 62%, transparent); }
-.m-sub { top: 100%; left: var(--side); right: var(--side); min-width: 0; max-height: calc(100vh - var(--header-h) - 90px); overflow: auto; padding: 18px 14px 14px; background: var(--bar); }
-.m-sub b { display: block; padding: 0 12px 10px; font-size: 17px; }
-.m-sub ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 2px 10px; }
-.m-sub a { min-height: 44px; }
+/* --x: basılan düymənin yeri (MenuNav.tsx). Siyahı ekranın kənarından çıxmır. */
+.m-sub { --wide: min(290px, 100% - 2 * var(--side)); top: calc(100% - 2px); left: max(var(--side), min(var(--x, 0px), 100% - var(--side) - var(--wide))); width: var(--wide); min-width: 0; max-height: calc(100vh - var(--header-h) - 90px); overflow: auto; padding: 8px; background: var(--bar); }
+.m-sub ul { display: grid; gap: 2px; }
+.m-sub a { justify-content: space-between; gap: 14px; min-height: 44px; font-size: 15px; }
+.m-sub small { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.m-sub [aria-current="true"] { font-weight: 700; }
 
 /* Axtarış, sağında sıralama və filtr */
 .m-tools { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
@@ -136,10 +136,13 @@
 .m-filters button:disabled { color: var(--muted); opacity: .6; cursor: default; }
 
 .p-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
-.p-card { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 10px 10px 14px; border-radius: 20px; background: var(--surface); content-visibility: auto; contain-intrinsic-height: auto 266px; }
+.p-card { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 10px 10px 14px; border-radius: 20px; background: var(--card); box-shadow: var(--card-edge); content-visibility: auto; contain-intrinsic-height: auto 266px; }
 .p-photo { position: relative; aspect-ratio: 4 / 3; margin-bottom: 5px; overflow: hidden; border-radius: 13px; background: #fff; }
 .p-photo img { width: 100%; height: 100%; object-fit: cover; }
 .p-sale { position: absolute; top: 8px; left: 8px; padding: 3px 9px; border-radius: 99px; background: var(--pink); color: #fff; font-size: 13px; font-weight: 700; }
+/* Müştərinin özü yığdığı məhsul: rəngi və yeri ilə endirim nişanından seçilir */
+.p-own { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 5px; padding: 4px 10px 4px 8px; border-radius: 99px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.p-own .icon { width: 15px; height: 15px; }
 .p-card h3 { margin: 0; font-size: 15.5px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 /* Kartın hər yeri basılır, "+" və məkan keçidi üstdə qalır */
 .p-open { font-weight: inherit; text-align: left; }
