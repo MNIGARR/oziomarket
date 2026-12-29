@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, useId, useState } from "react";
+import { type CSSProperties, useId, useState, useRef } from "react";
 import type { Hero } from "@/lib/heroes";
 import { openChest } from "@/lib/heroStore";
 import { Back, Face } from "./HeroCard";
@@ -48,20 +48,23 @@ export function ChestArt() {
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Sandığa toxunulur, titrəyib açılır, kart içindən qalxıb fırlanır və üzü ilə dayanır. */
-export default function ChestDialog({ hero, onClose }: { hero: Hero; onClose: () => void }) {
-  const [opened, setOpened] = useState(false);
+export default function ChestDialog({ onClose }: { onClose: () => void }) {
+  const [hero, setHero] = useState<Hero>();
+  const opened = useRef(false);
   const [landed, setLanded] = useState(false);
   const open = () => {
-    if (opened) return;
-    if (!openChest(hero.id)) return onClose();
-    setOpened(true);
+    if (opened.current) return;
+    opened.current = true;
+    const reward = openChest();
+    if (!reward) return onClose();
+    setHero(reward);
     if (still()) setLanded(true);
   };
   return (
-    <Dialog title={`${hero.name}: sandıq`} onClose={onClose}>
-      <div className={css.stage} data-hero={hero.id} data-open={opened ? "" : undefined}>
+    <Dialog title="Sirli sandıq" onClose={onClose}>
+      <div className={css.stage} data-hero={landed ? hero?.id : undefined} data-open={hero ? "" : undefined}>
         <i className={css.rays} />
-        {opened && !still() && (
+        {hero && !still() && (
           <div className={css.burst} aria-hidden="true">
             <i className={css.wave} />
             <i className={css.beam} />
@@ -75,18 +78,18 @@ export default function ChestDialog({ hero, onClose }: { hero: Hero; onClose: ()
             ))}
           </div>
         )}
-        <button type="button" className={css.chest} onClick={open} disabled={opened} aria-label="Sandığı aç"><ChestArt /></button>
-        {opened && (
+        <button type="button" className={css.chest} onClick={open} disabled={!!hero} aria-label="Sandığı aç"><ChestArt /></button>
+        {hero && (
           <div className={css.rise}>
-            <div className={css.spin} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setLanded(true); }}>
+            <div className={css.spin} aria-hidden={!landed} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setLanded(true); }}>
               <Back />
               <Face hero={hero} />
             </div>
           </div>
         )}
-        {!opened && <p className={css.tap}>Sandığa toxunun</p>}
+        {!hero && <p className={css.tap}>Sandığa toxunun</p>}
         <div className={css.won} role="status">
-          {landed && (
+          {landed && hero && (
             <>
               <h2>{hero.name} sizindir!</h2>
               <p>{hero.gain}. {hero.bonus ? "Bonus artıq hesabınızdadır." : "Kart səbətdə özü işləyəcək."}</p>

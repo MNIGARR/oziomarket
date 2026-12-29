@@ -20,14 +20,19 @@ const { get, set, use } = persist<Collection>("ozio-qehremanlar", EMPTY, (saved)
 export const useCollection = use;
 
 /** Şərt dolubsa, sandığı açır: bonus dərhal hesaba yazılır, qalan kartlar növbəti uyğun sifarişi gözləyir. */
-export function openChest(id: string) {
+export function openChest() {
   const mine = get();
-  const h = heroOf(id);
-  const next = h && progressOf(h, mine, Date.now()).next;
-  if (!h || !next) return false;
+  const now = Date.now();
+  const pool = heroes.flatMap(hero => {
+    const next = progressOf(hero, mine, now).next;
+    return next ? [{ hero, next }] : [];
+  });
+  if (!pool.length) return;
+  const { hero: h, next } = pool[Math.floor(Math.random() * pool.length)];
+  const id = h.id;
   set({ from: { ...mine.from, [id]: next }, cards: h.bonus ? mine.cards : [...mine.cards, id] });
   if (h.bonus) addBonus(h.bonus * BONUS_RATE);
-  return true;
+  return h;
 }
 
 /** Sifarişdə işlənən kartlar (lib/cartStore.ts). Sifariş ləğv olunanda geri qaytarılır. */
@@ -45,8 +50,7 @@ export const returnCards = (ids: string[]) => set({ cards: [...get().cards, ...i
 export function countOrder(venues: string[], at = Date.now()) {
   const old = get();
   set({ log: [...old.log, { at, venues }] });
-  for (const h of heroes)
-    if (progressOf(h, get(), at).next && !progressOf(h, old, at).next)
-      notify({ id: `qehreman-${h.id}-${old.log.length + 1}`, icon: "star", title: `${h.name} sizi gözləyir!`, text: `Sandığı açın. ${h.gain}.`, href: "/qehremanlar" });
+  if (heroes.some(h => progressOf(h, get(), at).next && !progressOf(h, old, at).next))
+    notify({ id: `qehreman-${old.log.length + 1}`, icon: "star", title: "Sirli sandıq hazırdır!", text: "Sandığı açın və qəhrəmanınızı kəşf edin.", href: "/qehremanlar" });
 }
 export const resetHeroes = () => set(EMPTY);
