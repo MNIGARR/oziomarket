@@ -1,6 +1,6 @@
 /**
- * Lomiozio: sulamadan əvvəl gübrə paketi və ya vitamin şüşəsi gəlir, əyilir və torpağa tökülür.
- * Qablar Blender-də çəkilmiş 3D kadrlardır (scripts/tokulme.mjs), dənələr isə burada hesablanır. Sonra gələn su dənələri əridir.
+ * Lomiozio: gübrə paketi və ya vitamin şüşəsi gəlir, əyilir və torpağa tökülür.
+ * Qablar Blender-də çəkilmiş 3D kadrlardır (scripts/tokulme.mjs), dənələr isə burada hesablanır. Dənələr ağac sulanana qədər torpaqda qalır, su onları əridir.
  */
 import data from "./tokulme.json";
 import type { Care } from "./lomiozio";
@@ -91,8 +91,14 @@ export function pouring(kind: Care, sheet: HTMLImageElement) {
   };
 
   return {
-    /** Susəpən bu qədər sonra yerindən tərpənir (ms) */
-    lead: 1750,
+    /** Tökülüb qurtarma və qabın gözdən itmə vaxtı (ms) */
+    ready: POUR[1] + 200,
+    end: OUT[1],
+    /** Animasiyasız: dənələr artıq torpaqdadır */
+    settle() {
+      for (let n = (look.rate * (POUR[1] - POUR[0])) / 1000; n > 0; n--) emit();
+      for (const g of grains) while (g.hits < 2) move(g, 0.008);
+    },
     /** t – qabın gəldiyi andan keçən vaxt, wet – suyun nə qədəri tökülüb (0…1) */
     step(dt: number, t: number, wet: number) {
       soak = wet;

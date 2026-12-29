@@ -29,10 +29,12 @@ export type Garden = {
   /** Hər çatdırılan sifariş bir gübrə və bir vitamin haqqı verir: bonus alış-verişsiz sonsuz artmasın */
   gubre: number;
   vitamin: number;
+  /** Torpağa tökülüb, su gözləyir: təsiri yalnız ağac sulanandan sonra olur */
+  dry: Care | null;
   /** Neçə dəfə limon yığılıb */
   harvests: number;
 };
-export const NEW: Garden = { bonus: 0, tree: "none", grown: 0, fed: 0, gubre: 0, vitamin: 0, harvests: 0 };
+export const NEW: Garden = { bonus: 0, tree: "none", grown: 0, fed: 0, gubre: 0, vitamin: 0, dry: null, harvests: 0 };
 
 export const bonusMoney = (bonus: number) => Math.round((bonus * 100) / BONUS_RATE) / 100;
 /** Bu məbləği tam bağlamaq üçün neçə bonus lazımdır */
@@ -63,6 +65,7 @@ export const saplingProblem = (g: Garden) => short(g, PRICE.sapling);
 /** Gübrə və ya vitamin vermək olmursa, səbəbi */
 export function careProblem(g: Garden, care: Care): string | null {
   if (isRipe(g)) return "Əvvəlcə limonları yığın.";
+  if (g.dry) return "Əvvəlcə ağacı sulayın.";
   if (care === "vitamin" && g.fed >= EXTRA) return "Ağac bu məhsul üçün kifayət qədər vitamin alıb.";
   if (!g[care]) return "Növbəti sifarişiniz çatdırılandan sonra almaq olar.";
   return short(g, PRICE[care]);

@@ -20,7 +20,7 @@ const shops = venues.filter((v) => v.kind === "magaza");
 const bySale = (list: Venue[]) => list.filter((v) => sales[v.id]).sort((a, b) => sales[b.id] - sales[a.id]).slice(0, 12);
 const fastest = [...venues].sort((a, b) => a.time[1] - b.time[1] || b.rate - a.rate).slice(0, 12);
 /* Hər məkandan ən böyük endirimli bir məhsul: sıra bir mağaza ilə dolmasın */
-const saleItems = pick("mcdonalds ispace papa-johns adidas starbucks tiflis sephora goyerti baskin decathlon samfi ikea bombey gul").flatMap((venue) => {
+const saleItems = pick("mcdonalds ispace papa-johns adidas starbucks tiflis olivia goyerti baskin decathlon samfi ikea bombey gul").flatMap((venue) => {
   const [item] = menuOf(venue).filter(saleOf).sort((a, b) => saleOf(b) - saleOf(a));
   return item ? [{ venue, item }] : [];
 }).slice(0, MAX);
@@ -54,13 +54,13 @@ export default function Discovery() {
       </Rail>
       <Rail title="Viral reseptlər" href="/reseptler">{recipes.slice(0, MAX).map((r) => <RecipeCard key={r.id} recipe={r} />)}</Rail>
       <Rail title="Ən sürətli çatdırılma" size="wide">{cards(fastest)}</Rail>
-      <Rail title="Yeməkdən başqa hər şey" href="/marketplace" size="wide">{cards(pick("ispace zoosevimliler gul oyuncaq vereq sephora ikea adidas decathlon loccitane"))}</Rail>
+      <Rail title="Yeməkdən başqa hər şey" href="/marketplace" size="wide">{cards(pick("ispace zoosevimliler gul oyuncaq vereq olivia ikea adidas decathlon loccitane"))}</Rail>
       <Rail title="Burger, toyuq, pizza" href="/restoranlar?nov=burger" size="wide">{cards(tagged("burger", "toyuq", "pizza"))}</Rail>
       <Rail title="Kofe və şirniyyat" href="/restoranlar?nov=desert" size="wide">{cards(byRate(tagged("kofe", "desert")))}</Rail>
       <Rail title="Yüksək qiymətləndirilən" size="wide">{cards(byRate(venues).slice(0, 12))}</Rail>
       <Rail title="OZİO-da yeni" size="wide">{cards(venues.filter((v) => v.isNew))}</Rail>
       <Rail title="Brendlər" href="/marketplace" size="small">
-        {pick("sephora ikea adidas decathlon loccitane").map((v) => <BrandTile key={v.id} venue={v} />)}
+        {pick("ikea adidas decathlon loccitane").map((v) => <BrandTile key={v.id} venue={v} />)}
       </Rail>
       <All title="Restoranlar" href="/restoranlar" list={restaurants} more="Bütün restoranlar" />
       <All title="Mağazalar" href="/marketplace" list={shops} more="Bütün mağazalar" />

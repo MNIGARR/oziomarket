@@ -1,5 +1,6 @@
 """Lomiozio susəpəni: masadan qalxır, dibçəyə tərəf dönür, əyilir. Kadrlar geriyə oxudulanda yerinə qayıdır.
-İşə salmaq: blender -b --factory-startup -P scripts/blender/susepen_render.py -- QOVLUQ [kadr kadr ...]
+İşə salmaq: blender -b --factory-startup -P scripts/blender/susepen_render.py -- QOVLUQ qab|kolge [kadr kadr ...]
+qab – susəpən kölgəsiz, kolge – yalnız masadakı kölgə: susəpəni əllə aparanda kölgə ayrıca yerləşir (lib/watering.ts).
 Ölçü vahidi fon.webp-in dibçək müstəvisindəki pikselidir, (0, 0, 0) dibçəyin altıdır. Kamera fondakı ilə eynidir.
 """
 import json
@@ -15,6 +16,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from baza import TAU, copy, lathe, lin, plain, reset
 
 FRAMES = 64
+# Əldə tutulanda susəpən bu kadrda dayanır, ona görə o, hərəkət bulanıqlığı olmadan bir də çəkilir (64.png)
+HELD = 44
 FOCAL, PITCH, CAM = 2400, math.radians(11), Vector((0, -2280, 848))
 FON = (2448, 1020)
 CROP = (1290, 270, 740, 660)  # fonda: soldan, yuxarıdan, en, hündürlük
@@ -23,7 +26,7 @@ YAW, TILT = 170, 57
 PIVOT = Vector((0, 0, 75))
 
 args = sys.argv[sys.argv.index("--") + 1:]
-out, only = args[0], [int(a) for a in args[1:]]
+out, shadow, only = os.path.join(args[0], args[1]), args[1] == "kolge", [int(a) for a in args[2:]]
 
 
 def ease(a, b, u):
@@ -102,6 +105,10 @@ table = bpy.context.object
 table.scale = (2400, 854, 1)
 table.data.materials.append(plain("masa", lin(226, 168, 108), 0.7))
 table.is_shadow_catcher = True
+# Masa görünməyəndə də işığı susəpənə əks etdirir
+table.visible_camera = shadow
+for o in root.children_recursive:
+    o.visible_camera = not shadow
 
 sun = bpy.data.lights.new("gunes", "SUN")
 sun.energy, sun.angle, sun.color = 2.1, math.radians(5), (1, 0.93, 0.83)
@@ -129,7 +136,7 @@ for f in range(FRAMES):
     root.keyframe_insert("rotation_euler", frame=f)
     m = e.to_matrix()
     at, to = m @ (FACE - PIVOT) + p + PIVOT, m @ AXIS
-    info.append([round(v, 3) for v in (*at, *to)])
+    info.append([round(v, 3) for v in (*at, *to, *p)])
 os.makedirs(out, exist_ok=True)
 with open(os.path.join(out, "basliq.json"), "w") as fp:
     json.dump(info, fp)
@@ -137,7 +144,9 @@ with open(os.path.join(out, "basliq.json"), "w") as fp:
 scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = w, h, 100
 scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, 0.45
 scene.render.use_persistent_data = True
-for f in only or range(FRAMES):
-    scene.frame_set(f)
+for f in only or range(FRAMES + (not shadow)):
+    # Bulanıqlıq dəyişəndə saxlanmış səhnə qara çıxır, ona görə son kadr sıfırdan qurulur
+    scene.render.use_motion_blur = scene.render.use_persistent_data = f < FRAMES
+    scene.frame_set(f if f < FRAMES else HELD)
     scene.render.filepath = os.path.join(out, f"{f:02d}.png")
     bpy.ops.render.render(write_still=True)

@@ -1,4 +1,4 @@
-import { buildPrice, group, burgerLayers, donerLayers, pizzaLayers, rollLayers } from "./customMeal";
+import { buildPrice, group, burgerExtra, burgerLayers, cheeseExtra, donerLayers, pizzaExtra, pizzaLayers, rollLayers } from "./customMeal";
 import type { Build } from "./builder";
 import type { Group } from "./venues";
 import { grocery } from "./grocery";
@@ -14,13 +14,9 @@ type Menu = Record<string, Row[]>;
 /** Ölçü seçiləndə şəkildəki pizza da böyüyüb kiçilir */
 const withCm = (g: Group, ...cm: number[]): Group => ({ ...g, choices: g.choices.map((c, i) => ({ ...c, cm: cm[i] })) });
 const pizzaSize = withCm(group("olcu", "Ölçü", "biri", [["25 sm", 0], ["30 sm", 4], ["35 sm", 7]]), 25, 30, 35);
-const pizzaExtra = group("elave", "Əlavələr", "coxu", [["Mozzarella", 2, "mozzarella"], ["Göbələk", 1.5, "gobelek"], ["Qara zeytun", 1, "zeytun"], ["Acı bibər", 0.5, "xalapenyo"]]);
 const burgerSet = group("menyu", "Necə olsun?", "biri", [["Tək", 0], ["Fri və limonadla", 5]]);
-const burgerExtra = group("elave", "Əlavələr", "coxu", [["Əlavə çedar", 1, "cedar"], ["Əlavə kotlet", 4, "mal"], ["Turşu xiyar", 0.5, "xiyar"], ["Soğansız", 0, "sogansiz"]]);
-/** Soğansız resept üçün eyni əlavələr */
-const cheeseExtra = { ...burgerExtra, choices: burgerExtra.choices.filter((o) => o.pic !== "sogansiz") };
 
-/* "Özünüz yığın" (pizza və burger adi məhsulların bölməsində birinci gəlir, kartda nişanı var): hər seçimin şəkli həm siyahıda, həm də yığılan burgerin və ya pizzanın üstündə görünür (lib/builder.ts) */
+/* "Özünüz yığın" (adi məhsulların bölməsində birinci gəlir, kartda nişanı var): hər seçimin şəkli həm siyahıda, həm də yığılan burgerin və ya pizzanın üstündə görünür (lib/builder.ts) */
 const own = (build: Build, name: string, unit: string, text: string, groups: Group[]): Row => {
   const { base, price } = buildPrice(build, groups);
   return [`oz-${build}`, name, unit, price, text, { build, base, image: `/qatlar/${build}.webp`, groups }];
@@ -40,7 +36,6 @@ const subBread = group("corek", "Çörək", "biri", [["Ağ", 0], ["Taxıllı", 0
 const donuts = group("say", "Neçə ədəd?", "biri", [["1 ədəd", 0], ["6 ədəd", 12], ["12 ədəd", 23]]);
 const scoops = group("say", "Neçə kürə?", "biri", [["1 kürə", 0], ["2 kürə", 3], ["3 kürə", 5.5]]);
 const shoe = group("olcu", "Ölçü", "biri", [["38", 0], ["39", 0], ["40", 0], ["41", 0], ["42", 0], ["43", 0], ["44", 0]]);
-const tone = group("ton", "Ton", "biri", [["Açıq", 0], ["Orta", 0], ["Tünd", 0]]);
 
 /* Öz şəkilləri olan markalar: hər ölçünün şəkli public/foods/{marka}/{açar}-{sıra}.webp, birinci ölçü məhsulun öz şəklidir. */
 const sizeOf = (venue: string) => (key: string, name: string, choices: [string, number][]): Group => {
@@ -54,6 +49,7 @@ const mcSize = sizeOf("mcdonalds");
 const subSize = (key: string) => sizeOf("subway")(key, "Ölçü", [["15 sm", 0], ["30 sm", 5], ["15 sm + içki və qəlyanaltı", 4.5], ["30 sm + içki və qəlyanaltı", 9.5]]);
 const subRoll = (key: string) => sizeOf("subway")(key, "Necə olsun?", [["Tək", 0], ["İçki və qəlyanaltı ilə", 4.5]]);
 const isSize = sizeOf("ispace");
+const olSize = sizeOf("olivia");
 // Şaurma №1: bütün ölçülərin şəkli eynidir, ona görə seçim şəkli dəyişmir. Həcm isə başqa butulkadır.
 const shSize = sizeOf("saurma-n1");
 const shWrap = withCm(group("olcu", "Ölçü", "biri", [["Kiçik", 0], ["Orta", 1], ["Böyük", 2]]), 26, 28, 30);
@@ -345,8 +341,8 @@ export const menus: Record<string, Menu> = {
       ["cizburger", "Çizburger", "1 ədəd", 4.5, "Toyuq, pendir, turşu xiyar, ketçup.", { customizable: "burger", recipe: "alt-kuncut toyuq cedar xiyar ketcup qapaq-sade" }],
       ["longer", "Longer", "1 ədəd", 3.9, "Uzun bulkada toyuq strips, pendir, sous.", { customizable: "burger", recipe: "alt-kuncut toyuq cedar mayonez qapaq-kuncut" }],
     ],
-    "Özünüz yığın": [ownRoll],
     "Tvister və rol": [
+      ownRoll,
       ["tvister", "Tvister", "1 ədəd", 6.9, "Lavaşda strips, pomidor, kahı, sous.", { customizable: "roll", recipe: "lavas kahi strips pomidor mayonez", groups: [kfcHot("tvister")] }],
       ["boksmaster", "Boksmaster", "1 ədəd", 8.9, "Lavaşda toyuq filesi, kartof, pendir, kahı.", { customizable: "roll", recipe: "lavas kahi strips kartof pendir", groups: [kfcHot("boksmaster")] }],
       ["meqa-roll", "Meqa Roll", "1 ədəd", 8.5, "İri lavaşda toyuq, tərəvəz, sous.", { customizable: "roll", recipe: "lavas kahi strips pomidor xiyar mayonez", groups: [kfcTaste] }],
@@ -979,8 +975,8 @@ export const menus: Record<string, Menu> = {
     ],
   },
   "saurma-n1": {
-    "Özünüz yığın": [ownDoner, ownRoll],
     "Şaurma": [
+      ownDoner,
       ["lavasda", "Şaurma lavaşda", "kiçik", 4.5, "Ət, turşu xiyar və sous, nazik lavaşda.", { customizable: "doner", recipe: "lavas et-doner xiyar mayonez", groups: [shWrap, heat] }],
       ["corekde", "Şaurma çörəkdə", "kiçik", 4.5, "Ət, kələm və sous, qızardılmış çörəkdə.", { customizable: "doner", recipe: "tombik kelem et-doner mayonez", groups: [shWrap, heat] }],
       ["qabda", "Şaurma qabda", "1 porsiya", 8.9, "Ət, kartof fri və turşu xiyar, altında lavaş.", { customizable: "doner", recipe: "qab fri et-doner xiyar", groups: [heat] }],
@@ -988,6 +984,7 @@ export const menus: Record<string, Menu> = {
       ["lahmacun-qarisiqda", "Şaurma №1 qarışıq lahmacunda", "1 ədəd", 8.2, "Şaurma pendirli qarışıq lahmacuna bükülür.", { customizable: "doner", recipe: "lahmacun pendir et-doner xiyar mayonez", groups: [heat] }],
     ],
     "Bükmə": [
+      ownRoll,
       ["yunan-bukme", "Yunan bükmə", "1 ədəd", 5.9, "Tərəvəz və ağ pendir, lavaşda.", { customizable: "roll", recipe: "lavas kahi ag-pendir pomidor teze-xiyar zeytun" }],
       ["vegetarian-bukme", "Vegetarian bükmə", "1 ədəd", 4.9, "Tərəvəz və göyərti, lavaşda. Ətsiz.", { customizable: "roll", recipe: "lavas kahi pomidor teze-xiyar goyerti" }],
       ["sade-bukme", "Sadə bükmə", "1 ədəd", 4.5, "Pomidor, xiyar və sous, lavaşda.", { customizable: "roll", recipe: "lavas pomidor teze-xiyar mayonez" }],
@@ -1127,7 +1124,6 @@ export const menus: Record<string, Menu> = {
     ],
   },
   "koz-manqal": {
-    "Özünüz yığın": [ownDoner],
     Kombolar: [
       ["babat", "Babat Kombo", "1 nəfərlik", 8.9, "Təndir çörəyində toyuq dönər, kartof fri, ayran.", { groups: [kozPeople("babat", 8.5)] }],
       ["lavasitos", "Lavaşitos Köz Kombitos", "1 nəfərlik", 8.9, "Lavaşda toyuq dönər, kartof fri, ayran.", { groups: [kozPeople("lavasitos", 8.5)] }],
@@ -1140,6 +1136,7 @@ export const menus: Record<string, Menu> = {
       ["cibobom", "Doyumlu Cibobom menyu", "1 kombo", 11.9, "4 toyuq budu, düyü, Coca-Cola, ketçup."],
     ],
     "Toyuq dönər": [
+      ownDoner,
       ["ekonom-toyuq", "Ekonom toyuq dönər", "1 ədəd", 3.5, "Közdə toyuq dönər, təndir çörəyində.", { customizable: "doner", recipe: "tendir kahi toyuq-doner pomidor", groups: [heat] }],
       ["toyuq", "Közdə toyuq dönər", "1 ədəd", 4.9, "Toyuq, tərəvəz, sous.", { customizable: "doner", recipe: "tendir kahi toyuq-doner pomidor teze-xiyar mayonez", groups: [kozBread("toyuq", ["Təndir çörəyi", 0], ["Lavaş", 0], ["Tombik", 0.5]), heat] }],
       ["pendirli-toyuq", "Pendirli toyuq dönər", "1 ədəd", 5.9, "Toyuq və ərimiş pendir.", { customizable: "doner", recipe: "tendir toyuq-doner pendir", groups: [kozBread("pendirli-toyuq", ["Təndir çörəyi", 0], ["Lavaş", 0]), heat] }],
@@ -1600,18 +1597,153 @@ export const menus: Record<string, Menu> = {
   bolmart: shelf,
   vumart: shelf,
   megastore: shelf,
-  sephora: {
-    Makiyaj: [
-      ["tus", "Kirpik tuşu", "10 ml", 38, "Həcm verən."],
-      ["kolge", "Göz kölgəsi palitrası", "88 rəng", 65, "Mat və parıltılı.", { was: 79 }],
-      ["pudra", "Səpələnən pudra", "15 q", 42, "Üç tonda.", { groups: [tone] }],
-      ["tonal", "BB krem", "30 ml", 55, "Yüngül tonal örtük.", { groups: [tone] }],
-      ["dirnaq", "Dırnaq lakı", "10 ml", 14, "Tez quruyur."],
+  olivia: {
+    "Hədiyyə dəstləri": [
+      ["vacay", "I Love Vacay All Day", "4 ədəd", 29.99, "Çantada hədiyyə dəsti.", { was: 99.99 }],
+      ["advent-12", "IDC Advent təqvimi, ətirlər", "12 ədəd", 29.99, "Yeni il hədiyyə dəsti, içində 12 kiçik ətir.", { was: 79.99 }],
+      ["ucla", "UCLA Blush Goal ətir dəsti", "1 dəst", 21.99, "Qadınlar üçün: bədən spreyi 150 ml, EDP ətir 50 ml.", { was: 59.99 }],
+      ["adp-damla", "ADP x Olivia Damla", "1 dəst", 18.99, "Qadınlar üçün ətir və qızılı sırğa.", { was: 49.99 }],
+      ["adp-cicek", "ADP x Olivia Çiçək", "1 dəst", 18.99, "Qadınlar üçün ətir və çiçək formalı qızılı sırğa.", { was: 49.99 }],
+      ["adp-saat", "ADP x Olivia APSR1-A9631", "1 dəst", 22.99, "Kişilər üçün ətir və qol saatı.", { was: 59.99 }],
+      ["star-child", "I Love Star Child", "2 ədəd", 14.99, "Ulduz formalı metal qutuda hədiyyə dəsti.", { was: 37.99 }],
+      ["nutcracker", "IDC Christmas Nutcracker", "340 ml", 8.99, "Əl sabunu, oyuncaq əsgər formalı qabda.", { was: 22.99 }],
+      ["vibe-tribe", "I Love Vibe Tribe", "5 ədəd", 39.99, "Hədiyyə dəsti.", { was: 98.99 }],
+      ["advent-24", "IDC Advent təqvimi", "24 ədəd", 35.99, "Yeni il hədiyyə dəsti.", { was: 79.99 }],
     ],
-    "Aksesuar və ətir": [
-      ["firca", "Makiyaj dəsti", "1 dəst", 89, "Fırçalar və palitra."],
-      ["kirpik", "Kirpik qıvırıcısı", "1 ədəd", 19, "Metal."],
-      ["chanel", "Chanel N°5", "50 ml", 245, "Eau de parfum."],
+    "Parfümeriya": [
+      ["iseo", "Aqua Di Polo 1987 Iseo", "50 ml", 7.99, "Qadın ətri, EDP.", { was: 29.99 }],
+      ["fioritura", "Aqua Di Polo 1987 Fioritura Green", "50 ml", 8.99, "Qadın ətri, EDP.", { was: 29.99 }],
+      ["gran-paradiso", "Aqua Di Polo 1987 Gran Paradiso Sport", "100 ml", 17.99, "Kişi ətri, EDP.", { was: 49.99 }],
+      ["hawaii", "Dilis Essence of the World Hawaii", "60 ml", 9.99, "Qadın ətri, EDP.", { was: 25.99 }],
+      ["toulon", "Pierre Cardin Toulon", "100 ml", 24.99, "Kişi ətri, EDP.", { was: 65.99 }],
+      ["free-spirit", "Berkeley Square London Free Spirit", "100 ml", 17.99, "Kişi ətri, EDP.", { was: 45.99 }],
+      ["navy-blue", "Berkeley Square London Navy Blue", "100 ml", 17.99, "Kişi ətri, EDP.", { was: 45.99 }],
+      ["bsq-sun", "Berkeley Square London Sun", "100 ml", 17.99, "Kişi ətri, EDP.", { was: 45.99 }],
+      ["euphoria", "Calvin Klein Euphoria Men", "100 ml", 69.99, "Kişi ətri, EDT.", { was: 179.99 }],
+    ],
+    "Kirpiklər üçün tuş": [
+      ["push-me-up", "Shu Push Me Up 102", "1 ədəd", 5.99, "Kirpik tuşu.", { was: 13.99 }],
+      ["hit-the-lash", "Shu Hit The Lash", "1 ədəd", 5.99, "Kirpik tuşu, beş rəngdə.", { was: 12.99, groups: [olSize("hit-the-lash", "Rəng", [["Qara 107", 0], ["Qəhvəyi 109", 0], ["Göy 110", 0], ["Bənövşəyi 111", 0], ["Qırmızı 113", 0]])] }],
+      ["blackwork", "Shu Blackwork 106", "1 ədəd", 5.99, "Kirpik tuşu, ultra qara.", { was: 12.99 }],
+      ["astro-glam", "Shu Astro Glam", "1 ədəd", 5.99, "Parıltılı kirpik tuşu.", { was: 12.99, groups: [olSize("astro-glam", "Rəng", [["Gold 01", 0], ["Silver 02", 0]])] }],
+      ["cheeky", "Paese Cheeky", "1 ədəd", 16.99, "Kirpik tuşu, qara.", { was: 35.99 }],
+    ],
+    "Tonal kremlər": [
+      ["matte-bone", "Shu Matte To The Bone", "1 ədəd", 9.99, "Tonal krem, dörd tonda.", { was: 24.99, groups: [group("ton", "Ton", "biri", [["345", 0], ["346", 0], ["347", 0], ["348", 0]])] }],
+      ["my-skin-dna", "Bellaoggi My Skin DNA 12H", "1 ədəd", 7.99, "Stik tonal krem, beş tonda.", { was: 19.99, groups: [olSize("my-skin-dna", "Ton", [["10N", 0], ["10C", 0], ["15N", 0], ["15C", 0], ["20C", 0]])] }],
+      ["my-skin-icon", "Paese My Skin Icon 2W", "1 ədəd", 24.99, "Tonal krem, Warm Beige tonu.", { was: 49.99 }],
+    ],
+    "Dodaq boyaları": [
+      ["glowypop", "Paese Glowypop", "1 ədəd", 8.99, "Dodaq boyası, altı tonda.", { was: 29.99, groups: [olSize("glowypop", "Ton", [["500", 0], ["501", 0], ["502", 0], ["503", 0], ["504", 0], ["505", 0]])] }],
+      ["deseo", "Ninelle Deseo", "1 ədəd", 5.99, "Dodaq boyası, dörd tonda.", { was: 17.99, groups: [olSize("deseo", "Ton", [["456 Soft Marsala", 0], ["458 Classic Pink", 0], ["453 Dark Ashed Pink", 0], ["452 Peach", 0]])] }],
+    ],
+    "Üz üçün kremlər": [
+      ["evo-mat", "Evoluderm Anti-Imperfections", "50 ml", 4.99, "Matlaşdırıcı üz kremi.", { was: 16.99 }],
+      ["graceday", "Graceday Tone Up Vita 15%", "50 ml", 5.99, "Tonlandırıcı üz kremi.", { was: 19.99 }],
+      ["evo-gunduz", "Evoluderm gündüz kremi", "50 ml", 4.99, "Nəmləndirici üz kremi.", { was: 14.99 }],
+      ["claire-lifting", "Claire Microbiome Balance Age Expert", "50 ml", 4.99, "Liftinq effektli üz kremi.", { was: 12.99 }],
+      ["claire-mat", "Claire Microbiome Balance, matlaşdırıcı", "50 ml", 4.99, "Üz kremi.", { was: 12.99 }],
+      ["claire-nem", "Claire Microbiome Balance, nəmləndirici", "50 ml", 4.99, "Üz kremi.", { was: 12.99 }],
+      ["greenlabel-cetene", "Greenlabel çətənə yağlı krem", "50 ml", 6.99, "Nəmləndirici üz kremi, sinklə.", { was: 17.69 }],
+      ["claire-gel", "Claire Microbiome Balance krem-gel", "150 ml", 3.99, "Üz yumaq üçün.", { was: 9.99 }],
+      ["cetaphil-uz", "Cetaphil üz kremi", "88 ml", 9.99, "Nəmləndirici.", { was: 59.99 }],
+      ["cetaphil-krem", "Cetaphil nəmləndirici krem", "85 q", 9.99, "Üz və bədən üçün.", { was: 39.99 }],
+    ],
+    "Serumlar": [
+      ["pyunkang-ampula", "Pyunkang Yul Basic ampula", "100 ml", 9.99, "Üz üçün nəmləndirici ampula.", { was: 49.99 }],
+      ["evo-aloe", "Evoluderm Aloe Vera", "30 ml", 5.99, "Nəmləndirici üz serumu.", { was: 24.99 }],
+      ["pyunkang-calming", "Pyunkang Yul Calming", "30 ml", 9.99, "Nəmləndirici üz serumu.", { was: 34.99 }],
+      ["skinologist", "Cosmed Skinologist 2% BHA", "100 ml", 19.99, "Serum-tonik, qara nöqtələrə qarşı.", { was: 49.99 }],
+      ["pyunkang-basic", "Pyunkang Yul Basic", "9 ml", 2.99, "Nəmləndirici üz serumu.", { was: 6.99 }],
+      ["skin-boost", "JMSolution Skin Boost", "30 ml", 14.99, "Üz serumu, 3% hialuron.", { was: 29.99 }],
+      ["cosmo-hialuron", "Cosmogenesis hialuron turşusu", "30 ml", 11.99, "İntensiv nəmləndirici üz serumu.", { was: 19.99 }],
+      ["cosmo-niasinamid", "Cosmogenesis niasinamid", "30 ml", 11.99, "Məsamələri sıxlaşdıran üz serumu.", { was: 19.99 }],
+      ["cosmo-vitamin-c", "Cosmogenesis C vitamini", "30 ml", 11.99, "Dəriyə parlaqlıq verən üz serumu.", { was: 19.99 }],
+      ["cream-co", "Cream Co hialuron və peptid", "30 ml", 11.99, "Üz serumu.", { was: 19.89 }],
+    ],
+    "Maskalar": [
+      ["elen-maska", "Elen Cosmetics E vitaminli maska", "25 ml", 0.99, "Parça üz maskası.", { was: 3.49 }],
+      ["yes-to-selfie", "Miss Organic Yes To Selfie", "50 ml", 2.99, "Təravətləndirici üz maskası.", { was: 8.49 }],
+      ["jamaica", "Miss Organic Jamaica Lifting", "50 ml", 2.99, "Dartıcı üz maskası.", { was: 8.49 }],
+      ["banana-bowl", "Miss Organic Banana Bowl", "50 ml", 2.99, "Ekstra qidalandırıcı üz maskası.", { was: 8.49 }],
+      ["one-love", "Miss Organic One Love", "50 ml", 2.99, "5-i 1-də üz maskası.", { was: 8.49 }],
+      ["skin-rehab", "Miss Organic Skin Rehab", "50 ml", 2.99, "Gecə üçün nəmləndirici üz maskası.", { was: 8.49 }],
+      ["bd-bal", "Beautyderm bal və propolis maskası", "25 ml", 1.99, "Parça üz maskası.", { was: 4.99 }],
+      ["bd-qizil", "Beautyderm qızıllı maska", "25 ml", 1.99, "Cavanlaşdırıcı parça üz maskası.", { was: 4.99 }],
+      ["bd-detoks", "Beautyderm qara detoks maskası", "25 ml", 1.99, "Parça üz maskası.", { was: 4.99 }],
+      ["bd-bubble", "Beautyderm Bubble hialuron maskası", "25 ml", 1.99, "Parça üz maskası.", { was: 4.99, image: "/foods/olivia/bd-detoks.webp" }],
+    ],
+    "Şampunlar": [
+      ["top-society", "Top Society şampunu", "500 ml", 2.99, "Zeytun yağı ilə.", { was: 6.99 }],
+      ["libera-yellow", "Libera e Bella Anti-Yellow şampunu", "300 ml", 6.99, "Oyster. Sarı çalara qarşı.", { was: 13.99 }],
+      ["libera-arqan", "Libera e Bella arqanlı şampun", "300 ml", 4.99, "Oyster. 2-si 1-də, nəmləndirici.", { was: 9.99 }],
+      ["libera-keratin", "Libera e Bella keratinli şampun", "300 ml", 4.99, "Oyster. Bərpaedici.", { was: 9.99 }],
+      ["libera-pantenol", "Libera e Bella pantenollu şampun", "300 ml", 4.99, "Oyster. Buruq saçlar üçün.", { was: 9.99 }],
+      ["libera-ipek", "Libera e Bella ipək zülallı şampun", "300 ml", 4.99, "Oyster. Hamarlaşdırıcı.", { was: 9.99 }],
+      ["elidor", "Elidor Braziliya keratini", "400 ml", 6.29, "Şampun.", { was: 11.99 }],
+      ["only-bio", "Only Bio Extra Virgin", "350 ml", 7.99, "Şampun. Saça parlaqlıq verir, rəngini qoruyur.", { was: 14.99 }],
+      ["deep-fresh", "Deep Fresh keratinli şampun", "400 ml", 2.99, "Sulfatsız, bərpaedici.", { was: 5.49 }],
+      ["iva-natura", "Iva Natura şampunu", "350 ml", 10.99, "Qidalandırıcı, saç tökülməsinə qarşı.", { was: 19.99 }],
+    ],
+    "Saç üçün maskalar": [
+      ["ht-sebum", "Hair Trend Sebum Control", "400 ml", 6.99, "Yağlı saçlar üçün maska.", { was: 13.99 }],
+      ["libera-maska", "Libera e Bella Anti-Yellow maskası", "200 ml", 6.99, "Oyster. Sarı çalara qarşı.", { was: 13.99 }],
+      ["maska-360", "360 Hair Professional maskası", "50 ml", 22.99, "Bərpaedici, istidən qoruyan.", { was: 36.99 }],
+      ["laxe-zedeli", "Laxe Professional Braziliya keratini, zədələnmiş saçlar üçün", "1 dəst", 15.99, "Düzləşdirici saç baxımı dəsti.", { was: 25.59 }],
+      ["laxe-yagli", "Laxe Professional Braziliya keratini, yağlı saçlar üçün", "1 dəst", 15.99, "Düzləşdirici saç baxımı dəsti.", { was: 25.59 }],
+      ["laxe-quru", "Laxe Professional saç proteini, parlaqlıq terapiyası", "50 q", 7.99, "Quru və cansız saçlar üçün.", { was: 12.99 }],
+      ["laxe-zeif", "Laxe Professional saç proteini, qoruma terapiyası", "50 q", 7.99, "Tökülən, zəif telli saçlar üçün.", { was: 12.99 }],
+      ["laxe-hecm", "Laxe Professional saç proteini, baxım terapiyası", "50 q", 7.99, "Zədələnmiş, həcmlənən saçlar üçün.", { was: 12.99 }],
+      ["evo-monoi", "Evoluderm monoi yağlı maska", "500 ml", 14.99, "Nəmləndirici saç maskası.", { was: 24.29 }],
+      ["evo-genegercek", "Evoluderm gənəgərçək yağlı maska", "500 ml", 14.99, "Bərpaedici saç maskası.", { was: 24.29 }],
+    ],
+    "Əl üçün kremlər": [
+      ["royal-flowers", "Royal Flowers krem-flüid", "24 ml", 1.99, "Əlləri nəmləndirir və yumşaldır.", { was: 3.99 }],
+      ["chupa-chups", "Chupa Chups Tutti Cool Cola", "50 ml", 2.99, "Əl kremi.", { was: 5.99 }],
+      ["bd-kollagen", "Beautyderm əl kremi, kollagen və şi yağı", "75 ml", 3.99, "Gecə üçün, qidalandırıcı.", { was: 6.99 }],
+      ["bd-badam", "Beautyderm əl kremi, badam və pantenol", "75 ml", 3.99, "Yumşaldıcı.", { was: 6.99 }],
+      ["bd-makadamiya", "Beautyderm əl kremi, makadamiya və pambıq", "82 ml", 3.99, "Əl kremi.", { was: 6.99 }],
+      ["bd-hialuron", "Beautyderm əl kremi, hialuron və zeytun yağı", "75 ml", 3.99, "Nəmləndirici.", { was: 6.99 }],
+      ["marine-pearl", "JMSolution Marine Luminous Pearl", "2 ədəd", 8.99, "Əl kremi dəsti.", { was: 14.99 }],
+      ["elen-nem", "Elen əl kremi, nəmləndirici", "75 ml", 3.99, "Əl kremi.", { was: 6.49 }],
+      ["elen-yumsaq", "Elen əl kremi, yumşaldıcı", "75 ml", 3.99, "Əl kremi.", { was: 6.49 }],
+      ["elen-qida", "Elen əl kremi, qidalandırıcı", "75 ml", 3.99, "Şi yağı və hialuron ilə.", { was: 6.49 }],
+    ],
+    "Bədənə qulluq": [
+      ["miss-crazy", "7 Days Miss Crazy skrabı", "200 q", 3.99, "Bədən skrabı.", { was: 16.49 }],
+      ["beauty-week", "7 Days My Beauty Week skrabı", "250 q", 3.99, "Bədən skrabı, qəhvə və çətənə ilə.", { was: 14.99 }],
+      ["dion-albali", "Dion London losyonu, yapon albalı çiçəyi", "500 ml", 4.99, "Bədən losyonu.", { was: 18.99 }],
+      ["dion-nektarin", "Dion London losyonu, nektarin və qreypfrut", "500 ml", 4.99, "Bədən losyonu.", { was: 18.99 }],
+      ["dion-gul", "Dion London spreyi, ingilis gülü", "300 ml", 4.99, "Bədən spreyi.", { was: 15.99 }],
+      ["dion-okean", "Dion London spreyi, okean mehi", "300 ml", 4.99, "Bədən spreyi.", { was: 15.99 }],
+      ["dion-sprey-nektarin", "Dion London spreyi, nektarin və qreypfrut", "300 ml", 4.99, "Bədən spreyi.", { was: 15.99 }],
+      ["yag-itburnu", "Greenlabel itburnu toxumu yağı", "20 ml", 3.99, "Təbii yağ.", { was: 12.99 }],
+      ["yag-erik", "Greenlabel ərik tumu yağı", "20 ml", 3.99, "Təbii yağ.", { was: 9.99 }],
+      ["yag-cay", "Greenlabel çay ağacı yağı", "20 ml", 7.79, "Təbii yağ.", { was: 18.99 }],
+    ],
+    "Uşaqlar üçün": [
+      ["unicorn", "Lionesse Unicorn 4996", "1 ədəd", 1.99, "Uşaq saç fırçası.", { was: 8.99 }],
+      ["bd-yag", "Beautyderm uşaq yağı", "150 ml", 2.99, "0 yaşdan.", { was: 10.89 }],
+      ["bd-talk", "Beautyderm Baby talkı", "100 q", 2.99, "Uşaqlar üçün.", { was: 7.99 }],
+      ["dis-sapi", "Longa Vita diş sapı", "40 ədəd", 3.49, "Uşaqlar üçün, 3 yaşdan.", { was: 9.49 }],
+      ["belle", "Lorenay Belle", "300 ml", 6.49, "3-ü 1-də: şampun, gel, kondisioner.", { was: 15.99 }],
+      ["ariel", "Lorenay Ariel", "300 ml", 6.49, "3-ü 1-də: şampun, gel, kondisioner.", { was: 15.99 }],
+      ["stitch", "Lorenay Stitch", "4 q", 2.29, "Uşaqlar üçün dodaq balzamı.", { was: 4.99 }],
+      ["daraq", "Lionesse 2010", "1 dəst", 3.99, "Uşaqlar üçün daraq və fırça.", { was: 6.59 }],
+      ["paw-patrol", "Longa Vita Paw Patrol T-1057", "1 ədəd", 4.99, "Uşaq diş fırçası, 0 yaşdan.", { was: 7.99 }],
+      ["barbie", "Lorenay Barbie", "75 ml", 4.99, "Uşaq diş məcunu.", { was: 7.99 }],
+    ],
+    "Kişilər üçün": [
+      ["datta", "Tulipan Negro Datta Sport", "75 ml", 3.99, "Stik dezodorant.", { was: 10.99 }],
+      ["egos-nature", "EGOS Nature", "285 ml", 3.99, "Təraşdan sonra sakitləşdirici losyon.", { was: 7.99 }],
+      ["egos-fresh", "EGOS Fresh", "285 ml", 3.99, "Təraşdan sonra sakitləşdirici losyon.", { was: 7.99 }],
+      ["egos-energy", "EGOS Energy", "285 ml", 3.99, "Təraşdan sonra sakitləşdirici losyon.", { was: 7.99 }],
+      ["sts-sport", "Shower To Shower Fresh Sport", "50 ml", 2.99, "Diyircəkli dezodorant.", { was: 5.99 }],
+      ["sts-cool", "Shower To Shower Intense Cool", "50 ml", 2.99, "Diyircəkli dezodorant.", { was: 5.99 }],
+      ["sts-extreme", "Shower To Shower Extreme Fresh", "50 ml", 2.99, "Diyircəkli dezodorant.", { was: 5.99 }],
+      ["ht-barbers", "Hair Trend Barbers", "300 ml", 9.99, "Saç və saqqal üçün şampun, 2-si 1-də.", { was: 17.89 }],
+      ["rexona-guven", "Rexona Clinical 96H, quruluq və özgüvən", "150 ml", 9.99, "Sprey dezodorant.", { was: 17.99 }],
+      ["rexona-gorunmez", "Rexona Clinical 96H, görünməz qoruma", "150 ml", 9.99, "Sprey dezodorant.", { was: 17.99 }],
     ],
   },
   loccitane: {

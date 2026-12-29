@@ -4,7 +4,7 @@ import sharp from "sharp";
 
 /** Qovluqdakı şəkillər, əvvəlindəki nömrəyə görə düzülmüş */
 export const filesOf = (dir) =>
-  fs.readdirSync(dir).filter((f) => /\.(jpe?g|png|webp|avif)$/i.test(f)).map((f) => ({ name: f, no: parseInt(f), path: path.join(dir, f) }))
+  fs.readdirSync(dir).filter((f) => /\.(jpe?g|png|webp|avif|gif)$/i.test(f)).map((f) => ({ name: f, no: parseInt(f), path: path.join(dir, f) }))
     .sort((a, b) => (a.no || 0) - (b.no || 0) || a.name.localeCompare(b.name));
 
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);

@@ -13,13 +13,24 @@
 .lead { margin-top: .4rem; color: var(--muted); font-size: 1.125rem; }
 .garden { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr); gap: 20px; margin-top: 1.2rem; }
 /* Fon Blender-də ağacla eyni kamera və işıqla çəkilib: dibçəyin kölgəsi fondadır, ona görə .plant hündürlüyün düz 90%-i olmalı və aşağıya söykənməlidir */
-.scene { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: end center; height: clamp(520px, 74vh, 680px); border-radius: 26px; background: #9fd3e6 url("/lomiozio/sehne.webp") center bottom / cover no-repeat; }
+.scene { --h: clamp(520px, 74vh, 680px); position: relative; isolation: isolate; container-type: inline-size; overflow: hidden; display: grid; place-items: end center; height: var(--h); border-radius: 26px; background: #9fd3e6; }
+.scene::before { content: ""; position: absolute; z-index: -1; inset: 0; background: url("/lomiozio/sehne.webp") calc(50% - var(--shift)) bottom / cover no-repeat; transition: background-position .6s; }
+/* Dar ekranda susəpən görünsün deyə, səhnə bir az sola sürüşür. Fidan gözləyəndə yer ona lazımdır. */
+.scene { --shift: clamp(0px, var(--h) * .565 - 50cqw, var(--h) * .15); }
+.scene:has(.sapling) { --shift: 0px; }
 .scene::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35), inset 0 -60px 60px -50px rgb(70 30 5 / .35); pointer-events: none; }
-.plant { position: relative; height: 90%; aspect-ratio: 700 / 1080; }
+.plant { position: relative; height: 90%; aspect-ratio: 700 / 1080; translate: calc(var(--shift) * -1); transition: translate .6s; }
 .pop { position: absolute; inset: 0; transform-origin: 50% 91%; }
 .pop > img { width: 100%; height: 100%; }
 /* Sulama: kətanın fondakı yeri lib/watering.ts-dəki VIEW ilə eynidir, burada .plant 595 × 918 pikseldir */
-.water { position: absolute; z-index: 1; left: 30.84%; top: 18.3%; width: 154.62%; height: 71.9%; max-width: none; pointer-events: none; }
+.water { position: absolute; z-index: 1; left: 14.03%; top: 3.05%; width: 171.43%; height: 87.15%; max-width: none; pointer-events: none; }
+/* Fondakı susəpənin yeri: buradan tutulur */
+.can { position: absolute; z-index: 2; left: 95%; top: 58%; width: 68%; height: 33%; padding: 0; border: 0; border-radius: 24px; background: none; cursor: grab; touch-action: none; user-select: none; -webkit-touch-callout: none; }
+.can:active { cursor: grabbing; }
+.can span { position: absolute; left: 28%; bottom: 93%; padding: .3rem .8rem; border-radius: 99px; background: #fff; color: #9c1249; font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 12px rgb(0 0 0 / .18); transform: translateX(-50%); }
+.scene:has(.sapling) .can span { display: none; }
+/* Torpaqda gübrə su gözləyir: yazı dibçəyə tərəf çağırır */
+.can span[data-dry] { background: #9c1249; color: #fff; animation: pull 1.4s ease-in-out infinite; }
 /* Yığılanda düşən limonlar */
 .lemons img { position: absolute; width: 9.6%; height: auto; transform: translate(-50%, -50%); animation: fall 1.15s calc(var(--i) * 80ms) both; }
 /* Alınmış fidan (Sapling.tsx): saxsı dibçək yerində qalır, fidan əllə aparılır */
@@ -67,6 +78,7 @@
 .rules li::marker { color: var(--pink-text); }
 
 @keyframes pop { from { transform: scale(.95, .92); } }
+@keyframes pull { 50% { translate: -12px 0; } }
 @keyframes sway { 0%, 40%, 100% { rotate: 0deg; } 10%, 30% { rotate: 2.5deg; } 20% { rotate: -2.5deg; } }
 @keyframes fall { 0% { animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 55% { top: 87%; animation-timing-function: ease-out; } 68% { top: 82%; animation-timing-function: ease-in; } 80% { top: 87%; opacity: 1; } 100% { top: 87%; opacity: 0; } }
 @keyframes say { 0% { transform: translateY(14px); opacity: 0; } 10%, 80% { transform: none; opacity: 1; } to { opacity: 0; } }
@@ -79,9 +91,9 @@
 }
 @media (max-width: 860px) {
   .garden { grid-template-columns: minmax(0, 1fr); }
-  .scene { height: min(128vw, 560px); }
+  .scene { --h: min(128vw, 560px); }
   .card > img { right: -2%; }
   .card p { max-width: 9em; }
 }
 @media (max-width: 420px) { .shop li { grid-template-columns: 52px minmax(0, 1fr) auto; gap: .7rem; } .pic { width: 52px; height: 52px; } .pic img { max-width: 42px; max-height: 42px; } }
-@media (prefers-reduced-motion: reduce) { .sapling, .tree, .lemons img, .note span { animation: none !important; } .tree, .clay { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sapling, .tree, .can span, .lemons img, .note span { animation: none !important; } .tree, .clay, .plant, .scene::before { transition: none !important; } }

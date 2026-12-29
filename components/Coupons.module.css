@@ -1,0 +1,42 @@
+.lead { margin-top: .4rem; font-size: 1.0625rem; color: var(--muted); }
+.list { display: grid; gap: .8rem; max-width: 860px; margin-top: 1.4rem; }
+.list li { --surface: var(--card); --surface-hover: var(--card-btn); --line: var(--card-line); display: grid; grid-template-columns: 148px 1fr auto; align-items: center; gap: .8rem 1.4rem; overflow: hidden; padding-right: 1.3rem; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
+.list li[data-on] { border-color: var(--pink-text); }
+/* Kuponun qoparılan hissəsi: qırıq xətt */
+.value { align-self: stretch; display: grid; align-content: center; justify-items: center; padding: 1.3rem .8rem; border-right: 2px dashed var(--card); background: var(--pink); color: #fff; font-weight: 600; }
+.value b { font-size: 30px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+.list li[data-dead] .value { background: var(--card-btn); color: var(--muted); }
+.text { min-width: 0; padding: 1rem 0; line-height: 1.4; }
+.text h2 { font-size: 19px; font-weight: 700; line-height: 1.3; }
+.text p { margin-top: .25rem; color: var(--muted); }
+.text p b { color: var(--ink); }
+.text .state { font-weight: 600; }
+.text .state[data-good] { display: flex; align-items: center; gap: .4rem; color: var(--pink-text); }
+.next { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; max-width: 860px; margin-top: 1.2rem; }
+.next p { font-weight: 600; }
+.next p:empty { display: none; }
+
+/* Səbətdə məhsulların üstündəki sıra */
+.tools { flex: none; }
+.tools > :global(.rail-arrows) { margin-left: .7rem; }
+.strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min(84%, 300px), 1fr); column-gap: 12px; overflow-x: auto; margin-top: .5rem; scroll-snap-type: x proximity; scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
+.strip li { display: grid; grid-template-columns: 92px 1fr; min-width: 0; overflow: hidden; scroll-snap-align: start; border: 1px solid var(--card-line); border-radius: 16px; background: var(--card); }
+.strip li > div { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: .7rem .9rem .3rem; }
+.strip .value { padding: .7rem .4rem; border-color: var(--card); background: var(--surface); color: var(--pink-text); font-size: 13px; }
+.strip .value b { font-size: 21px; }
+.strip h3 { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.3; }
+.strip div > p { margin-top: .2rem; font-size: 14px; line-height: 1.35; color: var(--muted); }
+.strip p[data-good] { color: var(--pink-text); font-weight: 600; }
+.strip button { min-height: 44px; margin: auto -.5rem 0; padding: 0 .5rem; color: var(--pink-text); font-weight: 700; }
+.strip button:hover { text-decoration: underline; text-underline-offset: .25em; }
+.strip button:focus-visible { outline-offset: -3px; }
+.strip li[data-on] { border-color: var(--pink-text); }
+.strip li[data-on] .value { background: var(--pink); color: #fff; }
+
+@media (max-width: 640px) {
+  .list li { grid-template-columns: 104px 1fr; gap: 0 1rem; padding-right: 1rem; }
+  .list .value { grid-row: 1 / span 2; padding: 1rem .5rem; font-size: 14px; }
+  .list .value b { font-size: 23px; }
+  .list li > button { justify-self: start; margin-bottom: 1rem; }
+}

@@ -3,6 +3,8 @@
 .price { display: flex; align-items: baseline; gap: .6rem; margin: .2rem 0 .7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .price b { color: var(--pink-text); font-size: 19px; }
 .from { color: var(--muted); }
+/* Tərkibin yanında müştərinin əlavələri */
+.added { color: var(--pink-text); font-weight: 600; }
 .body fieldset { min-width: 0; padding: 0; border: 0; margin: 1.4rem 0 0; }
 .body legend { padding: 0; font-weight: 700; margin-bottom: .2rem; }
 .body legend small { margin-left: .5rem; font-weight: 400; font-size: 14px; color: var(--muted); }
@@ -20,7 +22,7 @@
 /* Şəkilli seçimlər */
 .body .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: .5rem; }
 .tiles legend { margin-bottom: .6rem; }
-.body .tiles label { position: relative; display: flex; flex-direction: column; justify-content: flex-start; gap: .1rem; min-height: 0; padding: .35rem .25rem .45rem; border: 1px solid var(--line); border-radius: 13px; background: var(--card); font-size: 12.5px; line-height: 1.2; text-align: center; transition: background .15s, border-color .15s; }
+.body .tiles label { --surface: var(--card); --surface-hover: var(--card-btn); --line: var(--card-line); position: relative; display: flex; flex-direction: column; justify-content: flex-start; gap: .1rem; min-height: 0; padding: .35rem .25rem .45rem; border: 1px solid var(--line); border-radius: 13px; background: var(--card); font-size: 12.5px; line-height: 1.2; text-align: center; transition: background .15s, border-color .15s; }
 .body .tiles label:hover { background: var(--card-hover); color: inherit; }
 .tiles img { width: 48px; height: 48px; object-fit: contain; }
 .body .tiles label > span { max-width: 100%; overflow-wrap: anywhere; }
@@ -81,5 +83,3 @@
 
 .mode { margin: .2rem 0 .85rem; padding: .65rem 1rem; border-radius: 99px; color: var(--pink-text); border: 1px solid currentColor; font-weight: 700; }
 .mode:is([data-fold], [data-table]) { margin-right: .7rem; }
-.replay { margin: .2rem .7rem .85rem 0; padding: .65rem 1rem; border-radius: 99px; background: var(--pink); color: white; font-weight: 700; }
-@media (prefers-reduced-motion: reduce) { .replay { display: none; } }

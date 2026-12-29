@@ -14,6 +14,7 @@ import { useRoll } from "@/lib/useRoll";
 import CategoryIcon from "./CategoryIcon";
 import Icon from "./Icon";
 import Login from "./Login";
+import Logo from "./Logo";
 import NoticeWatch from "./NoticeWatch";
 import PlaceDialog, { useFirstAsk } from "./PlaceDialog";
 import Radio from "./Radio";
@@ -55,11 +56,7 @@ export default function Header() {
 
   return (
     <header className="header" ref={ref}>
-      <Link className="logo" href="/" aria-label="ozio – ana səhifə">
-        <svg aria-hidden="true">
-          <use href="/icons.svg#logo" />
-        </svg>
-      </Link>
+      <Logo />
 
       <div className={menuOpen ? "menu is-open" : "menu"} id="menu">
         <button className="loc-btn" type="button" aria-haspopup="dialog" onClick={() => { closeAll(); setAsking(true); }}>
@@ -123,6 +120,7 @@ export default function Header() {
             <div className="dropdown-panel user-panel" id="user-panel">
               <p><b>{user.name}</b>{user.phone}</p>
               <Link href="/sifarisler" onClick={closeAll}><Icon name="bag" />Sifarişlərim</Link>
+              <Link href="/kuponlar" onClick={closeAll}><Icon name="percent" />Kuponlarım</Link>
               <Link href="/hediyye" onClick={closeAll}><Icon name="heart" />Hədiyyə göndər</Link>
               <Link href="/kuryer" onClick={closeAll}><Icon name="moped" />{courier ? `Kuryer rejimi: ${courier.on ? "aktiv" : "söndürülüb"}` : "Kuryer ol"}</Link>
               <button type="button" onClick={() => { closeAll(); logOut(); }}><Icon name="lock" />Hesabdan çıx</button>

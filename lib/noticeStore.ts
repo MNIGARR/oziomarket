@@ -4,7 +4,7 @@ import { list, persist, str, whole } from "./persist";
 /** id təkrarlanmır: eyni hadisə iki dəfə yazılmır. quiet: müştəri bunu özü edib, ekranın yuxarısında göstərilmir. */
 export type Notice = { id: string; at: number; icon: string; title: string; text: string; href: string; read?: boolean; quiet?: boolean };
 
-/** Qeydiyyat hədiyyəsi: getdiyi səhifə kuponu göstərmir, ona görə yalnız basılanda oxunmuş sayılır */
+/** Qeydiyyat hədiyyəsi: kupon Kuponlarım səhifəsindədir */
 export const WELCOME = "xos-geldiniz";
 const MAX = 50;
 const GUEST = "qonaq";

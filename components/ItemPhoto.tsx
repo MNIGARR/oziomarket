@@ -18,10 +18,11 @@ export function sceneOf(item: Item, chosen: string[], finished = true, open = fa
 
 function foodOf(item: Item, chosen: string[], finished: boolean, open: boolean) {
   const choices = choicesOf(item, chosen);
-  const pics = choices.flatMap((c) => (c.without ? [] : c.pic ?? []));
-  if (item.customizable && item.recipe) return recipeScene(item.customizable, item.recipe, pics, item.id, choices.flatMap((c) => c.without ?? []), open);
-  if (item.build) return buildScene(item.build, pics, finished, open);
-  return item.groups?.some((g) => g.choices.some((c) => c.pic)) ? photoScene(imageOf(item, chosen), pics) : undefined;
+  /** Seçimlərin şəkilləri, qrupun id-sinə görə */
+  const picsOf = (test: RegExp) => item.groups?.filter((g) => test.test(g.id)).flatMap((g) => g.choices).filter((c) => !c.without && chosen.includes(c.id)).flatMap((c) => c.pic ?? []) ?? [];
+  if (item.customizable && item.recipe) return recipeScene(item.customizable, item.recipe, picsOf(/^(?!elave)/), picsOf(/^elave/), item.id, choices.flatMap((c) => c.without ?? []), open);
+  if (item.build) return buildScene(item.build, picsOf(/^(?!elave-sous$)/), picsOf(/^elave-sous$/), finished, open);
+  return item.groups?.some((g) => g.choices.some((c) => c.pic)) ? photoScene(imageOf(item, chosen), picsOf(/^/)) : undefined;
 }
 
 /** Məhsulun 3D görünüşü. Hələlik yalnız burgerlərin modeli var, qalanlarında undefined. */

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useCart } from "@/lib/cartStore";
-import { WELCOME, readNotices, useNotices, type Notice } from "@/lib/noticeStore";
+import { readNotices, useNotices, type Notice } from "@/lib/noticeStore";
 import { useDemoRun } from "@/lib/useDemoRun";
 import Toast from "./Toast";
 
@@ -19,7 +19,7 @@ function Watch({ notices }: { notices: Notice[] }) {
   useDemoRun(useCart().orders);
 
   useEffect(() => {
-    const here = (n: Notice) => n.href === path && n.id !== WELCOME;
+    const here = (n: Notice) => n.href === path;
     if (notices.some((n) => !n.read && here(n))) readNotices(here);
     // Eyni anda bir neçəsi gəlibsə, birincisi: çatdırılma sandıqdan əvvəl
     const fresh = notices.filter((n) => !seen.current.has(n.id) && !n.quiet && n.href !== path).at(-1);

@@ -23,7 +23,6 @@ const TableView = dynamic(() => import("./TableView"), { ssr: false });
 
 export default function ProductDialog({ item: p, onClose }: { item: Item; onClose: () => void }) {
   const groups = p.groups ?? [];
-  const [replay, setReplay] = useState(0);
   const [step, setStep] = useState(0);
   /** Bükülmüş rollun, bağlı dönərin içinə baxmaq */
   const [open, setOpen] = useState(false);
@@ -75,6 +74,10 @@ export default function ProductDialog({ item: p, onClose }: { item: Item; onClos
   /** Məhsulun ölçüsü seçimdirsə ("25 sm", "30 sm"), qiymətin yanında seçilmişi yazılır */
   const lower = (s: string) => s.toLocaleLowerCase("az");
   const size = groups.find((g) => g.required && lower(g.choices[0].name) === lower(p.unit))?.choices.find((c) => chosen.includes(c.id));
+  /** Mətndəki tərkibin yanında yazılan əlavələr. Özü yığanda seçilmiş bütün inqrediyentlərdir. */
+  const names = groups.filter((g) => p.build || g.id.startsWith("elave")).flatMap((g) => g.choices.map((c) => (/^(bulka|xemir)$/.test(g.id) ? { ...c, name: `${c.name} ${g.name}` } : c))) // "sadə bulka"
+    .filter((c) => c.pic && !c.without && !/^(soussuz|pendirsiz)$/.test(c.pic) && chosen.includes(c.id)).map((c) => lower(c.name).replace(/^əlavə /, ""));
+  const added = [...new Set(names)].map((name) => { const n = names.filter((x) => x === name).length; return n > 1 ? `${name} ×${n}` : name; });
   const add = (e: MouseEvent) => {
     if (!choicesValid(p, chosen)) return;
     flyToBasket(e.currentTarget.closest("dialog")?.querySelector("canvas, img"), { src: imageOf(p, chosen) });
@@ -86,12 +89,11 @@ export default function ProductDialog({ item: p, onClose }: { item: Item; onClos
     <>
       <div className="fav-title"><h2>{p.name}</h2><FavButton kind="items" id={p.id} name={p.name} /></div>
       <p className={css.price}><b>{p.build && !chosen.length ? `${money(p.price)}-dan` : money(price)}</b>{p.was && <s>{money(p.was + price - p.price)}</s>}<span>{size?.name ?? p.unit}</span></p>
-      {p.recipe && <button type="button" className={css.replay} onClick={() => { setOpen(false); setReplay(n => n + 1); }}>↻ Yenidən göstər</button>}
       {scene?.fold && missing < 0 && <button type="button" className={css.mode} data-fold onClick={() => setOpen(!open)}>
         {!open ? "İçinə bax" : scene.fold.whole ? "Bük" : "Bağla"}
       </button>}
       {food && <button type="button" className={css.mode} data-table onClick={() => setTable(true)}>Masamda göstər</button>}
-      <p>{p.text}</p>
+      <p>{p.text}{added.length > 0 && <b className={css.added}> +{"\u00a0"}{added.join(", ")}</b>}</p>
       <p className={css.from}>{venueOf(venueIdOf(p))?.name}</p>
     </>
   );
@@ -138,7 +140,7 @@ export default function ProductDialog({ item: p, onClose }: { item: Item; onClos
       <div className={css.board} data-plain={plain || undefined} style={table ? { display: "none" } : undefined}>
         <div className={css.dish}>
           <div className={css.stage}>
-            {scene ? <FoodStack key={replay} scene={scene} /> : <img className={css.photo} src={imageOf(p, chosen)} alt="" width={480} height={360} />}
+            {scene ? <FoodStack scene={scene} /> : <img className={css.photo} src={imageOf(p, chosen)} alt="" width={480} height={360} />}
           </div>
           {!plain && <div className={css.body}>{about}</div>}
         </div>

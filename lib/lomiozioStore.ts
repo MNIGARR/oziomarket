@@ -12,6 +12,7 @@ const { get, set, use } = persist<Garden>("ozio-lomiozio", NEW, (saved) => ({
   fed: Math.min(EXTRA, whole(saved.fed)),
   gubre: whole(saved.gubre),
   vitamin: whole(saved.vitamin),
+  dry: saved.tree === "planted" && whole(saved.grown) < RIPE && (saved.dry === "gubre" || saved.dry === "vitamin") ? saved.dry : null,
   harvests: whole(saved.harvests),
 }));
 
@@ -37,11 +38,19 @@ export function plant() {
   if (get().tree === "bought") set({ tree: "planted" });
 }
 
+/** Gübrə və ya vitamin torpağa tökülür, təsiri waterTree-dən sonra olur */
 export function giveCare(care: Care) {
   const g = get();
   if (g.tree !== "planted" || careProblem(g, care)) return false;
-  set({ bonus: g.bonus - PRICE[care], [care]: g[care] - 1, ...(care === "gubre" ? { grown: g.grown + 1 } : { fed: g.fed + 1 }) });
+  set({ bonus: g.bonus - PRICE[care], [care]: g[care] - 1, dry: care });
   return true;
+}
+
+/** Ağac sulandı. Torpaqda gübrə və ya vitamin vardısa, işə düşür və qaytarılır */
+export function waterTree() {
+  const g = get();
+  if (g.dry) set({ dry: null, ...(g.dry === "gubre" ? { grown: g.grown + 1 } : { fed: g.fed + 1 }) });
+  return g.dry;
 }
 
 /** Yığılan limonların sayını qaytarır */

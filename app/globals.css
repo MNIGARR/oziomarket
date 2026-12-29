@@ -19,10 +19,13 @@
   --bar: #fff;
   --surface: #faecee;
   --surface-hover: #f4dce2;
-  /* Kartlar: demək olar ağ, kənarı nazik xətlə seçilir */
-  --card: #fffdfd;
-  --card-hover: #fcf1f3;
-  --card-edge: 0 0 0 1px #f2e2e6, 0 2px 8px rgb(90 20 45 / .06);
+  /* Kartlar ağdır, kənarı və düymələri çəhrayısız bozdur. İçində --surface və --line işlənən kart
+     onları bu rənglərlə əvəz edir (məsələn, ui.module.css, .panel) */
+  --card: #fff;
+  --card-hover: #f9f7f6;
+  --card-btn: #f2eeed;
+  --card-line: #e8e3e2;
+  --card-edge: 0 0 0 1px var(--card-line), 0 2px 8px rgb(40 30 30 / .05);
   --line: #e6cad2;
   /* Mətn */
   --ink: #2a151d;
@@ -62,9 +65,10 @@ img { display: block; }
   position: sticky; top: 0; z-index: 20;
   height: calc(72 * var(--u)); padding: 0 var(--edge);
   display: flex; align-items: center; background: var(--bar); border-bottom: 1px solid var(--line); font-stretch: 79%;
+  overflow-x: clip; /* loqo motor kimi kənara çıxanda səhifə enlənmir */
 }
-.logo svg { display: block; width: calc(139 * var(--u)); height: calc(62 * var(--u)); fill: var(--pink); }
-.logo { flex: none; margin-right: calc(30 * var(--u)); }
+.logo svg { display: block; width: calc(139 * var(--u)); height: calc(62 * var(--u)); fill: var(--pink); overflow: visible; pointer-events: none; }
+.logo { position: relative; z-index: 1; flex: none; margin-right: calc(30 * var(--u)); }
 .menu { display: flex; align-items: center; gap: calc(14 * var(--u)); }
 .dropdown { position: relative; }
 .cat-btn, .loc-btn { display: flex; align-items: center; white-space: nowrap; font-weight: 600; }

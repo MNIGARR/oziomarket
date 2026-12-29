@@ -25,3 +25,8 @@ fx-wave::before {
 [data-intro] .intro { display: block; }
 [data-intro="wait"] .intro { background: #cc1053; }
 [data-intro="open"] .intro { pointer-events: none; }
+
+/* Başlıqdakı loqo (components/Logo.tsx): təkərlərin fırlananda görünən cizgiləri */
+.logo-dial { fill: var(--bar); }
+.logo-arcs { fill: none; stroke: var(--bar); stroke-width: 11; stroke-opacity: .35; }
+.logo-spokes { fill: none; stroke: var(--pink); stroke-width: 26; stroke-linecap: round; }

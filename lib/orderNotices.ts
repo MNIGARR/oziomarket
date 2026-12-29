@@ -1,6 +1,6 @@
 import { PER_MANAT } from "./lomiozio";
 import { dropNotice, notify } from "./noticeStore";
-import { kindOf, namesOf, unpaid, type Order, type Status } from "./order";
+import { kindOf, namesOf, spentOf, unpaid, type Order, type Status } from "./order";
 import { payUrl } from "./payment";
 
 const payId = (o: Order) => `${o.no}-odenis`;
@@ -13,7 +13,7 @@ export function notifyOrder(o: Order) {
     return notify({ id: payId(o), at, icon: "clock", title: "Ödəniş gözlənilir", text: `${about}. Sifariş ödənişdən sonra qəbul ediləcək.`, href: payUrl(o.no), quiet: true }, o.user);
   dropNotice(payId(o), o.user);
 
-  const bonus = Math.floor(o.totals.total * PER_MANAT);
+  const bonus = Math.floor(spentOf(o.totals) * PER_MANAT);
   const back = [o.paid === "odenilib" && "Məbləğ kartınıza qaytarılacaq.", o.totals.bonus && `${o.totals.bonus} bonus hesabınıza qaytarıldı.`].filter(Boolean).join(" ");
   const news: Record<Status, { icon: string; title: string; more?: string; quiet?: boolean }> = {
     qebul: { icon: "check", title: "Sifarişiniz qəbul edildi", more: o.paid === "odenilib" ? "Ödəniş alındı." : "", quiet: true },

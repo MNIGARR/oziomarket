@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import Link from "next/link";
 import ClickFx from "@/components/ClickFx";
+import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import Intro from "@/components/Intro";
 import { introScript } from "@/lib/introScript";
@@ -30,7 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <div className="page">
           <Header />
           {children}
-          <footer className="footer"><Link href="/kuryer">Kuryer ol</Link><Link href="/sekiller">Şəkillərin müəllifləri</Link></footer>
+          <Footer />
         </div>
       </body>
     </html>

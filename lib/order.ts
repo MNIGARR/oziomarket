@@ -50,9 +50,9 @@ export type Coupon = { code: string; name: string; min: number; kind?: Kind; fir
 
 /** Nümunə kuponlar: şərtləri real kampaniyalarla əvəz edin */
 export const coupons: Coupon[] = [
-  { code: "SALAM20", name: "İlk sifarişə 20% endirim, ən çox 6 ₼", min: 15, percent: 20, upTo: 6, firstOrder: true },
-  { code: "BAZAR5", name: "Mağazalarda 40 ₼-dan 5 ₼ endirim", min: 40, amount: 5, kind: "magaza" },
-  { code: "YOLPULSUZ", name: "25 ₼-dan pulsuz çatdırılma", min: 25, freeDelivery: true },
+  { code: "SALAM20", name: "İlk sifarişə 20% endirim, ən çox 6\u00a0₼", min: 15, percent: 20, upTo: 6, firstOrder: true },
+  { code: "BAZAR5", name: "Mağazalarda 40\u00a0₼-dan 5\u00a0₼ endirim", min: 40, amount: 5, kind: "magaza" },
+  { code: "YOLPULSUZ", name: "25\u00a0₼-dan pulsuz çatdırılma", min: 25, freeDelivery: true },
 ];
 export const couponOf = (code: string) => coupons.find((c) => c.code === code.trim().toLocaleUpperCase("en"));
 
@@ -66,8 +66,8 @@ export function couponProblem(coupon: Coupon, venue: Venue, items: number, order
 
 /* Hesab -------------------------------------------------------------------- */
 
-/** gifts: qəhrəman kartlarının endirimi. deliveryBy: çatdırılmanı ucuzlaşdıran qəhrəman. surprise: sürpriz hədiyyə verən qəhrəman. cards: bu sifarişdə işlənən kartlar. bonus: işlənən Lomiozio bonusu, total-dan artıq çıxılıb. */
-export type Totals = { items: number; discount: number; gifts: { name: string; sum: number }[]; delivery: number; deliveryBy?: string; surprise?: string; cards?: string[]; bonus?: number; total: number; toMin: number; toFree: number };
+/** gifts: qəhrəman kartlarının endirimi. deliveryBy: çatdırılmanı ucuzlaşdıran qəhrəman. surprise: sürpriz hədiyyə verən qəhrəman. cards: bu sifarişdə işlənən kartlar. bonus: işlənən Lomiozio bonusu, total-dan artıq çıxılıb. tip: kuryerə bəxşiş, total-a daxildir. */
+export type Totals = { items: number; discount: number; gifts: { name: string; sum: number }[]; delivery: number; deliveryBy?: string; surprise?: string; cards?: string[]; bonus?: number; tip?: number; total: number; toMin: number; toFree: number };
 
 /** lines: yalnız bu məkanın sətirləri. heroes: bu sifarişdə sınanan kartlar, bir şey qazandırmayan kart işlənmiş sayılmır. */
 export function totalsOf(venue: Venue, lines: Line[], coupon?: Coupon, heroes: Hero[] = []): Totals {
@@ -102,6 +102,13 @@ export function withBonus(t: Totals, have: number): Totals {
   const bonus = Math.min(have, bonusFor(t.total));
   return bonus > 0 ? { ...t, bonus, total: round(t.total - bonusMoney(bonus)) } : t;
 }
+
+/** Kuryerə bəxşiş seçimləri, manat. Birincisi susmaya görədir. */
+export const tips = [0, 1, 2, 3];
+/** Bəxşiş ən sonda əlavə olunur: ona endirim və bonus keçmir */
+export const withTip = (t: Totals, tip: number): Totals => (tip > 0 ? { ...t, tip, total: round(t.total + tip) } : t);
+/** Alış-verişə xərclənən məbləğ: bəxşişə bonus verilmir */
+export const spentOf = (t: Totals) => round(t.total - (t.tip ?? 0));
 
 /** Bir neçə məkanın ümumi hesabı */
 export function sumTotals(list: Totals[]): Totals {

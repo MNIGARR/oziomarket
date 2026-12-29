@@ -8,7 +8,7 @@ import sharp from "sharp";
 import { filesOf, sheet } from "./ortaq.mjs";
 
 const [mapFile, preview] = process.argv.slice(2);
-const { id, src, cover, logo, items } = JSON.parse(fs.readFileSync(mapFile, "utf8"));
+const { id, src, cover, logo, fit: allFit, items } = JSON.parse(fs.readFileSync(mapFile, "utf8"));
 const W = 480, H = 360, webp = { quality: 86 };
 const files = filesOf(src);
 const find = (n) => {
@@ -17,11 +17,13 @@ const find = (n) => {
   return f.path;
 };
 
-const jobs = Object.entries(items).flatMap(([key, value]) =>
-  [value].flat().map((v, i) => ({ key: i ? `${key}-${i + 1}` : key, ...(typeof v === "object" ? v : { n: v }) })));
+const all = Object.entries(items).flatMap(([key, value]) =>
+  [value].flat().map((v, i) => ({ key: i ? `${key}-${i + 1}` : key, fit: allFit, ...(typeof v === "object" ? v : { n: v }) })));
+// same: şəkli başqa məhsulla eynidir, ayrıca fayl yazılmır
+const jobs = all.filter((j) => !j.same);
 const twice = jobs.map((j) => j.key).filter((k, i, a) => a.indexOf(k) !== i);
 if (twice.length) throw new Error(`Eyni açar iki dəfə: ${twice.join(", ")}`);
-jobs.forEach((j) => find(j.n));
+all.forEach((j) => find(j.n));
 
 const clamp = (n, max) => Math.max(0, Math.min(max, Math.round(n)));
 
@@ -67,7 +69,7 @@ if (cover) {
 }
 if (logo) await sharp(find(logo)).trim({ threshold: 20 }).resize(320, 240, { fit: "inside" }).webp({ quality: 92 }).toFile(`public/brands/${id}.webp`);
 
-const used = new Set([cover, logo, ...jobs.map((j) => j.n)]);
+const used = new Set([cover, logo, ...all.map((j) => j.n)]);
 const left = files.filter((f) => !used.has(f.no) && !used.has(f.name));
 console.log(`${jobs.length} şəkil hazırdır: ${dir}`);
 console.log(left.length ? `İstifadə olunmayan: ${left.map((f) => f.name).join(", ")}` : "Bütün mənbə şəkilləri istifadə olunub.");

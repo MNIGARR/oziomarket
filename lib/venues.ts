@@ -104,7 +104,7 @@ const shops: Row[] = [
   ["bolmart", "Bolmart", "supermarket", "Supermarket", "#c22026", 4.5, [30, 45], 2, 15, 45, [8, 24], { ...O, banner: true }],
   ["vumart", "Vumart", "supermarket", "Supermarket", "#ffc000", 4.6, [30, 45], 2, 15, 45, [8, 24], { ...O, banner: true }],
   ["megastore", "Megastore", "supermarket", "Supermarket", "#e03127", 4.6, [45, 60], 3, 25, 70, [8, 24], { ...O, banner: true }],
-  ["sephora", "Sephora", "kosmetika", "Makiyaj və ətir", "#111111", 4.7, [35, 50], 3, 20, 80, [10, 24], G],
+  ["olivia", "Olivia", "kosmetika", "Makiyaj, ətir, dəriyə və saça qulluq", "#f2c9cf", 4.7, [35, 50], 3, 20, 80, [10, 24], { photos: true, isNew: true }],
   ["loccitane", "L'Occitane", "kosmetika", "Provans yağları və kremləri", "#1c2f6b", 4.8, [35, 50], 3, 20, 80, [10, 24], G],
   ["ispace", "iSpace", "elektronika", "iPad, klaviatura, siçan, şarj, kabel", "#1d1d1f", 4.8, [30, 45], 3, 20, 150, [10, 22], { logo: true, photos: true }],
   ["ikea", "IKEA", "ev", "Mebel, mətbəx, işıq", "#0058a3", 4.7, [60, 90], 6, 30, 200, [10, 23], G],

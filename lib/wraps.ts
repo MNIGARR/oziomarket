@@ -48,7 +48,7 @@ const mouth = ["kahi", "kelem", "goyerti", ...meats, "fri", "kartof", "pendir", 
 const layersOfPic = (pic: string): string[] => {
   const twice = pic.endsWith("-2");
   const name = pic.replace(/^sous-/, "").replace(/-2$/, "");
-  const layer = { mal: "kotlet", "erimis-pendir": "pendir" }[name] ?? name;
+  const layer = { mal: "kotlet", "erimis-pendir": "pendir", cili: "ketcup" }[name] ?? name;
   return order.includes(layer) ? (twice ? [layer, layer] : [layer]) : [];
 };
 
@@ -120,12 +120,13 @@ export function wrapBuild(build: "roll" | "doner", pics: string[], closed: boole
   return scene(bread, order.flatMap((name) => chosen.filter((c) => c === name)), closed);
 }
 
-/** Menyudakı resept: birinci söz çörəkdir, "qab" açıq qalan lavaşdır. Çörək seçimi varsa, onu əvəz edir. */
-export function wrapRecipe(recipe: string, pics: string[], id: string, without: string[], closed: boolean): Scene {
+/** Menyudakı resept: birinci söz çörəkdir, "qab" açıq qalan lavaşdır. pics: çörək və ət seçimi, reseptdəkini əvəz edir. added: əlavələr. */
+export function wrapRecipe(recipe: string, pics: string[], added: string[], id: string, without: string[], closed: boolean): Scene {
   const [first, ...names] = recipe.split(" ");
   const twice = pics.filter((p) => p.endsWith("-2")).flatMap(layersOfPic);
   const fillings = names.flatMap((n) => (without.includes(n) ? [] : twice.includes(n) ? [n, n] : [n]));
-  const made = scene(first === "qab" ? "lavas" : (pics.find(isWrapBread) ?? first), fillings, closed, id.endsWith(".i-tvister") ? 0.82 : 1);
+  const more = added.flatMap(layersOfPic).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const made = scene(first === "qab" ? "lavas" : (pics.find(isWrapBread) ?? first), [...fillings, ...more], closed, id.endsWith(".i-tvister") ? 0.82 : 1);
   return { ...made, fold: first === "qab" ? undefined : made.fold, assemble: true };
 }
 

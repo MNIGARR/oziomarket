@@ -71,9 +71,6 @@ export default function ClickFx() {
 
       if (el.matches(".fav")) {
         if (!el.hasAttribute("data-on")) burst(el, iconPiece("heartfill"), { count: 9, size: 16, reach: 48 });
-      } else if (el.matches(".logo")) {
-        hop(el);
-        burst(el, iconPiece("logo-o"), { count: 12, size: 24, reach: 80, fill: "var(--pink)" });
       } else if (el.matches(".tile, .v-tags a, .cat-list a")) {
         const pic = el.querySelector("img");
         if (pic) {

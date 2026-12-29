@@ -8,7 +8,7 @@ import { heroOf, type Hero } from "@/lib/heroes";
 import { useCollection } from "@/lib/heroStore";
 import { bonusFor, bonusMoney } from "@/lib/lomiozio";
 import { useGarden } from "@/lib/lomiozioStore";
-import { couponOf, couponProblem, detailOf, linesOf, sumOf, sumTotals, totalsOf, withBonus, type Coupon, type Line, type Totals } from "@/lib/order";
+import { couponOf, couponProblem, coupons, detailOf, linesOf, sumOf, sumTotals, totalsOf, withBonus, type Coupon, type Line, type Totals } from "@/lib/order";
 import { venues, type Venue } from "@/lib/venues";
 import { Field, Stepper } from "./Form";
 import ItemPhoto from "./ItemPhoto";
@@ -19,6 +19,23 @@ import ui from "./ui.module.css";
 
 /** Bir məkanın səbətdəki hissəsi. on: istifadəçi sifarişə daxil edib. */
 export type Part = { venue: Venue; lines: Line[]; totals: Totals; on: boolean; coupon: string };
+
+/** Sifarişə gedən hissə: işarələnib və minimumu dolub */
+const ordered = (p: Part) => p.on && p.totals.toMin === 0;
+
+/** Kuponun bu səbətdə ən çox qazandırdığı məkan. best yoxdursa, problem səbəbidir, səbət boşdursa null. */
+function tryCoupon(coupon: Coupon, parts: Part[], before: number) {
+  // Ən böyük məkan əvvəl: heç birində keçmirsə, onun səbəbi yazılır
+  const tries = parts.filter(ordered).sort((a, b) => b.totals.items - a.totals.items).map((part) => {
+    const totals = totalsOf(part.venue, part.lines, coupon);
+    return { part, totals, saved: part.totals.total - totals.total, problem: couponProblem(coupon, part.venue, part.totals.items, before) };
+  });
+  const fits = tries.filter((t) => !t.problem);
+  const best = fits.filter((t) => t.saved > 0).sort((a, b) => b.saved - a.saved)[0];
+  if (best) return { best, problem: null };
+  if (fits.length) return { problem: "Bu kupon hazırkı səbətdə əlavə endirim vermir." };
+  return { problem: (tries.find((t) => !coupon.kind || t.part.venue.kind === coupon.kind) ?? tries[0])?.problem ?? null };
+}
 
 /**
  * Bütün səbət. chosen: sifarişə gedən hissələr, yəni işarələnmiş və minimumu dolmuş məkanlar.
@@ -33,23 +50,14 @@ export function useBasket() {
     const mine = linesOf(venue.id, lines);
     return mine.length ? [{ venue, lines: mine, totals: totalsOf(venue, mine), on: !skip.includes(venue.id), coupon: "" }] : [];
   });
-  const ordered = (p: Part) => p.on && p.totals.toMin === 0;
-
+  const before = orders.filter((o) => o.status !== "legv").length;
+  /** Bütün kuponların bu səbətdə nə verdiyi: Kuponlarım səhifəsi üçün */
+  const offers = coupons.map((c) => ({ coupon: c, dead: !!c.firstOrder && before > 0, ...tryCoupon(c, parts, before) }));
   const picked = couponOf(coupon);
-  let problem: string | null = null;
-  if (picked) {
-    const before = orders.filter((o) => o.status !== "legv").length;
-    // Ən böyük məkan əvvəl: heç birində keçmirsə, onun səbəbi yazılır
-    const tries = parts.filter(ordered).sort((a, b) => b.totals.items - a.totals.items).map((part) => {
-      const totals = totalsOf(part.venue, part.lines, picked);
-      return { part, totals, saved: part.totals.total - totals.total, problem: couponProblem(picked, part.venue, part.totals.items, before) };
-    });
-    const fits = tries.filter((t) => !t.problem);
-    const best = fits.filter((t) => t.saved > 0).sort((a, b) => b.saved - a.saved)[0];
-    if (best) parts = parts.map((p) => (p === best.part ? { ...p, totals: best.totals, coupon: picked.code } : p));
-    else if (fits.length) problem = "Bu kupon hazırkı səbətdə əlavə endirim vermir.";
-    else problem = (tries.find((t) => !picked.kind || t.part.venue.kind === picked.kind) ?? tries[0])?.problem ?? null;
-  }
+  const offer = offers.find((o) => o.coupon === picked);
+  const problem = offer?.problem ?? null;
+  const best = offer?.best;
+  if (picked && best) parts = parts.map((p) => (p === best.part ? { ...p, totals: best.totals, coupon: picked.code } : p));
 
   // Eyni qəhrəmanın iki kartı varsa, bir ödənişdə yalnız biri işlənir
   const used = new Map<string, Hero[]>();
@@ -75,7 +83,7 @@ export function useBasket() {
       return { ...p, totals };
     });
   }
-  return { ready, parts, chosen, totals: sumTotals(chosen.map((p) => p.totals)), picked, problem, bonus, active: chosen.find((p) => p.coupon) };
+  return { ready, parts, chosen, totals: sumTotals(chosen.map((p) => p.totals)), picked, problem, offers, bonus, active: chosen.find((p) => p.coupon) };
 }
 
 /** Səbət açılanda qiymətləri serverdən təzələyir. Satışdan çıxan məhsullar varsa, adlarını yazır. */
@@ -117,13 +125,14 @@ export function Sums({ totals: t, coupon }: { totals: Totals; coupon?: string })
       <div><dt>Çatdırılma{t.deliveryBy && ` (${t.deliveryBy})`}</dt><dd>{t.delivery ? money(t.delivery) : "Pulsuz"}</dd></div>
       {t.surprise && <div><dt>{t.surprise}</dt><dd>Sürpriz hədiyyə</dd></div>}
       {!!t.bonus && <div><dt>Bonus ({t.bonus})</dt><dd>−{money(bonusMoney(t.bonus))}</dd></div>}
+      {!!t.tip && <div><dt>Kuryerə bəxşiş</dt><dd>{money(t.tip)}</dd></div>}
       <div><dt>Cəmi</dt><dd>{money(t.total)}</dd></div>
     </dl>
   );
 }
 
-/** Kupon xanası: həm səbətdə, həm ödənişdə */
-export function CouponBox({ picked, problem, active }: { picked?: Coupon; problem: string | null; active?: Part }) {
+/** Kupon xanası: həm səbətdə, həm ödənişdə. plain: kuponlar onsuz da səhifədədir, keçid lazım deyil. */
+export function CouponBox({ picked, problem, active, plain }: { picked?: Coupon; problem: string | null; active?: Part; plain?: boolean }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const apply = (e: FormEvent) => {
@@ -139,13 +148,17 @@ export function CouponBox({ picked, problem, active }: { picked?: Coupon; proble
     return (
       <div className={checkout.coupon}>
         <p role="status"><b>{picked.code}</b>: {problem ?? picked.name}{active && ` (${active.venue.name})`}</p>
-        <button type="button" className={ui.link} onClick={() => pickCoupon("")}>Kuponu çıxar</button>
+        <div>
+          <button type="button" className={ui.link} onClick={() => pickCoupon("")}>Kuponu çıxar</button>
+          {!plain && <Link href="/kuponlar" className={ui.link}>Başqa kupon seç</Link>}
+        </div>
       </div>
     );
   return (
     <form className={checkout.code} onSubmit={apply} noValidate>
-      <Field id="kupon" label="Kupon" value={code} onChange={(e) => { setCode(e.target.value); setError(""); }} error={error} autoComplete="off" autoCapitalize="characters" />
+      <Field id="kupon" label={plain ? "Kupon kodu" : "Kupon"} value={code} onChange={(e) => { setCode(e.target.value); setError(""); }} error={error} autoComplete="off" autoCapitalize="characters" />
       <button type="submit" className={ui.ghost}>Tətbiq et</button>
+      {!plain && <Link href="/kuponlar" className={ui.link}>Kuponlarıma bax</Link>}
     </form>
   );
 }

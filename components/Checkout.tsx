@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { pickAddress, placeOrder, useCart } from "@/lib/cartStore";
 import { isOpen, money } from "@/lib/format";
-import { addressText, labelOf, phoneOf, slotsOf, timeOf, type Address } from "@/lib/order";
+import { addressText, labelOf, phoneOf, slotsOf, timeOf, tips, withTip, type Address } from "@/lib/order";
 import { ONLINE, doneUrl, payUrl, pays } from "@/lib/payment";
 import { useNow } from "@/lib/useNow";
 import AddressDialog from "./AddressDialog";
@@ -18,6 +18,7 @@ import { BonusBox, CouponBox, Fresh, Sums, useBasket } from "./VenueBasket";
 import css from "./Checkout.module.css";
 import ui from "./ui.module.css";
 
+const tipText = (n: number) => (n ? money(n) : "Yox");
 
 const Frame = ({ children }: { children?: ReactNode }) => (
   <main className="v-page">
@@ -33,7 +34,7 @@ export default function Checkout() {
   const router = useRouter();
   const now = useNow();
   const cart = useCart();
-  const { ready, chosen, totals, picked, problem, bonus, active } = useBasket();
+  const { ready, chosen, totals: goods, picked, problem, bonus, active } = useBasket();
   const hasShop = chosen.some((p) => p.venue.kind === "magaza");
   const missings = hasShop ? ["Mənə zəng edin", "Oxşarını qoyun", "Siyahıdan çıxarın"] : ["Mənə zəng edin", "Siyahıdan çıxarın"];
 
@@ -45,6 +46,8 @@ export default function Checkout() {
   const [pay, setPay] = useState(pays[0]);
   const [missing, setMissing] = useState(missings[0]);
   const [note, setNote] = useState("");
+  /** Kuryerə bəxşiş, manat */
+  const [tip, setTip] = useState(tips[0]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<{ start?: Address } | null>(null);
   const [placed, setPlaced] = useState(false);
@@ -76,6 +79,7 @@ export default function Checkout() {
   const place = cart.addresses.find((a) => a.id === cart.address);
   const theName = (name ?? account.name).trim();
   const thePhone = phone ?? account.phone;
+  const totals = withTip(goods, tip);
   /** Bonus bütün məbləği bağlayıb: ödəniş üsulu lazım deyil */
   const covered = totals.total === 0;
   const online = pay === ONLINE && !covered;
@@ -145,6 +149,10 @@ export default function Checkout() {
           <section className={ui.panel}>
             {covered ? <><h2>Ödəniş</h2><p>Sifarişin bütün məbləği bonusla ödənilir.</p></> : <Radios legend="Ödəniş" name="odenis" options={pays} value={pay} onChange={setPay} />}
             {online && <p className={css.after}>Kart məlumatlarını növbəti addımda yazacaqsınız. Sifariş ödənişdən sonra qəbul edilir.</p>}
+          </section>
+          <section className={ui.panel}>
+            <Radios legend="Kuryerə bəxşiş" name="bexsis" options={tips.map(tipText)} value={tipText(tip)} onChange={(v) => setTip(tips.find((n) => tipText(n) === v)!)} />
+            <p className={css.after}>İstəyə bağlıdır. Seçdiyiniz məbləğ sifarişin cəminə əlavə olunur.</p>
           </section>
           <section className={ui.panel}><Radios legend="Məhsul olmasa" name="olmasa" options={missings} value={missing} onChange={setMissing} /></section>
           <section className={ui.panel}>

@@ -3,12 +3,13 @@
 import { useEffect, useRef } from "react";
 import { CENTER, type Layer, type Scene } from "@/lib/builder";
 import { load } from "./loadImage";
-import { cutOf, duration, gap, heapsOf, isExtra, isLoose, only, pour, type Poured } from "./pizzaMotion";
+import { cutOf, drizzled, duration, gap, heapsOf, isExtra, isLoose, only, pour, type Poured } from "./pizzaMotion";
 import WrapStack from "./WrapStack";
 import css from "./FoodStack.module.css";
 
 /** Qatın şəkli. Pizzanın üstlüyü tikələrə bölünür: düşəndə (moves) və ya yalnız bir rübə səpiləndə lazımdır. below: altındakı qatlar. */
 async function place(l: Layer, moves: boolean, below: Layer[]): Promise<Poured> {
+  if (l.drizzle) return { ...l, img: drizzled(l) };
   const img = await load(l.src);
   if (isExtra(l, below)) return { ...l, img: heapsOf(l, img), extra: true };
   if (!isLoose(l) || (!moves && l.quarter === undefined)) return { ...l, img };

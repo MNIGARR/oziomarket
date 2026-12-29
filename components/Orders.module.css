@@ -24,7 +24,7 @@
 .repeat { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; }
 
 .orders { display: grid; gap: .8rem; margin-top: 1.4rem; }
-.orders li { display: grid; grid-template-columns: 124px 1fr auto auto; align-items: center; gap: .6rem 1.4rem; padding: 1rem 1.2rem 1rem 1rem; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
+.orders li { --surface: var(--card); --surface-hover: var(--card-btn); --line: var(--card-line); display: grid; grid-template-columns: 124px 1fr auto auto; align-items: center; gap: .6rem 1.4rem; padding: 1rem 1.2rem 1rem 1rem; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
 /* Bir neçə məkandan sifarişdə şəkil bölünür */
 .pics { display: flex; gap: 2px; width: 124px; height: 84px; overflow: hidden; border-radius: 14px; }
 .pics img { flex: 1; min-width: 0; height: 100%; object-fit: cover; }
@@ -50,7 +50,7 @@
   .orders li > :last-child { grid-column: 1 / -1; }
 }
 
-.made { margin-top: 1rem; padding: 1rem 1.5rem; border-radius: 20px; background: var(--surface); line-height: 1.4; }
+.made { --surface: var(--card); --surface-hover: var(--card-btn); --line: var(--card-line); margin-top: 1rem; padding: 1rem 1.5rem; border-radius: 20px; background: var(--surface); box-shadow: var(--card-edge); line-height: 1.4; }
 
 .track { margin-top: 1.4rem; }
 .track > p { margin-top: .7rem; color: var(--muted); line-height: 1.4; }

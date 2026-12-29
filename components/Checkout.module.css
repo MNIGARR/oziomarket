@@ -23,7 +23,9 @@
 .summary > button { width: 100%; min-height: 54px; font-variant-numeric: tabular-nums; }
 .code { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: .6rem; padding-top: .9rem; }
 .code > button { margin-top: 1.85rem; }
+.code > a { justify-self: start; }
 .coupon { padding-top: .8rem; }
+.coupon > div { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
 .bonus { display: flex; align-items: center; gap: .8rem; min-height: 56px; margin-top: .9rem; padding: .7rem 1rem; border: 1px solid var(--line); border-radius: 14px; line-height: 1.35; cursor: pointer; }
 .bonus:has(:checked) { border-color: var(--pink-text); }
 .bonus input { flex: none; width: 20px; height: 20px; accent-color: var(--pink); cursor: pointer; }

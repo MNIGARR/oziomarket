@@ -16,7 +16,6 @@ const aisles: Category[] = [
 
 /** Bölmənin adındakı sözə görə ikon (public/icons.svg). Birinci uyğun gələn götürülür, ona görə dəqiq sözlər əvvəldədir. */
 const icons: [RegExp, string][] = [
-  [/özünüz yığın/, "sliders"],
   [/happy meal|hədiyyə/, "gift"],
   [/uşaq|kiçiklər/, "baby"],
   [/paylaşmaq|family|setlər/, "users"],
@@ -67,6 +66,10 @@ const icons: [RegExp, string][] = [
   [/tük/, "scissors"],
   [/gigiyena/, "spray"],
   [/gənə/, "bug"],
+  [/parfüm|tuş|tonal|dodaq/, "sparkle"],
+  [/şampun|^saç /, "soap"],
+  [/krem|serum|maska|bədənə/, "drop"],
+  [/^kişilər/, "user"],
 ];
 const iconOf = (name: string) => {
   const low = name.toLocaleLowerCase("az");

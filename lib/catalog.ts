@@ -1,4 +1,4 @@
-import { customMeal, customSuffix } from "./customMeal";
+import { customMeal, customSuffix, withExtras } from "./customMeal";
 import type { Build } from "./builder";
 import { matches } from "./format";
 import { menus } from "./menus";
@@ -35,7 +35,7 @@ export const menuOf = (v: Venue): Item[] =>
   Object.entries(menus[v.id]).flatMap(([section, rows]) =>
     rows.map(([key, name, unit, price, text, more]) => {
       const id = `${v.id}.${key}`;
-      const groups = more?.customizable && more.recipe ? withRemovals(more.customizable, id, text, more.recipe, more.groups) : more?.groups ?? [];
+      const groups = more?.customizable && more.recipe ? withRemovals(more.customizable, id, text, more.recipe, withExtras(more.customizable, more.groups)) : more?.groups ?? [];
       return {
         id,
         section,

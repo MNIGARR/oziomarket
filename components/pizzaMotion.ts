@@ -38,6 +38,7 @@ export const isExtra = (l: Layer, below: Layer[]) => isCheese(l) && below.some((
 
 /** Qatın əmələ gəlmə müddəti, ms. 320: sadəcə yerinə düşür. */
 export function duration(l: Layer) {
+  if (l.drizzle) return 900;
   if (sauces[l.key]) return 1350;
   if (isCheese(l)) return 1650;
   const s = styles[nameOf(l)] ?? usual;
@@ -45,7 +46,7 @@ export function duration(l: Layer) {
 }
 
 /** Bir neçə qat ardıcıl yığılanda növbətinin nə vaxt başladığı, ms */
-export const gap = (l: Layer) => (sauces[l.key] ? 1050 : isLoose(l) ? (styles[nameOf(l)] ?? usual).over + 40 : duration(l) === 320 ? 225 : 1150);
+export const gap = (l: Layer) => (l.drizzle ? 800 : sauces[l.key] ? 1050 : isLoose(l) ? (styles[nameOf(l)] ?? usual).over + 40 : duration(l) === 320 ? 225 : 1150);
 
 /** Təkrarlanan təsadüfi ədəd, 0–1: hər kadrda eyni tikə eyni yolla düşür */
 const rnd = (i: number, k: number) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -193,7 +194,8 @@ function blot(color: string, hard: number) {
 /** t: 0–1, qatın əmələ gəlməsinin gedişi */
 export function pour(ctx: Brush, t: number, l: Poured) {
   ctx.save();
-  if (sauces[l.key]) ladle(ctx, t, l, sauces[l.key]);
+  if (l.drizzle) drizzle(ctx, t, l.drizzle);
+  else if (sauces[l.key]) ladle(ctx, t, l, sauces[l.key]);
   else {
     ctx.translate(l.x + (l.flip ? l.w : 0), l.y);
     if (l.flip) ctx.scale(-1, 1);
@@ -375,6 +377,50 @@ function grate(ctx: Brush, ms: number, l: Poured, colors: string[]) {
     ctx.drawImage(strand(colors[i % colors.length], i % 11), -32, -16);
     ctx.restore();
   }
+}
+
+/** Əlavə sousun zolağı: pizzanın üstündə o yan-bu yana gedib-gəlir. turn: hər sousun öz istiqaməti var. t: 0–1. */
+function trail(t: number, turn: number) {
+  const u = 2 * t - 1, a = 0.35 + turn * 1.1, r = MID.r * 0.86;
+  const v = Math.cos(t * Math.PI * 11) * Math.sqrt(Math.max(0, 1 - u * u));
+  return [MID.x + r * (u * Math.cos(a) - v * Math.sin(a)), MID.y + (r / 2) * (u * Math.sin(a) + v * Math.cos(a))] as const;
+}
+
+function drizzle(ctx: Brush, t: number, { color, turn }: NonNullable<Layer["drizzle"]>) {
+  const done = clamp(t / 0.94), n = Math.ceil(320 * done);
+  if (!n) return;
+  const line = (style: string, width: number, dy: number) => {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const [x, y] = trail((done * i) / n, turn);
+      ctx.lineTo(x, y + dy);
+    }
+    ctx.stroke();
+  };
+  ctx.lineCap = ctx.lineJoin = "round";
+  line("rgb(50 14 0 / .35)", 13, 3);
+  line(color, 11, 0);
+  line("rgb(255 255 255 / .3)", 2.5, -2.5);
+  if (t >= 1) return;
+  // Axın yuxarıdan düşür
+  const [x, y] = trail(done, turn);
+  ctx.globalAlpha = clamp((1 - t) * 12);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(x + 40, -20);
+  ctx.quadraticCurveTo(x - 6, y * 0.55, x, y);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+/** Tökülüb qurtarmış sous */
+export function drizzled(l: Layer) {
+  const c = blank(l.w, l.h);
+  if (l.drizzle) drizzle(c.getContext("2d")!, 1, l.drizzle);
+  return c;
 }
 
 const STEPS = 160;

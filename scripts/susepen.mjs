@@ -1,10 +1,10 @@
 /**
  * Lomiozio: susəpənin 3D kadrlarını sayt üçün hazırlayır: node scripts/susepen.mjs KADR_QOVLUĞU
- * Kadrlar: blender -b --factory-startup -P scripts/blender/susepen_render.py -- KADR_QOVLUĞU
+ * Kadrlar: blender -b --factory-startup -P scripts/blender/susepen_render.py -- KADR_QOVLUĞU qab (sonra kolge)
  *   yer.webp         – susəpənsiz taxta və dəniz: susəpən qalxanda fondakını örtür
  *   sehne.webp       – fon.webp, köhnə susəpənin yerində birinci kadr: səhifənin fonu
- *   susepen.webp     – bütün kadrlar bir şəkildə
- *   lib/susepen.json – kadrların yeri və susəpən başlığının 3D mövqeyi (lib/watering.ts işlədir)
+ *   susepen.webp     – susəpənin və kölgəsinin bütün kadrları bir şəkildə
+ *   lib/susepen.json – kadrların yeri, susəpənin və başlığının 3D mövqeyi (lib/watering.ts işlədir)
  */
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
@@ -71,36 +71,40 @@ for (let i = 0; i < GAP.width * GAP.height; i++) gap[i * 4 + 3] = cover[cell(i %
 const patch = await sharp(gap, { raw: { width: GAP.width, height: GAP.height, channels: 4 } }).png().toBuffer();
 
 // Kadrlar: boş kənarlar kəsilir, sıra ilə bir şəklə düzülür
-const files = (await readdir(from)).filter((f) => /^\d+\.png$/.test(f)).sort();
 /** Demək olar görünməyən küylü piksellər silinir: həm ləkə qalmır, həm fayl yüngülləşir */
 const clean = async (f) => {
-  const { data, info } = await sharp(`${from}/${f}`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(f).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   for (let i = 3; i < data.length; i += 4) if (data[i] < 8) data.fill(0, i - 3, i + 1);
   // Kölgə yalnız qaradır
   for (let i = 0; i < data.length; i += 4) if (data[i + 3] < 150 && Math.max(data[i], data[i + 1], data[i + 2]) < 40) data.fill(0, i, i + 3);
   return sharp(data, { raw: info });
 };
-const cut = await Promise.all(files.map(async (f) => (await clean(f)).trim({ background: "#00000000", threshold: 6 }).png().toBuffer({ resolveWithObject: true })));
+const cutAll = async (dir) => Promise.all((await readdir(`${from}/${dir}`)).filter((f) => /^\d+\.png$/.test(f)).sort().map(async (f) => (await clean(`${from}/${dir}/${f}`)).trim({ background: "#00000000", threshold: 6 }).png().toBuffer({ resolveWithObject: true })));
+const [cans, shades] = await Promise.all([cutAll("qab"), cutAll("kolge")]);
 const WIDE = 4096;
-/** Kadrlar fondan kiçik saxlanır: hərəkətdə fərq görünmür, fayl isə yüngül olur */
-const SCALE = 0.8;
+/** Kadrlar fondan kiçik saxlanır: hərəkətdə fərq görünmür, fayl isə yüngül olur. Kölgə onsuz da yumşaqdır. */
+const SCALE = 0.8, SOFT = 0.4;
 let x = 0, y = 0, row = 0;
-const frames = [], parts = [];
-for (const { data, info: i } of cut) {
-  const w = Math.round(i.width * SCALE), h = Math.round(i.height * SCALE);
+const frames = [], shadows = [], parts = [];
+for (const { data, info: i } of [...cans, ...shades]) {
+  const can = frames.length < cans.length, k = can ? SCALE : SOFT;
+  const w = Math.round(i.width * k), h = Math.round(i.height * k);
   if (x + w > WIDE) [x, y, row] = [0, y + row + 2, 0];
   parts.push({ input: await sharp(data).resize(w, h, { fit: "fill" }).png().toBuffer(), left: x, top: y });
-  frames.push([x, y, w, h, CROP[0] - i.trimOffsetLeft, CROP[1] - i.trimOffsetTop, i.width, i.height]);
+  (can ? frames : shadows).push([x, y, w, h, CROP[0] - i.trimOffsetLeft, CROP[1] - i.trimOffsetTop, i.width, i.height]);
   x += w + 2;
   row = Math.max(row, h);
 }
 await sharp({ create: { width: WIDE, height: y + row, channels: 4, background: "#00000000" } }).composite(parts).webp({ quality: 74, alphaQuality: 76, effort: 5 }).toFile(dir + "susepen.webp");
 const empty = await sharp(dir + "fon.webp").composite([{ input: patch, left: GAP.left, top: GAP.top }]).png().toBuffer();
-await sharp(empty).composite([{ input: cut[0].data, left: frames[0][4], top: frames[0][5] }]).webp({ quality: 90 }).toFile(dir + "sehne.webp");
+await sharp(empty).composite([{ input: shades[0].data, left: shadows[0][4], top: shadows[0][5] }, { input: cans[0].data, left: frames[0][4], top: frames[0][5] }]).webp({ quality: 90 }).toFile(dir + "sehne.webp");
 // Örtük birinci kadrın yerini tam bağlamalıdır, yoxsa fondakı susəpən altından görünür
-const under = { left: Math.min(GAP.left, frames[0][4]) - 4, top: Math.min(GAP.top, frames[0][5]) - 4, width: 0, height: 0 };
-under.width = Math.max(GAP.left + GAP.width, frames[0][4] + frames[0][6]) + 4 - under.left;
-under.height = Math.max(GAP.top + GAP.height, frames[0][5] + frames[0][7]) + 4 - under.top;
+const first = [frames[0], shadows[0]];
+const under = { left: Math.min(GAP.left, ...first.map((f) => f[4])) - 4, top: Math.min(GAP.top, ...first.map((f) => f[5])) - 4, width: 0, height: 0 };
+under.width = Math.max(GAP.left + GAP.width, ...first.map((f) => f[4] + f[6])) + 4 - under.left;
+under.height = Math.max(GAP.top + GAP.height, ...first.map((f) => f[5] + f[7])) + 4 - under.top;
 await sharp(empty).extract(under).webp({ quality: 90 }).toFile(dir + "yer.webp");
-const rose = JSON.parse(await readFile(`${from}/basliq.json`, "utf8"));
-await writeFile("lib/susepen.json", JSON.stringify({ gap: [under.left, under.top], frames, rose }) + "\n");
+/** Hər kadrda: başlığın mövqeyi, istiqaməti, susəpənin mövqeyi */
+const info3d = JSON.parse(await readFile(`${from}/qab/basliq.json`, "utf8"));
+const rose = info3d.map((r) => r.slice(0, 6)), spots = info3d.map((r) => r.slice(6));
+await writeFile("lib/susepen.json", JSON.stringify({ gap: [under.left, under.top], frames, shadows, rose, at: spots }) + "\n");

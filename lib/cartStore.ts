@@ -4,7 +4,7 @@ import { dueStep } from "./courier";
 import { cities } from "./data";
 import { countOrder, returnCards, spendCards } from "./heroStore";
 import { addBonus, orderDelivered, spendBonus } from "./lomiozioStore";
-import { MAX_QTY, addressText, choicesValid, couponOf, labelNames, lineKey, linesOf, pointFrom, steps, unpaid, venueIdOf, type Address, type Line, type Order } from "./order";
+import { MAX_QTY, addressText, choicesValid, couponOf, labelNames, lineKey, linesOf, pointFrom, spentOf, steps, unpaid, venueIdOf, type Address, type Line, type Order } from "./order";
 import { money } from "./format";
 import { WELCOME, notify } from "./noticeStore";
 import { notifyOrder } from "./orderNotices";
@@ -148,7 +148,7 @@ export function signUp(user: User, street: string) {
   if (same) pickAddress(same.id);
   else saveAddress({ street, flat: "", entrance: "", note: "" });
   const gift = couponOf("SALAM20");
-  if (gift && !orders.length) notify({ id: WELCOME, icon: "percent", title: `Xoş gəldiniz, ${user.name}!`, text: `${gift.name}. Minimum məbləğ ${money(gift.min)}. Səbətdə ${gift.code} kuponunu yazın.`, href: "/sebet", quiet: true });
+  if (gift && !orders.length) notify({ id: WELCOME, icon: "percent", title: `Xoş gəldiniz, ${user.name}!`, text: `${gift.name}. Minimum məbləğ ${money(gift.min)}. ${gift.code} kuponunu Kuponlarım səhifəsində tətbiq edin.`, href: "/kuponlar", quiet: true });
 }
 
 export function saveAddress(a: Omit<Address, "id" | "user"> & { id?: string }) {
@@ -222,7 +222,7 @@ export function setStatus(no: string, status: Order["status"], at = Date.now()) 
   }
   if (status !== "catdirildi") return;
   countOrder(old.venues, at);
-  orderDelivered(old.totals.total);
+  orderDelivered(spentOf(old.totals));
 }
 
 /** Nümunə rejimi: vaxtı çatıbsa, sifarişi növbəti mərhələyə keçirir */

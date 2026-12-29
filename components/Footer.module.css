@@ -1,0 +1,31 @@
+/* Qısa səhifədə də ekranın altında durur: sticky və top: 100vh onu .page-in sonuna itələyir */
+.footer {
+  position: sticky; top: 100vh; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 36px 48px;
+  padding: 48px clamp(16px, 2.6cqw, 42px) 22px; background: #3a0b1d; color: #fff;
+}
+.footer :focus-visible { outline-color: #fff; }
+
+/* Üstünlüklərdəki milli naxış, sağ altda fonun içində */
+.ornament { position: absolute; right: -40px; bottom: -70px; width: 420px; overflow: visible; fill: rgb(255 255 255 / .05); pointer-events: none; }
+
+.about { position: relative; }
+.logo { display: block; width: fit-content; }
+.logo :global(.icon) { display: block; width: 150px; height: 67px; }
+.about p { margin-top: 12px; color: #e3cdd5; font-size: 17px; }
+.phone { display: flex; align-items: center; gap: 12px; width: fit-content; margin-top: 22px; font-size: 20px; font-weight: 700; white-space: nowrap; }
+.phone :global(.icon) { width: 34px; height: 34px; }
+.phone small { display: block; margin-bottom: 2px; color: #e3cdd5; font-size: 14px; font-weight: 500; }
+
+.links { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px; }
+.links h2 { margin-bottom: 8px; font-size: 17px; font-weight: 700; }
+.links a { display: inline-flex; align-items: center; min-height: 36px; color: #e3cdd5; font-size: 15.5px; }
+.footer :is(.links a, .phone):hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+
+.end { position: relative; grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-top: 18px; border-top: 1px solid rgb(255 255 255 / .16); color: #e3cdd5; font-size: 14px; }
+.end span { display: flex; align-items: center; gap: 6px; }
+
+@media (max-width: 900px) { .footer { grid-template-columns: minmax(0, 1fr); padding-top: 36px; } }
+@media (max-width: 560px) {
+  .links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
+  .links a { min-height: 44px; }
+}

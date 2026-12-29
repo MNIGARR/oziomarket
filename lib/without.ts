@@ -100,7 +100,7 @@ export function withRemovals(build: Build, id: string, text: string, recipe: str
   const max = wrap || build === "pizza" || (!mini && names[0].startsWith("alt-")) ? layers.length - 1 : layers.length;
   // "Soğansız" əvvəl əlavələrin içində idi. Id-si saxlanır ki, səbətdəki köhnə sətirlər itməsin.
   const oldOnion = groups.flatMap((g) => g.choices).find((c) => c.pic === "sogansiz")?.id;
-  const rest = groups.map((g) => ({ ...g, choices: g.choices.filter((c) => c.pic !== "sogansiz") }));
+  const rest = groups.map((g) => (oldOnion && g.choices.some((c) => c.id === oldOnion) ? { ...g, choices: g.choices.filter((c) => c.pic !== "sogansiz") } : g));
   if (max < 1) return rest;
   const choices = layers.map((layer): Choice => {
     const [label, name, pic] = words[build](layer, text);
