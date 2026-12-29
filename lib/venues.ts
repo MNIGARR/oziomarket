@@ -106,7 +106,7 @@ const shops: Row[] = [
   ["megastore", "Megastore", "supermarket", "Supermarket", "#e03127", 4.6, [45, 60], 3, 25, 70, [8, 24], { ...O, banner: true }],
   ["olivia", "Olivia", "kosmetika", "Makiyaj, ətir, dəriyə və saça qulluq", "#f2c9cf", 4.7, [35, 50], 3, 20, 80, [10, 24], { photos: true, isNew: true }],
   ["loccitane", "L'Occitane", "kosmetika", "Provans yağları və kremləri", "#1c2f6b", 4.8, [35, 50], 3, 20, 80, [10, 24], G],
-  ["ispace", "iSpace", "elektronika", "iPad, klaviatura, siçan, şarj, kabel", "#1d1d1f", 4.8, [30, 45], 3, 20, 150, [10, 22], { logo: true, photos: true }],
+  ["ispace", "iSpace", "elektronika", "Telefon, iPad, klaviatura, şarj, kabel", "#1d1d1f", 4.8, [30, 45], 3, 20, 150, [10, 22], { logo: true, photos: true }],
   ["ikea", "IKEA", "ev", "Mebel, mətbəx, işıq", "#0058a3", 4.7, [60, 90], 6, 30, 200, [10, 23], G],
   ["decathlon", "Decathlon", "idman", "Velosiped, fitnes, top, düşərgə", "#3643ba", 4.7, [45, 60], 4, 20, 120, [10, 24], G],
   ["adidas", "Adidas", "idman", "Krossovka və top", "#111111", 4.6, [40, 60], 3, 20, 120, [10, 24], G],

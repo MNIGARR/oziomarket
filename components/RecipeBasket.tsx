@@ -10,6 +10,7 @@ import { MAX_QTY, venueIdOf } from "@/lib/order";
 import type { Ingredient } from "@/lib/recipes";
 import { venueOf } from "@/lib/venues";
 import { Stepper } from "./Form";
+import Icon from "./Icon";
 import css from "./Recipes.module.css";
 import ui from "./ui.module.css";
 
@@ -35,7 +36,8 @@ export default function RecipeBasket({ ingredients, serves }: { ingredients: Ing
     return { ...i, amount, qty: Math.min(MAX_QTY, Math.max(1, Math.ceil(amount / i.pack - 1e-9))) };
   });
   const sold = list.flatMap((i) => (i.item ? [{ ...i, item: i.item }] : []));
-  const rest = list.filter((i) => !i.item);
+  const home = list.filter((i) => i.have);
+  const rest = list.filter((i) => !i.item && !i.have);
   const chosen = sold.filter((i) => picked.includes(i.name));
   const sum = (from: typeof chosen) => from.reduce((n, i) => n + i.item.price * i.qty, 0);
   const shops = [...new Set(chosen.map((i) => venueIdOf(i.item)))].map((id) => ({ venue: venueOf(id)!, sum: sum(chosen.filter((i) => venueIdOf(i.item) === id)) }));
@@ -58,6 +60,13 @@ export default function RecipeBasket({ ingredients, serves }: { ingredients: Ing
         <Stepper name="Porsiya" qty={people} min={1} onChange={(n) => { setAdded(false); setPeople(Math.min(MAX_SERVES, n)); }} />
       </div>
 
+      {home.length > 0 && (
+        <>
+          <h3>Evdə var</h3>
+          <ul className={css.rest}>{home.map((i) => <li key={i.name}><span><Icon name="check" />{i.name}</span><span>{amountText(i.amount, i.unit)}</span></li>)}</ul>
+          {sold.length > 0 && <h3>Çatmayanlar</h3>}
+        </>
+      )}
       <ul className={css.goods}>
         {sold.map((i) => (
           <li key={i.name}>
@@ -81,7 +90,7 @@ export default function RecipeBasket({ ingredients, serves }: { ingredients: Ing
         </>
       )}
 
-      <div className={css.buy}>
+      {sold.length > 0 && <div className={css.buy}>
         {added
           ? <Link className={ui.btn} href="/sebet">Səbətə keç</Link>
           : <button type="button" className={ui.btn} onClick={add} disabled={!chosen.length}>{chosen.length ? <>Seçilənləri səbətə at <span>{money(sum(chosen))}</span></> : "Ərzaq seçin"}</button>}
@@ -92,7 +101,7 @@ export default function RecipeBasket({ ingredients, serves }: { ingredients: Ing
             <ul>{shops.map(({ venue: v, sum }) => <li key={v.id}><Link href={`/mekan/${v.id}`}>{v.name}</Link><span>{money(sum)}{sum < v.min && `, minimum ${money(v.min)}`}</span></li>)}</ul>
           </div>
         )}
-      </div>
+      </div>}
     </section>
   );
 }

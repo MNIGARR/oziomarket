@@ -1,4 +1,5 @@
 import Link from "next/link";
+import HomeChef from "@/components/HomeChef";
 import RecipeCard from "@/components/RecipeCard";
 import RecipePicker from "@/components/RecipePicker";
 import css from "@/components/Recipes.module.css";
@@ -14,6 +15,7 @@ export default async function Page({ searchParams }: PageProps<"/reseptler">) {
   return (
     <main className="v-page">
       <RecipePicker recipes={recipes.map(({ id, name, origin, time, wait }) => ({ id, name, origin, time, wait }))} />
+      <HomeChef />
       <nav className={css.tags} aria-label="Reseptin növü">
         {recipeTags.map((t) => (
           <Link key={t.id} href={t.id ? `/reseptler?nov=${t.id}` : "/reseptler"} scroll={false} aria-current={t === tag ? "page" : undefined}>{t.name}</Link>

@@ -1,0 +1,58 @@
+/* Müqayisə pəncərəsi: yuxarıda süni intellektin rəyi, aşağıda yan-yana cədvəl */
+.box { display: grid; gap: 1rem; min-width: 0; padding: 1.4rem 1.5rem 1.5rem; }
+.box > h2 { padding-right: 56px; }
+.ai { min-width: 0; padding: 1rem 1.2rem 1.1rem; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); line-height: 1.45; }
+.ai h3 { margin: 0; display: flex; align-items: center; gap: .45rem; font-size: 16px; font-weight: 700; }
+.ai h3 :global(.icon) { width: 18px; height: 18px; color: var(--pink-text); }
+.wait { color: var(--muted); }
+.wait:not(:empty) { padding: .5rem 0; }
+.ai [data-old] { opacity: .5; }
+.text { margin-top: .5rem; font-size: 16.5px; }
+.ai dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; margin-top: .9rem; }
+.ai dl > div { padding: .6rem .8rem .7rem; border-radius: 12px; background: var(--bg); }
+.ai dt { color: var(--pink-text); font-size: 13px; font-weight: 600; }
+.ai dd { margin: 0; font-size: 13.5px; line-height: 1.35; color: var(--muted); }
+.ai dd b { display: block; font-size: 15px; color: var(--ink); }
+.ai form { display: flex; gap: .6rem; margin-top: 1rem; }
+.ai input { flex: 1; min-width: 0; min-height: 48px; padding: .6rem 1rem; border: 1px solid var(--line); border-radius: 99px; background: var(--bg); color: inherit; font: inherit; }
+.ai input::placeholder { color: var(--muted); opacity: 1; }
+.ai input:focus-visible { outline: 0; border-color: var(--pink-text); box-shadow: var(--ring); }
+.tries { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
+.tries button { min-height: 40px; padding: 0 .9rem; border: 1px solid var(--line); border-radius: 99px; font-size: 14px; }
+.tries button:hover:not(:disabled) { background: var(--surface-hover); }
+.tries button:disabled { opacity: .5; }
+
+/* Dörd məhsul telefona sığmır: cədvəl yana sürüşür, göstəricinin adı yerində qalır */
+.scroll { min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; }
+.scroll table { width: 100%; min-width: calc(130px + var(--n) * 150px); table-layout: fixed; border-collapse: collapse; font-size: 14.5px; line-height: 1.35; text-align: left; }
+.scroll :is(th, td) { overflow-wrap: break-word; padding: .65rem .7rem; vertical-align: top; }
+.scroll :is(thead td, tbody th) { position: sticky; left: 0; z-index: 1; width: 130px; padding-left: 0; background: var(--bar); }
+.scroll tbody tr { border-top: 1px solid var(--line); }
+.scroll tbody th { color: var(--muted); font-size: 13.5px; font-weight: 600; }
+.scroll i { font-style: normal; color: var(--muted); }
+.scroll thead th { font-weight: 400; }
+.scroll thead img { display: block; width: 100%; max-width: 170px; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border: 2px solid transparent; border-radius: 14px; background: #fff; }
+.scroll th[data-best] img { border-color: var(--pink); }
+.scroll thead small { display: block; min-height: 20px; margin-top: .3rem; color: var(--pink-text); font-size: 13px; font-weight: 700; }
+.scroll thead b { display: block; margin: .15rem 0 .5rem; font-size: 17px; }
+.name { display: block; min-height: 2.6em; font-size: 15.5px; font-weight: 700; line-height: 1.3; text-align: left; }
+.name:hover { color: var(--pink-text); }
+.add { min-height: 42px; padding: 0 1rem; border-radius: 99px; background: var(--pink); color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.add:hover { background: var(--pink-hover); }
+.add[data-on] { background: var(--surface-hover); color: var(--ink); }
+.out { color: var(--muted); }
+.scroll ul { display: grid; gap: .3rem; }
+.scroll li { position: relative; padding-left: 1.05rem; }
+.scroll li::before { position: absolute; left: 0; color: var(--pink-text); font-weight: 700; }
+.scroll [data-mark="plus"] li::before { content: "+"; }
+.scroll [data-mark="minus"] li::before { content: "−"; color: var(--muted); }
+.note { color: var(--muted); font-size: 13.5px; }
+
+@media (max-width: 560px) {
+  .box { padding: 1.1rem 1rem 1.2rem; }
+  .ai { padding: .9rem 1rem 1rem; }
+  .ai dl { grid-template-columns: 1fr 1fr; }
+  .scroll table { min-width: calc(84px + var(--n) * 134px); }
+  .scroll :is(th, td) { padding: .6rem .5rem; }
+  .scroll :is(thead td, tbody th) { width: 84px; padding-left: 0; font-size: 12.5px; }
+}

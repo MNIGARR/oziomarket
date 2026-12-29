@@ -1759,6 +1759,14 @@ export const menus: Record<string, Menu> = {
     ],
   },
   ispace: {
+    "Telefon": [
+      ["iphone-17", "iPhone 17", "256 GB", 2409, "6,3 düym ekran, A19, iki 48 MP kamera."],
+      ["iphone-17-pro", "iPhone 17 Pro", "256 GB", 3119, "6,3 düym ekran, A19 Pro, 4x optik zum."],
+      ["iphone-air", "iPhone Air", "256 GB", 2699, "5,64 mm qalınlıq, 165 q, 6,5 düym ekran."],
+      ["galaxy-s26-ultra", "Samsung Galaxy S26 Ultra", "256 GB", 3199, "6,9 düym ekran, 200 MP kamera."],
+      ["galaxy-a56", "Samsung Galaxy A56 5G", "128 GB", 849, "6,7 düym ekran, 5000 mAh batareya."],
+      ["pixel-10", "Google Pixel 10", "128 GB", 1899, "6,3 düym ekran, Tensor G5, 5x optik zum."],
+    ],
     "iPad və Pencil": [
       ["ipad-air", "iPad Air", "128 GB", 1399, "Boz rəngdə.", { was: 1499, groups: [isSize("ipad-air", "Ekran", [["11 düym", 0], ["13 düym", 400]])] }],
       ["ipad", "iPad", "128 GB", 899, "Dörd rəngdə.", { groups: [group("reng", "Rəng", "biri", [["Gümüşü", 0], ["Sarı", 0], ["Çəhrayı", 0], ["Mavi", 0]])] }],

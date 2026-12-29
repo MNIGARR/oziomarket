@@ -176,6 +176,20 @@
 .m-basket { position: sticky; bottom: 16px; z-index: 6; display: flex; justify-content: space-between; align-items: center; min-height: 54px; margin-top: 24px; padding: 0 24px; border-radius: 99px; background: var(--pink); color: #fff; font-weight: 700; box-shadow: 0 6px 20px var(--shade); transition: background .2s; }
 .m-basket:hover { background: var(--pink-hover); }
 
+/* Müqayisə: kartdakı işarə və aşağıda seçilənlərin zolağı ("Səbətə bax" zolağının üstündə) */
+.p-compare { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; width: fit-content; min-height: 34px; color: var(--pink-text); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.p-compare input { width: 18px; height: 18px; margin: 0; accent-color: var(--pink); cursor: inherit; }
+.p-compare:has(:disabled) { color: var(--muted); cursor: not-allowed; }
+.m-compare { position: sticky; bottom: 16px; z-index: 7; display: flex; align-items: center; gap: 8px; min-height: 60px; margin-top: 24px; padding: 6px 8px 6px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--bar); box-shadow: 0 6px 20px var(--shade); }
+.m-compare:has(+ .m-basket) { bottom: 80px; }
+.m-compare > ul { display: flex; gap: 6px; }
+.m-compare li button { position: relative; display: block; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.m-compare li img { width: 100%; height: 100%; border-radius: 11px; object-fit: cover; }
+.m-compare li .icon { position: absolute; top: -5px; right: -5px; width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: var(--ink); color: var(--bg); }
+.m-compare > p { flex: 1; min-width: 0; color: var(--muted); font-size: 14px; line-height: 1.25; }
+.m-compare > button { flex: none; min-height: 44px; padding: 0 20px; border-radius: 99px; background: var(--pink); color: #fff; font-weight: 700; }
+.m-compare > button:hover { background: var(--pink-hover); }
+
 /* Geniş ekranda üz şəkli solda, məlumat sağda, arakəsmə maili və yumrudur: çərçivə əyilir, içindəki şəkil geri düzəldilir */
 @media (min-width: 1100px) {
   .m-head { display: grid; grid-template-columns: 54% minmax(0, 1fr); }

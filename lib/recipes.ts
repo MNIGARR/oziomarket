@@ -17,6 +17,8 @@ export type Ingredient = {
   pack: number;
   /** Çox evdə olan ərzaq: siyahıda işarəsiz gəlir */
   stock?: boolean;
+  /** Müştəri evdə olduğunu yazıb (components/HomeChef.tsx) */
+  have?: boolean;
 };
 export type Step = { text: string; /** Taymer, dəqiqə */ timer?: number };
 export type Recipe = {

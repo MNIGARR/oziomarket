@@ -44,6 +44,7 @@ const icons: [RegExp, string][] = [
   [/meyvə/, "orange"],
   [/yemək/, "pot"],
   [/qızılgül|buket|qarışıq/, "flower"],
+  [/^telefon/, "phone"],
   [/ipad/, "tablet"],
   [/klaviatura/, "keyboard"],
   [/siçan/, "mouse"],

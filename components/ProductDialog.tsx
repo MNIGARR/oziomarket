@@ -15,13 +15,20 @@ import FavButton from "./FavButton";
 import FoodStack from "./FoodStack";
 import { Stepper } from "./Form";
 import { sceneOf, tableOf } from "./ItemPhoto";
+import { DishTips } from "./Tips";
 import css from "./ProductDialog.module.css";
 import ui from "./ui.module.css";
 
 /** 3D görünüşün kodu yalnız düymə basılanda yüklənir */
 const TableView = dynamic(() => import("./TableView"), { ssr: false });
 
-export default function ProductDialog({ item: p, onClose }: { item: Item; onClose: () => void }) {
+/** Tövsiyəyə basanda pəncərə bağlanmır, həmin məhsula keçir */
+export default function ProductDialog({ item, onClose }: { item: Item; onClose: () => void }) {
+  const [shown, setShown] = useState(item);
+  return <Product key={shown.id} item={shown} onOpen={setShown} onClose={onClose} />;
+}
+
+function Product({ item: p, onOpen, onClose }: { item: Item; onOpen: (item: Item) => void; onClose: () => void }) {
   const groups = p.groups ?? [];
   const [step, setStep] = useState(0);
   /** Bükülmüş rollun, bağlı dönərin içinə baxmaq */
@@ -158,6 +165,7 @@ export default function ProductDialog({ item: p, onClose }: { item: Item; onClos
               </>
             ) : plain ? about : options}
           </div>
+          {!p.out && <DishTips item={p} onOpen={onOpen} />}
           {bar}
         </div>
       </div>
