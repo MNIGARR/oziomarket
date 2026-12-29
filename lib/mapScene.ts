@@ -32,7 +32,8 @@ const RIDER = 25;
 const STEP = 1.8;
 
 type Spot = { x: number; z: number };
-type Marks = { home: HTMLElement; venue: HTMLElement };
+/** venues: area.stops ilə eyni sırada */
+type Marks = { home: HTMLElement; venues: HTMLElement[] };
 export type MapScene = { zoom: (by: 1 | -1) => void; dispose: () => void };
 type Options = {
   marks: Marks;
@@ -109,6 +110,7 @@ export function createMapScene(canvas: HTMLCanvasElement, { marks, area, ride, o
 
   const track = trackOf(area.path);
   const first = track.at(0), last = track.at(track.length);
+  const shops = marks.venues.map((mark, i) => ({ mark, spot: { x: area.stops[i * 2], z: area.stops[i * 2 + 1] } as Spot }));
 
   /* Yer ------------------------------------------------------------------ */
 
@@ -181,6 +183,11 @@ export function createMapScene(canvas: HTMLCanvasElement, { marks, area, ride, o
   };
   const halos = { home: halo(18), rider: halo(20) };
   halos.home.position.set(last.x, 0, last.z);
+  const dots = shops.map(({ spot }) => {
+    const dot = halo(12);
+    dot.position.set(spot.x, 0, spot.z);
+    return dot;
+  });
 
   /* İşıq və kölgə ---------------------------------------------------------- */
 
@@ -407,24 +414,26 @@ export function createMapScene(canvas: HTMLCanvasElement, { marks, area, ride, o
     if (a.x !== b.x || a.z !== b.z) rider.rotation.y = Math.atan2(a.x - b.x, a.z - b.z);
     rider.scale.setScalar(px * RIDER);
     halos.rider.position.copy(rider.position);
-    for (const h of Object.values(halos)) h.scale.setScalar(px);
+    for (const h of [...Object.values(halos), ...dots]) h.scale.setScalar(px);
     const more = track.length - at;
     if (more !== shownKm) cut((shownKm = more), p);
 
-    for (const [mark, spot] of [[marks.home, last], [marks.venue, first]] as const) {
+    for (const { mark, spot } of [{ mark: marks.home, spot: last }, ...shops]) {
       const [x, y] = seen(spot);
       mark.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     }
     renderer.render(scene, camera);
-    marks.home.style.visibility = marks.venue.style.visibility = "visible";
+    for (const mark of [marks.home, ...marks.venues]) mark.style.visibility = "visible";
   };
 
   /** Məkanın adı yolun getmədiyi tərəfdə dayanır, orada başlıq və ya qalan məsafə varsa, o biri tərəfdə */
   const side = () => {
     const q = turned(track.at(Math.min(track.length, 60 / fit)));
-    const [x, y] = seen(first);
-    const [above, below] = [y > 165, y < H - 125 || x > 330];
-    marks.venue.dataset.side = (q.z > turned(first).z && above) || !below ? "up" : "down";
+    shops.forEach(({ mark, spot }, i) => {
+      const [x, y] = seen(spot);
+      const [above, below] = [y > 165, y < H - 125 || x > 330];
+      mark.dataset.side = (!i && q.z > turned(first).z && above) || !below ? "up" : "down";
+    });
   };
 
   const paint = () => {

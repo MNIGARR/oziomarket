@@ -12,7 +12,13 @@ const WIDTH = Math.cos((40.4 * Math.PI) / 180);
 const meters = (p: Point, q: Point) => Math.hypot(p[0] - q[0], (p[1] - q[1]) * WIDTH) * M;
 /** Bundan uzaqda yol yoxdursa (başqa şəhər, dəniz), marşrut verilmir */
 const FAR = 1000;
-const FASTEST = 60;
+/** Moped şəhərdə prospektdə də maşın qədər sürətli getmir: böyük yol üçün uzağa dolanmasın */
+const paceOf = (speed: number) => 20 + speed / 2;
+const FASTEST = paceOf(60);
+/** Bina bir neçə küçəyə baxa bilər: ən yaxın yoldan bu qədər uzaqdakılar da yoxlanır, metr */
+const BESIDE = 60;
+/** Yoldan binaya qədər piyada kimi yavaş sayılır ki, uzaq küçə səbəbsiz seçilməsin */
+const WALK = 8;
 
 let graph: { edges: Edge[]; from: { edge: Edge; to: number }[][] } | undefined;
 function load() {
@@ -33,11 +39,13 @@ function load() {
 /** Bütün yollar: xəritəni çəkmək üçün */
 export const edgesOf = () => load().edges;
 
-/** Ən yaxın yolun ən yaxın nöqtəsi */
-function snap(p: Point): Spot | null {
-  let best: Spot | null = null;
+/** Yaxındakı yolların hər birində ən yaxın nöqtə */
+function snap(p: Point): Spot[] {
+  const spots: Spot[] = [];
+  let nearest = FAR;
   for (const edge of load().edges) {
     let along = 0;
+    let best: Spot | null = null;
     for (let i = 1; i < edge.points.length; i++) {
       const [s, e] = [edge.points[i - 1], edge.points[i]];
       const dy = e[0] - s[0], dx = (e[1] - s[1]) * WIDTH;
@@ -45,11 +53,14 @@ function snap(p: Point): Spot | null {
       const t = size ? Math.min(1, Math.max(0, ((p[0] - s[0]) * dy + (p[1] - s[1]) * WIDTH * dx) / size)) : 0;
       const at: Point = [s[0] + (e[0] - s[0]) * t, s[1] + (e[1] - s[1]) * t];
       const away = meters(p, at), long = meters(s, e);
-      if (away < (best?.away ?? FAR)) best = { edge, part: i, at, along: along + long * t, away };
+      if (away < (best?.away ?? nearest + BESIDE)) best = { edge, part: i, at, along: along + long * t, away };
       along += long;
     }
+    if (!best) continue;
+    spots.push(best);
+    nearest = Math.min(nearest, best.away);
   }
-  return best;
+  return nearest < FAR ? spots.filter((s) => s.away <= nearest + BESIDE) : [];
 }
 
 /** Ən kiçik dəyər əvvəl çıxan növbə */
@@ -87,16 +98,10 @@ const START = -1, END = -2;
 
 /** Küçələrlə ən tez yol (A*), birtərəfli küçələrə əməl edir. Yaxında yol yoxdursa null. */
 export function routeOf(from: Point, to: Point): Point[] | null {
-  const s = snap(from), e = snap(to);
-  if (!s || !e) return null;
+  const starts = snap(from), ends = snap(to);
+  if (!starts.length || !ends.length) return null;
   const { from: links } = load();
-  const cost = (edge: Edge, length: number) => length / edge.speed;
-
-  // Eyni küçədə: kəsişməyə qədər getməyə ehtiyac yoxdur
-  if (s.edge === e.edge && (s.along <= e.along || !s.edge.oneway)) {
-    const mid = s.along <= e.along ? s.edge.points.slice(s.part, e.part) : s.edge.points.slice(e.part, s.part).reverse();
-    return [from, s.at, ...mid, e.at, to];
-  }
+  const cost = (edge: Edge, length: number) => length / paceOf(edge.speed);
 
   const best = new Map<number, number>();
   const came = new Map<number, { node: number; points: Point[] }>();
@@ -105,11 +110,19 @@ export function routeOf(from: Point, to: Point): Point[] | null {
     if (total >= (best.get(node) ?? Infinity)) return;
     best.set(node, total);
     came.set(node, { node: prev, points });
-    heap.push(total + meters(at, e.at) / FASTEST, node);
+    heap.push(total + meters(at, to) / FASTEST, node);
   };
 
-  reach(s.edge.b, s.edge.points.at(-1)!, cost(s.edge, s.edge.length - s.along), START, [s.at, ...s.edge.points.slice(s.part)]);
-  if (!s.edge.oneway) reach(s.edge.a, s.edge.points[0], cost(s.edge, s.along), START, [s.at, ...s.edge.points.slice(0, s.part).reverse()]);
+  for (const s of starts) {
+    const walk = s.away / WALK;
+    reach(s.edge.b, s.edge.points.at(-1)!, walk + cost(s.edge, s.edge.length - s.along), START, [s.at, ...s.edge.points.slice(s.part)]);
+    if (!s.edge.oneway) reach(s.edge.a, s.edge.points[0], walk + cost(s.edge, s.along), START, [s.at, ...s.edge.points.slice(0, s.part).reverse()]);
+    // Eyni küçədə: kəsişməyə qədər getməyə ehtiyac yoxdur
+    const e = ends.find((x) => x.edge === s.edge);
+    if (!e || (s.edge.oneway && s.along > e.along)) continue;
+    const mid = s.along <= e.along ? s.edge.points.slice(s.part, e.part) : s.edge.points.slice(e.part, s.part).reverse();
+    reach(END, to, walk + cost(s.edge, Math.abs(e.along - s.along)) + e.away / WALK, START, [s.at, ...mid, e.at]);
+  }
 
   const done = new Set<number>();
   while (heap.size) {
@@ -118,8 +131,11 @@ export function routeOf(from: Point, to: Point): Point[] | null {
     if (done.has(node)) continue;
     done.add(node);
     const total = best.get(node)!;
-    if (node === e.edge.a) reach(END, e.at, total + cost(e.edge, e.along), node, [...e.edge.points.slice(0, e.part), e.at]);
-    if (node === e.edge.b && !e.edge.oneway) reach(END, e.at, total + cost(e.edge, e.edge.length - e.along), node, [...e.edge.points.slice(e.part).reverse(), e.at]);
+    for (const e of ends) {
+      const walk = e.away / WALK;
+      if (node === e.edge.a) reach(END, to, total + cost(e.edge, e.along) + walk, node, [...e.edge.points.slice(0, e.part), e.at]);
+      if (node === e.edge.b && !e.edge.oneway) reach(END, to, total + cost(e.edge, e.edge.length - e.along) + walk, node, [...e.edge.points.slice(e.part).reverse(), e.at]);
+    }
     for (const { edge, to: next } of links[node]) {
       const points = edge.a === node ? edge.points : [...edge.points].reverse();
       reach(next, points.at(-1)!, total + cost(edge, edge.length), node, points);

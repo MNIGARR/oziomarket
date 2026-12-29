@@ -10,6 +10,8 @@
 .places label { flex: 1; display: flex; align-items: center; gap: .8rem; min-height: 56px; padding: .5rem 0; font-weight: 600; cursor: pointer; }
 .places input { flex: none; width: 20px; height: 20px; accent-color: var(--pink); }
 .places small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.pin { margin-top: .8rem; padding: .5rem 1rem; border-radius: 14px; background: var(--surface-hover); line-height: 1.4; }
+.pin button { margin-left: .4rem; }
 .hint { margin-bottom: .6rem; color: var(--muted); }
 .form section > p[role=alert] { margin-top: .5rem; }
 

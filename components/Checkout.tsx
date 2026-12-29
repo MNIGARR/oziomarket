@@ -85,11 +85,12 @@ export default function Checkout() {
     const tel = phoneOf(thePhone);
     const bad: Record<string, string> = {};
     if (!place) bad.unvan = "Çatdırılma ünvanını əlavə edin.";
+    else if (!place.at) bad.unvan = "Ünvanın xəritədə yerini göstərin.";
     if (!when) bad.vaxt = "Çatdırılma vaxtını seçin.";
     if (theName.length < 2) bad.ad = "Adınızı yazın.";
     if (!tel) bad.telefon = "Nömrəni belə yazın: 050 123 45 67.";
     setErrors(bad);
-    if (!place || !tel || Object.keys(bad).length) {
+    if (!place?.at || !tel || Object.keys(bad).length) {
       const box = form.current?.querySelector<HTMLElement>(`[data-part="${Object.keys(bad)[0]}"]`);
       box?.scrollIntoView({ block: "center" });
       box?.querySelector<HTMLElement>("input:enabled, button")?.focus({ preventScroll: true });
@@ -122,7 +123,8 @@ export default function Checkout() {
               </ul>
             )}
             <button type="button" className={place ? ui.link : ui.ghost} onClick={() => setEditing({})}>{place ? "Başqa ünvan əlavə et" : "Ünvan əlavə et"}</button>
-            {errors.unvan && !place && <p className={ui.error} role="alert">{errors.unvan}</p>}
+            {place && !place.at && <p className={css.pin}>Kuryer sizi tapsın deyə binanızın yerini göstərin. <button type="button" className={ui.link} onClick={() => setEditing({ start: place })}>Xəritədə göstər</button></p>}
+            {errors.unvan && !place?.at && <p className={ui.error} role="alert">{errors.unvan}</p>}
           </section>
 
           <section className={ui.panel} data-part="vaxt">

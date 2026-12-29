@@ -15,6 +15,8 @@ const blank = { street: "", flat: "", entrance: "", note: "" };
 export default function AddressDialog({ start, onClose }: { start?: Address; onClose: () => void }) {
   const [a, setA] = useState<Omit<Address, "id" | "user"> & { id?: string }>(start ?? blank);
   const [error, setError] = useState("");
+  /** Yer seçilmədən yadda saxlamağa cəhd edilib */
+  const [lost, setLost] = useState(false);
   const title = start ? "Ünvanı dəyiş" : "Yeni ünvan";
   const put = (key: keyof typeof blank) => (e: { target: { value: string } }) => setA({ ...a, [key]: e.target.value });
 
@@ -24,6 +26,12 @@ export default function AddressDialog({ start, onClose }: { start?: Address; onC
     if (street.length < 4) {
       setError("Küçəni və binanı yazın, məsələn: Nizami küçəsi 12.");
       e.currentTarget.querySelector("input")?.focus();
+      return;
+    }
+    setError("");
+    if (!a.at) {
+      setLost(true);
+      e.currentTarget.querySelector("[data-part=yer]")?.scrollIntoView({ block: "center" });
       return;
     }
     saveAddress({ ...a, street, flat: a.flat.trim(), entrance: a.entrance.trim(), note: a.note.trim() });
@@ -40,10 +48,10 @@ export default function AddressDialog({ start, onClose }: { start?: Address; onC
           <Field id="unvan-giris" label="Giriş və mərtəbə" value={a.entrance} onChange={put("entrance")} />
         </div>
         <Field id="unvan-qeyd" label="Kuryer üçün qeyd" value={a.note} onChange={put("note")} hint="Domofon kodu, dayanacaq, nişangah" />
-        <div className={css.where}>
+        <div className={css.where} data-part="yer">
           <b>Xəritədə yeri</b>
           <PinMap value={a.at} onChange={(at) => setA((now) => ({ ...now, at }))} />
-          <small role="status">{a.at ? "Yer seçilib. Dəyişmək üçün başqa yerə toxunun və ya nişanı sürüşdürün." : "Binanıza toxunun ki, kuryer sizi asan tapsın."}</small>
+          {lost && !a.at ? <p className={ui.error} role="alert">Xəritədə binanıza toxunun.</p> : <small role="status">{a.at ? "Yer seçilib. Dəyişmək üçün başqa yerə toxunun və ya nişanı sürüşdürün." : "Binanıza toxunun ki, kuryer sizi asan tapsın."}</small>}
         </div>
         <button type="submit" className={ui.btn}>Ünvanı yadda saxla</button>
       </form>

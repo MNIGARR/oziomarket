@@ -12,8 +12,8 @@ export const doorPays = ["Qapıda nağd", "Qapıda kartla"];
 export const pays = DEMO ? [...doorPays, ONLINE] : doorPays;
 
 export const payUrl = (no: string) => `/odenis/kart?no=${no}`;
-/** Sifariş qəbul olunandan sonra açılan səhifə */
-export const doneUrl = (no: string) => `/sifaris/${no}`;
+/** Sifariş qəbul olunandan sonra açılan səhifə: siyahıda yeni sifariş birincidir */
+export const doneUrl = (no: string) => `/sifarisler?yeni=${no}`;
 
 /* Kart forması ------------------------------------------------------------- */
 

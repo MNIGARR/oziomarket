@@ -9,7 +9,7 @@ import { edgesOf } from "./roads";
 
 /** Metrlə [x, y, x, y, ...]: x şərqə, y cənuba, sıfır nöqtəsi yolun ortasıdır */
 export type Flat = number[];
-export type Area = { path: Flat; wide: Flat[]; mid: Flat[]; small: Flat[]; land: Flat[]; water: Flat[]; green: Flat[] };
+export type Area = { path: Flat; /** Yolun üstündəki məkanlar */ stops: Flat; wide: Flat[]; mid: Flat[]; small: Flat[]; land: Flat[]; water: Flat[]; green: Flat[] };
 
 const M = 111_320;
 const WIDTH = Math.cos((40.4 * Math.PI) / 180);
@@ -51,7 +51,7 @@ function clip(points: number[][], r: number) {
   return out;
 }
 
-export function areaOf(path: Point[]): Area {
+export function areaOf(path: Point[], stops: Point[]): Area {
   const [lats, lons] = [path.map((p) => p[0]), path.map((p) => p[1])];
   const [south, north, west, east] = [Math.min(...lats), Math.max(...lats), Math.min(...lons), Math.max(...lons)];
   const [lat, lon] = [(south + north) / 2, (west + east) / 2];
@@ -69,7 +69,7 @@ export function areaOf(path: Point[]): Area {
     return Math.hypot(p[0] - s[0] - dx * t, p[1] - s[1] - dy * t) < NEAR;
   });
 
-  const out: Area = { path: flat(way), wide: [], mid: [], small: [], land: [], water: [], green: [] };
+  const out: Area = { path: flat(way), stops: flat(stops.map(local)), wide: [], mid: [], small: [], land: [], water: [], green: [] };
   for (const { speed, points } of edgesOf()) {
     if (!points.some((p) => Math.abs(p[0] - lat) < up && Math.abs(p[1] - lon) < side)) continue;
     const line = points.map(local);

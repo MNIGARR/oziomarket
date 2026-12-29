@@ -155,12 +155,15 @@ export function OrderView({ no }: { no: string }) {
   );
 }
 
-export function OrderList() {
+/** fresh: indicə verilən sifarişin nömrəsi */
+export function OrderList({ fresh }: { fresh: string }) {
   const { ready, user, orders } = useCart();
   useDemoRun(orders);
+  const made = orders.find((o) => o.no === fresh && !unpaid(o) && o.status !== "legv");
   return (
     <main className="v-page">
       <h1>Sifarişlərim</h1>
+      {made && <p className={css.made} role="status"><b>{made.no} nömrəli sifarişiniz qəbul edildi.</b> Çatdırılma: {made.when}.</p>}
       {ready && user && <HeroBar />}
       {!ready ? null : !user ? <LoginGate text="Sifarişlərinizi görmək üçün hesabınıza daxil olun." /> : orders.length ? (
         <ul className={css.orders}>
