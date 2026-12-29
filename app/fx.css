@@ -52,17 +52,23 @@ fx-wave::before {
 .stores b { font-size: calc(20 * var(--b)); font-weight: 600; line-height: 1.1; white-space: nowrap; }
 .stores small { display: block; font-size: calc(12 * var(--b)); font-weight: 500; }
 
-/* Baş şəkildəki çantanın üstündə, loqonun altında. Qutu şəkillə üst-üstə düşür, --s şəklin bir pikselidir (object-fit: cover kimi).
-   --w, --l şəklin ölçüsü, --fx, --fy object-position, --x, --y nişanların şəkildəki yeridir: şəkil dəyişsə, bunlar da yenilənməlidir */
-.hero-apps { --w: 2173; --l: 598; --fx: .5; --fy: 0; --x: 1480; --y: 504; position: absolute; top: 0; right: 0; width: calc(1600 * var(--h)); height: calc(440 * var(--h)); container-type: size; pointer-events: none; }
-.hero-apps .stores { --s: max(100cqw / var(--w), 100cqh / var(--l)); --b: calc(.63 * var(--s)); position: absolute; left: calc((100cqw - var(--w) * var(--s)) * var(--fx) + var(--x) * var(--s)); top: calc((100cqh - var(--l) * var(--s)) * var(--fy) + var(--y) * var(--s)); translate: -50%; pointer-events: auto; }
-/* Çanta kiçikdir: xırda yazı oxunmur, ona görə yalnız mağazanın adı qalır və böyüyür */
-.hero-apps :is(a, span) { justify-content: center; gap: calc(8 * var(--b)); padding: 0; border: 0; border-radius: calc(12 * var(--b)); box-shadow: 0 calc(3 * var(--b)) calc(8 * var(--b)) rgb(90 45 10 / .35); }
-.hero-apps small { display: none; }
-.hero-apps b { font-size: calc(25 * var(--b)); font-stretch: 75%; }
-@media (max-width: 1239px) { .hero-apps { --w: 1233; --l: 535; --fx: .46; --fy: .5; --x: 540; --y: 459; grid-column: 2; grid-row: 1; inset: 0; width: auto; height: auto; } }
-/* Telefonda ad da oxunmur, yalnız loqolar qalır */
-@media (max-width: 767px) { .hero-apps { --fx: .5; inset: 0 0 auto; aspect-ratio: 2.1; } .hero-apps b { display: none; } .hero-apps .stores .icon { width: calc(42 * var(--b)); height: calc(42 * var(--b)); } }
+/* Başlıqdakı mağaza düymələri və altlarından sallanan QR kodlu bayraqlar (components/StoreFlags.tsx) */
+.store-flags { position: relative; flex: none; display: flex; gap: calc(8 * var(--u)); margin-left: calc(20 * var(--u)); }
+.store-flags button { display: flex; align-items: center; justify-content: center; gap: 9px; width: calc(43 * var(--u)); height: calc(43 * var(--u)); border-radius: 11px; background: linear-gradient(#2c2729, #0e0b0c); color: #fff; text-align: left; white-space: nowrap; }
+.store-flags button:hover, .store-flags [aria-expanded="true"] { background: linear-gradient(#45393e, #241b1f); }
+.store-flags .icon { width: 22px; height: 22px; }
+.store-flags b { display: none; font-size: 14px; font-weight: 700; line-height: 1.1; }
+.store-flags small { display: block; font-size: 11px; font-weight: 500; }
+.flags { position: absolute; top: calc(100% - 1px); left: 50%; z-index: 30; translate: -50%; pointer-events: none; }
+.flags canvas { display: block; width: 100%; height: 100%; }
+.flags > :not(canvas) { position: absolute; }
+.flags > a { pointer-events: auto; }
+/* Geniş ekranda ad da sığır, hər düymə öz bayrağı ilə eyni endədir (lib/flag.ts: W, GAP) */
+@media (min-width: 1440px) { .store-flags { gap: 12px; } .store-flags button { width: 136px; } .store-flags b { display: block; } }
+@media (max-width: 1239px) { .store-flags { gap: 6px; margin-left: 12px; } .store-flags button { width: 40px; height: 40px; } }
+/* Telefonda bayraqlar ekranın ortasından asılır */
+@media (max-width: 767px) { .store-flags { position: static; gap: 5px; margin-left: 8px; } .store-flags button { width: clamp(27px, 9cqw, 36px); height: 36px; } .store-flags .icon { width: 19px; height: 19px; } .flags { top: 52px; } }
+@media (max-width: 350px) { .store-flags { gap: 3px; margin-left: 4px; } .store-flags button { width: 25px; } }
 
 /* Başlıqdakı loqo (components/Logo.tsx): təkərlərin fırlananda görünən cizgiləri */
 .logo-dial { fill: var(--bar); }

@@ -431,7 +431,7 @@ def bed(view):
     """view: uzun və kicik düz səthdir, corek və girde çörəyin çuxurudur"""
     half = (14.5, 9.0)
     nx, ny = int(2 * half[0] / CELL), int(2 * half[1] / CELL)
-    if view in ("uzun", "kicik"):
+    if view in ("uzun", "kicik", "topa"):
         return Bed(np.zeros((nx, ny)), half)
     V, kind = half_bread(TROUGH[view], False)
     V = V[kind[:, 0] > 0.5].copy()  # yalnız içi
@@ -460,7 +460,15 @@ TROUGH = {"corek": "tendir", "girde": "tombik"}
 
 
 # Çörəkdə dilimlər bir cərgədə, bir-birinə söykənib önə baxır, ət arxalarında görünür: (say, cərgədəki sürüşmə, önə meyl)
+FLAT = {"pomidor", "xiyar", "teze-xiyar", "xalapenyo", "zeytun"}
 ROW = {"pomidor": (8, 0.0, -0.9), "teze-xiyar": (7, 0.5, -1.0), "xiyar": (8, 0.5, -0.8)}
+
+
+# Çox inqrediyent seçiləndə hər biri kiçik topalarla yan-yana düzülür (lib/wraps.ts, heaps): (say, topanın radiusu)
+TOPA = {
+    "kahi": (5, 1.3), "kelem": (30, 1.7), "goyerti": (13, 1.6), "et-doner": (26, 1.9), "toyuq-doner": (26, 1.9), "strips": (2, 0.9), "baliq": (2, 0.9), "kotlet": (2, 0.9),
+    "kartof": (1, 0.0), "fri": (9, 1.1), "pendir": (5, 1.2), "ag-pendir": (10, 1.5), "pomidor": (3, 1.2), "xiyar": (5, 1.4), "teze-xiyar": (4, 1.3), "sogan": (12, 1.5), "zeytun": (8, 1.5), "xalapenyo": (6, 1.5),
+}
 
 
 def spots(view, n, wide, size, r, big):
@@ -472,7 +480,7 @@ def spots(view, n, wide, size, r, big):
             room = 3.4 if view == "uzun" else 4.2 * max(0.3, 1 - (abs(x) / 12.6) ** 4)
             y = room * wide * (0.32 * (1 if i % 2 else -1) if big else np.clip(r.normal(-0.06, 0.52), -0.95, 0.95))
         else:
-            R = (5.6 if view == "girde" else (1.2 if big else 2.1)) * (1 - 0.3 * big) * wide
+            R = wide if view == "topa" else (5.6 if view == "girde" else (1.2 if big else 2.1)) * (1 - 0.3 * big) * wide
             d, a = R * math.sqrt((i + 0.5) / n), i * 2.4 + r.uniform(-0.3, 0.3)
             x, y = d * math.cos(a), d * math.sin(a)
         yield x, y
@@ -494,12 +502,16 @@ def pile(name, view, seed=0):
         return ob
     _, n, soft, align, wide = FILL[name]
     models, r, parts = models_of(name), rng(len(name) * 7 + 3 + seed), []
-    n = {"uzun": n, "corek": n, "girde": round(n * (0.65 if name in ("et-doner", "toyuq-doner") else 0.92)), "kicik": max(3, round(n * 0.3))}[view]
+    n = {"uzun": n, "corek": n, "girde": round(n * (0.65 if name in ("et-doner", "toyuq-doner") else 0.92)), "kicik": 38 if name in ("et-doner", "toyuq-doner") else max(3, round(n * 0.3)), "topa": TOPA[name][0]}[view]
     big = n <= 9 or name in ("strips", "baliq", "kotlet", "kartof")
     size = max(np.ptp(points(m)[:, 0]) for m in models)
     ready = [points(m).astype(float) for m in models]
     if view == "girde":  # ət ortada, altındakı göyərti kənardan görünür
         wide *= 1.04 if name in ("kahi", "kelem") else 0.98 if name in ("et-doner", "toyuq-doner") else 0.84
+    if view == "topa":
+        wide = TOPA[name][1]
+    elif view == "kicik" and name in ("et-doner", "toyuq-doner"):
+        wide = 1.35
     where = list(spots(view, n, wide, size, r, big))
     row = ROW.get(name) if view == "corek" else None
     if row:
@@ -517,7 +529,7 @@ def pile(name, view, seed=0):
             V = V * np.array([1, -1, -1])  # bəzi tikələr tərs üzü üstə düşür
         c, s = math.cos(yaw), math.sin(yaw)
         V = np.stack([V[:, 0] * c - V[:, 1] * s + x, V[:, 0] * s + V[:, 1] * c + y, V[:, 2] - V[:, 2].min() * (0.4 if soft > 0.4 else 1)], 1)
-        if row:  # üzü kameraya: ön kənarı aşağı, bir yanı qonşusunun üstündə
+        if row or (view == "topa" and name in FLAT):  # üzü kameraya: ön kənarı aşağı, bir yanı qonşusunun üstündə
             V[:, 2] += r.uniform(0.15, 0.5) * (V[:, 1] - y) + r.choice([1, 1, -1]) * r.uniform(0.05, 0.3) * (V[:, 0] - x)
         ob = models[k].copy()
         ob.data = models[k].data.copy()
@@ -549,19 +561,33 @@ R0, LEAF = 2.75, 0.14  # rulonun radiusu və hər dolağın qalınlığı
 MOUTH = -12.6  # rulonun açıq ucu
 
 
+def blister(P, scale=0):
+    """Sacda qabaran yerlər: iri və xırda, 0..1. Rəng və qabarıqlıq eyni yerdədir."""
+    q = np.stack([P[..., 0], P[..., 1], P[..., 0] * 0], -1)
+    q = q + 0.35 * np.stack([fbm(q * 0.7, 2, 91), fbm(q * 0.7, 2, 92), q[..., 0] * 0], -1)
+    freq, seed, few = ((0.5, 17, 0.45), (1.15, 37, 0.62))[scale]
+    f1, _, cid = worley(q * freq, seed)
+    return smooth(0.62, 0.1, f1) * smooth(few, few + 0.25, cid)
+
+
 def bread_color(P, side, kind):
-    """P: açıq lavaşdakı yer. side 1 yuxarı (iç) üzdür."""
+    """P: açıq lavaşdakı yer. side 1 yuxarı (iç) üzdür, 0 bayır üz: bükülüb qrildə basılıb."""
     q = np.stack([P[..., 0], P[..., 1], P[..., 0] * 0 + side * 9], -1)
-    n = fbm(q * 0.35, 3, 3)
-    c = mix(lin(250, 236, 208), lin(240, 216, 174), smooth(-0.3, 0.5, n))
-    warp = 0.6 * np.stack([fbm(q * 0.9, 3, s) for s in (1, 2, 3)], -1)
-    fine = fbm(q * 2.4, 4, 8)
-    c = mix(c, lin(228, 190, 134), 0.5 * smooth(0.1, 0.6, fbm(q * 0.8 + warp, 4, 28)))  # sacın açıq izi
-    for freq, seed, few, much in ((0.55, 17, 0.62, 0.75), (1.3, 37, 0.7, 0.6)):  # iri və xırda yanıq ləkələr
-        f1, _, cid = worley(q * freq + warp, seed + side)
-        spot = smooth(0.5, 0.05, f1 + 0.25 * fine) * smooth(few, few + 0.3, cid)
-        c = mix(c, lin(204, 146, 84), much * spot)
-        c = mix(c, lin(142, 84, 42), 0.75 * smooth(0.5, 1.0, spot + 0.35 * fine) * spot)
+    n, fine = fbm(q * 0.3, 3, 3), fbm(q * 2.4, 4, 8)
+    c = mix(lin(252, 236, 202), lin(240, 208, 156), smooth(-0.35, 0.5, n))
+    flour = smooth(0.1, 0.6, fbm(q * 0.55, 3, 28))
+    c = mix(c, lin(255, 248, 232), 0.55 * flour)
+    c = mix(c, lin(222, 172, 108), 0.4 * smooth(0.15, 0.65, fbm(q * 0.9, 4, 29) + 0.4 * n))  # sacın açıq izi
+    for scale, much in ((0, 0.9), (1, 0.8)):  # qabarcıqların başı yanır
+        b = blister(P, scale)
+        c = mix(c, lin(214, 150, 80), much * smooth(0.1, 0.6, b + 0.2 * fine))
+        c = mix(c, lin(136, 74, 32), 0.85 * smooth(0.5, 0.95, b + 0.3 * fine))
+        c = mix(c, lin(70, 36, 18), 0.6 * smooth(0.85, 1.2, b + 0.4 * fine))
+    if not side:  # qril izləri
+        t = (P[..., 0] + 0.45 * P[..., 1] + 0.25 * n) / 1.9
+        line = smooth(0.17, 0.06, np.abs(t % 1 - 0.5)) * smooth(-0.35, 0.25, fbm(q * 0.45, 3, 51) + 0.12)
+        c = mix(c, lin(232, 184, 118), 0.45 * smooth(-0.2, 0.5, fbm(q * 0.35, 2, 53)))
+        c = mix(c, lin(150, 84, 36), 0.72 * line * np.clip(0.8 + 0.6 * fine, 0, 1))
     if kind == "lahmacun" and side:  # iç üzdə qiymə
         e = 1 - np.maximum(np.abs(P[..., 0]) / HALF, np.abs((P[..., 1] - 3) / 13))
         m = smooth(0.02, 0.07, e + 0.03 * fbm(q * 1.2, 3, 9))
@@ -578,11 +604,12 @@ def lavash(kind="lavas", phi=0.0, c=0.0, spin=0.0, tuck=0.0, part=None, nu=300, 
     tuck: sağ ucun yastılanıb bağlanması. part: "alt" (masadakı hissə), "ust" (içliyin üstünə qalxan hissə) və ya hamısı."""
     u = np.linspace(-1, 1, nu)[:, None]
     v = np.linspace(-1, 1, nv)[None, :]
-    k = 5.0  # superellips: küncləri dəyirmi lavaş
+    k = 2.9  # superellips: əl ilə yayılmış uzunsov lavaş
     grow = np.maximum(np.abs(u) ** k + np.abs(v) ** k, 1e-9) ** (1 / k) / np.maximum(np.maximum(np.abs(u), np.abs(v)), 1e-6)
     U, V = np.broadcast_arrays(u / grow, v / grow)
     ang = np.arctan2(V, U)
-    ragged = 1 + 0.018 * perlin(np.stack([np.cos(ang) * 3, np.sin(ang) * 3, ang * 0], -1), 2)
+    rim = np.stack([np.cos(ang), np.sin(ang), ang * 0], -1)
+    ragged = 1.02 + 0.05 * perlin(rim * 1.7, 2) + 0.022 * perlin(rim * 5, 3) + 0.008 * perlin(rim * 16, 4)
     x, y = U * HALF * ragged, (V * (FAR - NEAR) / 2) * ragged + (FAR + NEAR) / 2
     flat = np.stack([x, y, x * 0], -1)
     d = np.maximum(c - y, 0)
@@ -599,8 +626,8 @@ def lavash(kind="lavas", phi=0.0, c=0.0, spin=0.0, tuck=0.0, part=None, nu=300, 
     nz = np.where(y > c, 1, np.cos(th))
     q = np.stack([x * 0.32, y * 0.32, x * 0], -1)
     rolled = smooth(0, 1.5, d) * smooth(0.5, 2.5, np.array(phi))
-    bump = 0.11 * fbm(q, 3, 4) * (1 - 0.3 * rolled) + 0.05 * smooth(0.35, 0.1, worley(np.stack([x, y, x * 0], -1) * 0.62, 17)[0])
-    crease = 0.10 * rolled * perlin(np.stack([x * 0.9, th * 0.5, x * 0], -1), 6)
+    bump = 0.2 * fbm(q, 3, 4) * (1 - 0.5 * rolled) + 0.16 * np.maximum(*(blister(np.stack([x, y, x * 0], -1), s) for s in (0, 1)))
+    crease = 0.13 * rolled * perlin(np.stack([x * 0.9, th * 0.5, x * 0], -1), 6) - 0.07 * rolled * smooth(0.12, 0.0, np.abs(perlin(np.stack([x * 0.35, th * 1.3, x * 0], -1), 9)))
     if spin or tuck:
         dy, dz = yy - c, zz - ro
         ca, sa = math.cos(spin), math.sin(spin)
@@ -626,6 +653,29 @@ def radius_out():
     return R0 + LEAF * ((FAR - NEAR) / (TAU * R0) - 1)
 
 
+def sleeve(nu=420, nv=380):
+    """Bükülmüş rulonun arxa yarısındakı yağlı kağız: qırmızı xanalı, əl ilə sıxılıb, ucu burulub"""
+    ro = radius_out()
+    a, t = np.meshgrid(np.linspace(0, TAU, nv, endpoint=False), np.linspace(0, 1, nu), indexing="ij")
+    ring = np.stack([np.cos(a), np.sin(a), a * 0], -1)
+    start = 0.2 + 1.5 * np.cos(a - 0.9) + 0.35 * perlin(ring * 2.2, 5) + 0.1 * perlin(ring * 9, 6)
+    x = start + (14.6 - start) * t
+    q = np.stack([np.cos(a) * 2.2, np.sin(a) * 2.2, x * 0.22], -1)
+    f1, f2, cid = worley(q * 1.15 + 0.4 * fbm(q, 2, 7)[..., None], 8)
+    folds = 0.16 * np.abs(perlin(q * np.array([2.4, 2.4, 1.0]), 11)) + 0.2 * (cid - 0.5) * smooth(0, 0.3, f2 - f1) + 0.03 * fbm(q * 5, 2, 12)
+    r = ro + 0.2 + folds + 0.14 * smooth(0.06, 0.0, t)
+    e = smooth(0.5, 13.0, x)
+    end = smooth(12.6, 14.6, x)
+    dy, dz = r * np.cos(a) * (1 + 0.05 * e) * (1 - 0.35 * end), r * np.sin(a) * (1 - 0.62 * e) * (1 - 0.8 * end) - 1.4 * e - 0.25 * end
+    dz = np.maximum(dz, -ro + 0.03)
+    P = np.stack([x, FAR + dy, ro + dz], -1)
+    u, v = x / 0.95, a * ro / 0.95 / 1.0
+    check = 0.5 * (smooth(0.46, 0.5, u % 1) * smooth(1.0, 0.96, u % 1)) + 0.5 * (smooth(0.46, 0.5, v % 1) * smooth(1.0, 0.96, v % 1))
+    c = mix(lin(250, 246, 236), lin(206, 44, 42), 0.85 * check)
+    c = mix(c, lin(214, 178, 124), 0.4 * smooth(0.2, 0.7, fbm(q * 0.9, 3, 13)) * smooth(0.6, 0.0, t))  # yağ hopub
+    return mesh("kagiz", P, faces(nv, nu, wrap_u=True), rgba(c, 0.5), material("kagiz", sss=0.0, spec=0.35, translucent=0.12, bumps=[(7, 0.12, 0.03)]))
+
+
 def pose(t):
     """Bükülmüş rulonun masadakı duruşu, t 0..1: düz yatandan açıq ucu önə baxana qədər"""
     s, a = 1 + 0.34 * t, math.radians(48 * t)
@@ -642,7 +692,6 @@ TIP = {
     "pomidor": ((-0.7, 0.8), 1.0, 3, 1.4), "xiyar": ((1.0, -0.6), 0.8, 4, 1.5), "teze-xiyar": ((0.5, -0.9), 0.9, 3, 1.4),
     "sogan": ((-0.2, 0.6), 1.5, 18, 1.4), "zeytun": ((0.0, 0.2), 1.5, 8, 1.5), "xalapenyo": ((0.4, 0.4), 1.3, 6, 1.6),
 }
-FLAT = {"pomidor", "xiyar", "teze-xiyar", "xalapenyo", "zeytun"}
 
 
 def tip(name):
@@ -776,7 +825,7 @@ def _make_half(kind, top):
     big, _, bid = worley((Q + warp * 0.5) * 1.5, 6)
     tiny, _, tid = worley(Q * 4.2, 7)
     pores = smooth(0.42, 0.12, big) * (bid > 0.55) + 0.55 * smooth(0.45, 0.15, tiny) * (tid > 0.4)
-    hollow = (0.5 if not top else 0.42) * H * thin * np.clip(1 - (rad / 0.93) ** (4 if not top else 5), 0, 1)
+    hollow = (0.42 if top else 0.2 if kind == "tombik" else 0.5) * H * thin * np.clip(1 - (rad / 0.93) ** (4 if not top else 5), 0, 1)
     z = z + crumb * (hollow + 0.10 * fbm(Q * 0.9, 4, 7) + 0.13 * pores * smooth(1.0, 0.85, rad))
 
     base, gold, brown = {"tendir": (lin(244, 206, 142), lin(222, 152, 76), lin(160, 82, 32)), "turk": (lin(238, 180, 96), lin(214, 130, 50), lin(156, 74, 24)), "tombik": (lin(246, 212, 150), lin(226, 160, 84), lin(162, 86, 34))}[kind]

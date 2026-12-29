@@ -1,7 +1,7 @@
 import { perks } from "@/lib/data";
 import HeroBand from "./HeroBand";
+import HeroBasket from "./HeroBasket";
 import Icon from "./Icon";
-import StoreBadges from "./StoreBadges";
 
 export default function Hero() {
   return (
@@ -17,7 +17,7 @@ export default function Hero() {
         />
       </picture>
       <HeroBand />
-      <img className="hero-plant" src="/images/hero-plant.webp" width={184} height={258} alt="" />
+      <HeroBasket />
 
       <div className="hero-text">
         <h1>
@@ -36,9 +36,6 @@ export default function Hero() {
             </li>
           ))}
         </ul>
-      </div>
-      <div className="hero-apps">
-        <StoreBadges />
       </div>
     </section>
   );

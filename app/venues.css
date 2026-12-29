@@ -107,12 +107,16 @@ body:has([data-no-header]) .header { display: none; }
 .m-slide .icon { width: 42px; height: 42px; padding: 11px; border-radius: 50%; background: var(--surface-hover); }
 .m-slide:not(.is-next) .icon { transform: scaleX(-1); }
 .m-slide.is-next { left: auto; right: 0; place-items: center end; padding: 0 calc(var(--side) - 6px) 0 0; background: linear-gradient(-90deg, var(--bg) 62%, transparent); }
-/* --x: basılan düymənin yeri (MenuNav.tsx). Siyahı ekranın kənarından çıxmır. */
-.m-sub { --wide: min(290px, 100% - 2 * var(--side)); top: calc(100% - 2px); left: max(var(--side), min(var(--x, 0px), 100% - var(--side) - var(--wide))); width: var(--wide); min-width: 0; max-height: calc(100vh - var(--header-h) - 90px); overflow: auto; padding: 8px; background: var(--bar); }
-.m-sub ul { display: grid; gap: 2px; }
-.m-sub a { justify-content: space-between; gap: 14px; min-height: 44px; font-size: 15px; }
-.m-sub small { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.m-sub [aria-current="true"] { font-weight: 700; }
+/* Alt kateqoriyalar basılan düymənin sağında, onunla bir zolaqda açılır (MenuNav.tsx) */
+.m-chip .m-more { width: 14px; height: 14px; margin: 0 -6px 0 -2px; transform: rotate(-90deg); transition: transform .2s; }
+.m-chip[aria-expanded="true"] .m-more { transform: rotate(90deg); }
+.m-strip > [data-open] { display: flex; align-items: center; border-radius: 99px; background: var(--surface); }
+.m-subs { display: flex; gap: 2px; padding: 0 5px; }
+.m-subs a { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 99px; font-size: 14.5px; font-weight: 600; white-space: nowrap; transition: background .2s, color .2s; }
+.m-subs a:hover { background: var(--surface-hover); }
+.m-subs a[aria-current] { background: var(--bar); color: var(--pink-text); }
+.m-subs a:focus-visible { outline-offset: -3px; }
+.m-subs small { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 
 /* Axtarış, sağında sıralama və filtr */
 .m-tools { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
@@ -176,10 +180,14 @@ body:has([data-no-header]) .header { display: none; }
 .c-list p { min-width: 0; overflow-wrap: anywhere; }
 .c-list p > a { display: block; }
 
-.m-basket { position: sticky; bottom: 16px; z-index: 6; display: flex; justify-content: space-between; align-items: center; min-height: 54px; margin-top: 24px; padding: 0 24px; border-radius: 99px; background: var(--pink); color: #fff; font-weight: 700; box-shadow: 0 6px 20px var(--shade); transition: background .2s; }
+.m-basket { position: sticky; bottom: 16px; z-index: 6; display: flex; align-items: center; gap: 12px; width: fit-content; min-height: 54px; margin: 24px auto 0; padding: 0 7px 0 18px; border-radius: 99px; background: var(--pink); color: #fff; font-size: 16px; font-weight: 700; white-space: nowrap; box-shadow: 0 8px 24px rgb(90 20 45 / .35); transition: background .2s; }
 .m-basket:hover { background: var(--pink-hover); }
+.m-basket i { position: relative; margin-right: 5px; font-style: normal; }
+.m-basket .icon { display: block; width: 26px; height: 26px; }
+.m-basket small { position: absolute; top: -8px; right: -9px; display: grid; place-items: center; min-width: 19px; height: 19px; padding: 0 4px; border-radius: 99px; background: #fff; color: var(--pink); font-size: 12px; }
+.m-basket b { display: grid; place-items: center; height: 40px; margin-left: 4px; padding: 0 16px; border-radius: 99px; background: #fff; color: var(--pink-text); }
 
-/* Müqayisə: kartdakı işarə və aşağıda seçilənlərin zolağı ("Səbətə bax" zolağının üstündə) */
+/* Müqayisə: kartdakı işarə və aşağıda seçilənlərin zolağı ("Səbətə bax" düyməsinin üstündə) */
 .p-compare { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; width: fit-content; min-height: 34px; color: var(--pink-text); font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .p-compare input { width: 18px; height: 18px; margin: 0; accent-color: var(--pink); cursor: inherit; }
 .p-compare:has(:disabled) { color: var(--muted); cursor: not-allowed; }

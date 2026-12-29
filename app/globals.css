@@ -139,22 +139,33 @@ img { display: block; }
 .cart .icon { width: calc(29 * var(--u)); height: calc(29 * var(--u)); }
 .badge {
   position: absolute; top: calc(-4 * var(--u)); right: calc(3 * var(--u)); min-width: max(17px, calc(21 * var(--u))); height: max(17px, calc(21 * var(--u)));
-  display: grid; place-items: center; border-radius: 99px; background: #fff; color: var(--pink); font-size: max(11px, calc(13 * var(--u))); font-weight: 700;
+  display: grid; place-items: center; padding: 0 4px; border-radius: 99px; background: #fff; color: var(--pink); font-size: max(11px, calc(13 * var(--u))); font-weight: 700;
   box-shadow: 0 0 0 1.5px var(--pink);
 }
+.action .badge { top: calc(-7 * var(--u)); right: calc(-8 * var(--u)); }
 .burger { display: none; }
 
 /* ---------- Hero ---------- */
-/* --text: yazıların soldan məsafəsi, --t: yazıların miqyası */
-.hero { --h: var(--u); --text: calc(172 * var(--h)); --t: calc(1.1 * var(--h)); position: relative; height: calc(424 * var(--u)); }
-.hero-img img { position: absolute; inset: 0 0 auto auto; width: calc(1600 * var(--u)); height: calc(440 * var(--u)); object-fit: cover; object-position: top; }
+/* --text: yazıların soldan məsafəsi, --t: yazıların miqyası, --shift: ailə şəkli yazıya yer vermək üçün sağa çəkilir, --k: səbət səhnəsinin bir pikseli */
+.hero { --h: var(--u); --text: calc(245 * var(--h)); --t: calc(1.1 * var(--h)); --shift: calc(-64 * var(--h)); --k: min(calc((var(--text) - 8 * var(--h)) / 294), var(--h)); position: relative; overflow-x: clip; height: calc(424 * var(--u)); }
+.hero-img img { position: absolute; inset: 0 var(--shift) auto auto; width: calc(1600 * var(--u)); height: calc(440 * var(--u)); object-fit: cover; object-position: top; }
 /* Şəklin solu şəffafdır, aşağısı səhifənin fonuna qarışır */
 .hero-img::after { content: ""; position: absolute; inset: 0 0 auto; height: calc(440 * var(--u)); background: linear-gradient(transparent 90%, var(--bg) 96%); }
-/* Sol küncdəki bitki: ailə şəkli ilə eyni miqyasda */
 /* Rozetlərin çevrilən surətləri şəkillə eyni miqyasdadır: --s şəklin bir pikseli, --ox və --oy şəklin kəsilən hissəsi */
-.hero-band { --s: calc(1600 * var(--h) / 2173); --ox: 0; --oy: 0; position: absolute; top: 0; right: 0; width: calc(1600 * var(--h)); height: calc(300 * var(--s)); overflow: hidden; pointer-events: none; }
+.hero-band { --s: calc(1600 * var(--h) / 2173); --ox: 0; --oy: 0; position: absolute; top: 0; right: var(--shift); width: calc(1600 * var(--h)); height: calc(300 * var(--s)); overflow: hidden; pointer-events: none; }
 .hero-band i { position: absolute; left: calc((var(--x) - var(--ox) - 30) * var(--s)); top: calc((var(--y) - var(--oy) - 30) * var(--s)); width: calc(60 * var(--s)); height: calc(60 * var(--s)); background: url("/images/rozetler.webp") calc(var(--i) * 10%) 0 / 1100% 100%; }
-.hero-plant { position: absolute; left: 0; top: calc(195 * var(--h)); width: calc(135.5 * var(--h)); height: auto; }
+/* Sol tərəfdəki səbət (components/HeroBasket.tsx) */
+.hero-basket { position: absolute; left: 0; bottom: 0; width: calc(330 * var(--k)); height: calc(416 * var(--k)); pointer-events: none; }
+.hero-basket > * { position: absolute; }
+.hero-basket span img { display: block; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-basket span img { animation: basket-float var(--time) ease-in-out calc(var(--i) * -.7s) infinite alternate; }
+  .hero-basket [data-fly] { animation: basket-rise 3.4s cubic-bezier(.25, .7, .3, 1) calc(.3s + var(--i) * .28s) backwards; }
+  /* Giriş animasiyası gedəndə məhsullar gözləyir */
+  [data-intro="wait"] .hero-basket [data-fly], [data-intro="run"] .hero-basket [data-fly] { animation-play-state: paused; }
+}
+@keyframes basket-float { to { transform: translateY(calc(var(--lift) * -1 * var(--k))) rotate(var(--tilt)); } }
+@keyframes basket-rise { from { transform: translate(calc(var(--dx) * var(--k)), calc(var(--dy) * var(--k))) scale(.45) rotate(-25deg); } }
 .hero-text { --u: var(--t); position: relative; top: calc(212 * (var(--h) - var(--t))); }
 .hero h1 {
   position: absolute; left: var(--text); top: calc(84 * var(--u)); white-space: nowrap;
@@ -266,7 +277,7 @@ img { display: block; }
 /* ================= Geniş ekran ================= */
 @media (min-width: 1480px) {
   /* Ailə şəkli enin yalnız bir hissəsi qədər böyüyür, mətn isə yox */
-  .hero { --h: calc((1440px + (100cqw - 1440px) * .35) / 1600); --text: calc(172 * var(--h) + (100cqw - 1440px) * .12); height: calc(424 * var(--h)); }
+  .hero { --h: calc((1440px + (100cqw - 1440px) * .35) / 1600); --text: calc(245 * var(--h) + (100cqw - 1440px) * .12); height: calc(424 * var(--h)); }
   .hero-img img { width: calc(1600 * var(--h)); height: calc(440 * var(--h)); }
   .hero-img::after { height: calc(440 * var(--h)); }
 }
@@ -287,17 +298,17 @@ img { display: block; }
   .search { height: 46px; margin-left: 0; }
   .actions { margin-left: 12px; gap: 6px; }
   .action, .burger { width: 44px; height: 44px; }
+  .action .badge { top: 1px; right: 0; }
   .burger { display: grid; place-items: center; }
   .burger .icon { width: 28px; height: 28px; }
   .radio { margin-left: 12px; }
   .radio + audio + .actions { margin-left: 6px; }
 
-  .hero { --t: var(--u); height: auto; display: grid; grid-template-columns: minmax(0, 1fr) 46%; align-items: center; }
+  .hero { --t: var(--u); --shift: 0px; --k: .055cqw; height: auto; display: grid; grid-template-columns: minmax(0, 1fr) 46%; align-items: center; }
   .hero-img { grid-column: 2; grid-row: 1; align-self: stretch; position: relative; min-height: 400px; }
   .hero-img img { width: 100%; height: 100%; object-position: 46% center; }
   .hero-img::after { height: 100%; background: linear-gradient(90deg, var(--bg), transparent 22%), linear-gradient(transparent 92%, var(--bg)); }
-  .hero-text { grid-column: 1; grid-row: 1; padding: 28px 20px 28px 112px; }
-  .hero-plant { top: auto; bottom: 0; width: 104px; }
+  .hero-text { grid-column: 1; grid-row: 1; padding: 28px 20px 28px calc(294 * var(--k) + 14px); }
   /* Planşetdə şəklin zolağı kadrdan kənardadır */
   .hero-band { display: none; }
   .header { font-stretch: 88%; }
@@ -351,12 +362,13 @@ img { display: block; }
   .cart { width: 52px; height: 38px; margin: 0 2px 0 4px; }
   .cart .icon, .action .icon { width: 25px; height: 25px; }
 
-  .hero { display: block; }
+  .hero { --k: min(.13cqw, .62px); display: block; }
   .hero-img { display: block; min-height: 0; }
   .hero-img::after { background: linear-gradient(transparent 92%, var(--bg)); }
   .hero-img img { position: static; height: auto; aspect-ratio: 2.1; object-position: center; }
   .hero-text { padding: 20px 16px 24px; }
-  .hero-plant { display: none; }
+  /* Səbət solda, üstünlüklər onun sağında */
+  .hero .perks { flex-direction: column; align-items: flex-start; justify-content: center; min-height: calc(350 * var(--k)); margin-left: calc(294 * var(--k)); }
   .hero-band { --s: calc(100cqw / 2.1 / 535); --ox: 994.75; --oy: 45; display: block; width: 100%; }
   .hero h1 { font-size: clamp(32px, 11cqw, 48px); }
   .hero p { font-size: 16px; }

@@ -75,7 +75,11 @@ export default function VenueMenu({ venue, categories, items, comparable }: { ve
       )}
       {comparing && <Compare items={picked} onClose={() => setComparing(false)} />}
       {mine.length > 0 && (
-        <Link href="/sebet" className="m-basket"><span>Səbətə bax ({countOf(mine)})</span><span>{money(mine.reduce((n, l) => n + sumOf(l), 0))}</span></Link>
+        <Link href="/sebet" className="m-basket" aria-label={`Səbətə bax: ${countOf(mine)} məhsul, ${money(mine.reduce((n, l) => n + sumOf(l), 0))}`}>
+          <i><Icon name="cart" /><small>{countOf(mine)}</small></i>
+          Səbətə bax
+          <b>{money(mine.reduce((n, l) => n + sumOf(l), 0))}</b>
+        </Link>
       )}
     </div>
   );

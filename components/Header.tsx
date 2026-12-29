@@ -20,6 +20,7 @@ import PlaceDialog, { useFirstAsk } from "./PlaceDialog";
 import Radio from "./Radio";
 import SearchForm from "./SearchForm";
 import SmartLink from "./SmartLink";
+import StoreFlags from "./StoreFlags";
 
 type Dropdown = "categories" | "user" | null;
 
@@ -44,6 +45,7 @@ export default function Header() {
   const { courier } = useCourier();
   const liked = useFavorites();
   const likes = liked.venues.length + liked.items.length;
+  const likesBadge = useRoll<HTMLSpanElement>(likes);
 
   const closeAll = useCallback(() => {
     setDropdown(null);
@@ -96,10 +98,12 @@ export default function Header() {
         <UrlSearch />
       </Suspense>
 
+      <StoreFlags />
       <Radio />
       <div className="actions">
         <Link className="action" href="/sevimliler" aria-label={likes ? `Sevimlilər: ${likes}` : "Sevimlilər"} onClick={closeAll}>
           <Icon name={likes ? "heartfill" : "heart"} />
+          {likes > 0 && <span ref={likesBadge} className="badge" aria-hidden="true">{likes}</span>}
         </Link>
         <div className="dropdown">
           <button

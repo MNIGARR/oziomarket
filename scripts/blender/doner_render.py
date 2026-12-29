@@ -1,6 +1,6 @@
-"""blender -b --factory-startup -P scripts/blender/doner_render.py -- ÇIXIŞ_QOVLUĞU fon|corek|kadr|iclik|kicik|kart [ad ...]
+"""blender -b --factory-startup -P scripts/blender/doner_render.py -- ÇIXIŞ_QOVLUĞU fon|corek|kadr|iclik|kagiz|kicik|kart [ad ...]
 fon: stolun üstündə boş pizza taxtası. corek: açıq və bağlı lavaş və çörəklər. kadr: bükülmə və bağlanma kadrları. iclik: hər içlik dörd görünüşdə
-(uzun: lavaşda, corek: uzun çörəkdə, girde: tombikdə, uc: rulonun ağzında). kicik: seçimlərin şəkli. kart: hazır dönər, menyu şəkli. Bütün şəkillər eyni kadrdadır, node scripts/doner.mjs onları kəsib sayta qoyur."""
+(uzun: lavaşda, corek: uzun çörəkdə, girde: tombikdə, uc: rulonun ağzında, topa: kiçik topa). kagiz: rulonun kağızı. kicik: seçimlərin şəkli. kart: hazır dönər, menyu şəkli. Bütün şəkillər eyni kadrdadır, node scripts/doner.mjs onları kəsib sayta qoyur."""
 import json
 import os
 import sys
@@ -69,7 +69,7 @@ def catcher(o):
 
 def trough(view):
     """İçliyin altındakı səth, dibi z=0-dadır"""
-    if view == "uzun":
+    if view in ("uzun", "topa"):
         bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0))
         o = bpy.context.object
         o.data.materials.append(plain("alt", lin(236, 214, 176)))
@@ -190,15 +190,28 @@ elif mode == "kadr":
             plan = {"cells": plan, "degs": degs}
         json.dump(plan, open(os.path.join(out, "kadr", n + ".json"), "w"))
 
+elif mode == "kagiz":
+    # bükülmüş rulonun kağızı, saytda rulonun üstünə çəkilir
+    reset(96)
+    studio()
+    closed("lavas").is_holdout = True
+    o = doner.sleeve()
+    o.data.transform(doner.pose(1.0))
+    o.data.update()
+    mode = "corek"
+    save("kagiz")
+
 elif mode == "iclik":
     os.makedirs(os.path.join(out, "iclik"), exist_ok=True)
-    VIEWS = ("uzun", "corek", "girde", "uc")
+    VIEWS = ("uzun", "corek", "girde", "uc", "topa")
     views = [v for v in names if v in VIEWS] or VIEWS
     for n in fills:
         for view in views:
-            for seed in (0, 50) if view != "uc" and n in ("et-doner", "toyuq-doner") else (0,):  # ikiqat ətin ikinci qatı başqa cür düzülür
+            for seed in (0, 50) if view == "topa" or view != "uc" and n in ("et-doner", "toyuq-doner") else (0,):  # ikiqat ətin ikinci qatı başqa cür düzülür
                 reset(72)
                 studio()
+                if view == "topa" and n in doner.SAUCES:
+                    continue
                 if view == "uc":
                     closed("lavas").is_holdout = True
                     o = doner.tip(n)
