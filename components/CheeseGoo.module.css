@@ -1,0 +1,29 @@
+/* Ərimiş pendir düymənin fonunun üstündə, şəklin və yazının altındadır. z-index label-in öz qatında qalır (ProductDialog.module.css, [data-goo]) */
+.goo { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.goo svg { position: absolute; left: -17px; top: -17px; max-width: none; overflow: visible; }
+
+.flood, .blob { transform-box: fill-box; transform-origin: center; transform: scale(0); }
+.strand { stroke-dasharray: 1 2; stroke-dashoffset: 1.05; stroke-linecap: round; opacity: 0; }
+.rim { stroke-width: 4.5; stroke-dasharray: 1 2; stroke-dashoffset: 1.05; opacity: 0; }
+.drip { transform: translateY(-6px); opacity: 0; }
+
+/* Geri çəkiləndə: əvvəl damcılar, sonra örtük, axırda tellər toxunulan nöqtəyə yığılır */
+.flood { transition: transform .38s cubic-bezier(.5, 0, .8, .5) .06s; }
+.blob { transition: transform .3s ease-in calc(.12s + var(--i) * 12ms); }
+.strand { transition: stroke-dashoffset .3s ease-in calc(.24s + var(--i) * 10ms), opacity 0s .66s; }
+.rim { transition: stroke-dashoffset .4s ease-in .1s, opacity 0s .5s; }
+.drip { transition: transform .16s ease-in, opacity 0s .16s; }
+
+/* Üstünə gələndə pendir düymənin kənarı ilə sürünür */
+@media (hover: hover) {
+  label:hover > .goo .rim { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset .7s cubic-bezier(.3, 0, .2, 1), opacity 0s; }
+  label:hover > .goo .blob { transform: scale(.72); transition: transform .5s cubic-bezier(.3, 1.6, .5, 1) calc(var(--i) * 22ms); }
+}
+
+/* Seçiləndə: tellər atılır, uclarında topalar şişir, araları dolur, altından damır */
+label:has(:checked) > .goo .strand { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset .26s cubic-bezier(.15, .8, .3, 1) calc(var(--i) * 14ms), opacity 0s; }
+label:has(:checked) > .goo .blob { transform: none; transition: transform .5s cubic-bezier(.3, 1.8, .5, 1) calc(.14s + var(--i) * 16ms); }
+label:has(:checked) > .goo .flood { transform: none; transition: transform .52s cubic-bezier(.5, 0, .3, 1) .2s; }
+label:has(:checked) > .goo .drip { transform: translateY(var(--long)); opacity: 1; transition: transform 1.5s cubic-bezier(.3, 0, .15, 1) calc(.5s + var(--i) * .13s), opacity 0s .5s; }
+
+@media (prefers-reduced-motion: reduce) { .goo.goo svg * { transition: none !important; } }

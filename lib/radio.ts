@@ -1,8 +1,11 @@
 export type Track = { src: string; title: string };
 
+/** Radio ilk dəfə açılanda mahnılardan əvvəl bir dəfə səslənən reklam */
+export const opening: Track = { src: "/radio/reklam.mp3", title: "Reklam" };
+
 /**
  * Marketlərdə səslənən mahnılar və reklamlar. Radio siyahını bu ardıcıllıqla çalır, sonda başa qayıdır:
- * reklam hansı mahnıdan sonra gəlməlidirsə, ora yazılır. Fayllar public/radio qovluğundadır:
+ * reklam hansı mahnıdan sonra təkrarlanmalıdırsa, ora yazılır. Fayllar public/radio qovluğundadır:
  * { src: "/radio/mahni-1.mp3", title: "Mahnının adı" }
  */
 export const tracks: Track[] = [

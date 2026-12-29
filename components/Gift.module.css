@@ -1,5 +1,16 @@
 /* Hədiyyə hazırlama səhifəsi */
 .lead { margin-top: .4rem; color: var(--muted); font-size: 1.125rem; line-height: 1.4; }
+/* Alsovve qutusuna keçid (/hediyye/qutu) */
+.own { display: flex; align-items: center; gap: .4rem 1.2rem; margin-top: 1.4rem; padding: .5rem 1.4rem .5rem .6rem; border: 1px solid #f3cdd7; border-radius: 20px; background: linear-gradient(100deg, #fde9ee, #f9d3dd); color: #2a151d; }
+.own img { flex: none; width: 150px; height: auto; margin-block: -.4rem; transition: transform .3s; }
+.own:hover img { transform: translateY(-3px) rotate(-2deg); }
+.own span { flex: 1; min-width: 0; line-height: 1.35; }
+.own b { display: block; font-size: 19px; }
+.own small { display: block; margin-top: .15rem; color: #6d4451; font-size: 15px; }
+.own i { flex: none; display: grid; place-items: center; min-height: 46px; padding: 0 1.4rem; border-radius: 99px; background: #7a0a2e; color: #fff; font-style: normal; font-weight: 700; }
+.own:hover i { background: #5e0622; }
+@media (max-width: 640px) { .own { flex-wrap: wrap; padding: .6rem .9rem .9rem .4rem; } .own img { width: 104px; } .own i { flex: 1 1 100%; margin-left: .5rem; } }
+
 .maker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); align-items: start; gap: 16px; margin-top: 1.4rem; }
 .steps { display: grid; gap: 16px; min-width: 0; }
 .steps section { display: grid; gap: 1.1rem; }
@@ -113,6 +124,8 @@
 .band h2 { font-size: clamp(26px, 3cqw, 40px); font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
 .band p { max-width: 34ch; margin: .6rem 0 1.1rem; font-size: 1.0625rem; line-height: 1.4; }
 .band a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.5rem; border-radius: 99px; background: #fff; color: #a30337; font-weight: 700; }
+.band .second { margin: 0 0 0 .6rem; border: 1.5px solid rgb(255 255 255 / .8); background: none; color: #fff; }
+.band .second:hover { background: rgb(255 255 255 / .16); }
 .show { flex: none; display: flex; align-items: center; gap: clamp(0px, 2cqw, 2rem); margin-right: 3cqw; }
 .show > :first-child { width: 128px; rotate: -8deg; border-radius: 5px; box-shadow: 0 12px 26px rgb(60 0 20 / .4); }
 .show > :last-child { width: 216px; margin: -20px 0 -50px; }

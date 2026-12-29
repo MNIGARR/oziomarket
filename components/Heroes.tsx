@@ -23,15 +23,17 @@ export function HeroBar() {
   const now = useNow();
   const [opening, setOpening] = useState(false);
   if (!mine.ready || !now) return null;
-  const [near] = heroes.filter(h => !h.collectible || !mine.from[h.id]).map(hero => progressOf(hero, mine, now)).sort((a, b) => a.left - b.left);
+  const [near] = heroes.filter(h => !mine.from[h.id]).map(hero => progressOf(hero, mine, now)).sort((a, b) => a.left - b.left);
+  // Bütün qəhrəmanlar açılıb: son sandığın pəncərəsi bağlanana qədər sətir qalır
+  if (!near && !opening) return null;
   return (
     <div className={css.strip}>
       <ChestArt />
       <p>
-        <b>{near.next ? "Sirli sandıq sizi gözləyir!" : leftText(near)}</b>
-        <span>{near.next ? "Sandığı açın, qazancınızı götürün." : "Sifariş çatdırılanda sayılır."}</span>
+        <b>{!near ? "Bütün qəhrəmanlar sizdədir!" : near.next ? "Sirli sandıq sizi gözləyir!" : leftText(near)}</b>
+        <span>{!near ? "Kolleksiyanız tamamlandı." : near.next ? "Sandığı açın, qazancınızı götürün." : "Sifariş çatdırılanda sayılır."}</span>
       </p>
-      {near.next ? <button type="button" className={ui.btn} onClick={() => setOpening(true)}>Sandığı aç</button> : <Link href="/qehremanlar" className={ui.ghost}>Qəhrəmanlara bax</Link>}
+      {near?.next ? <button type="button" className={ui.btn} onClick={() => setOpening(true)}>Sandığı aç</button> : <Link href="/qehremanlar" className={ui.ghost}>Qəhrəmanlara bax</Link>}
       {opening && <ChestDialog onClose={() => setOpening(false)} />}
     </div>
   );
@@ -58,7 +60,7 @@ function HeroItem({ hero: h, replay }: { hero: Hero; replay: () => void }) {
             {have > 0 && <p className={css.have}><b>{have > 1 ? `${have} kartınız var.` : "Kart sizdədir."}</b> Səbətdə özü işləyəcək.</p>}
           </>
         ) : <h2>{h.name}</h2>}
-        {h.collectible && obtained ? (
+        {obtained ? h.collectible && (
           <button type="button" className={ui.ghost} onClick={replay}>Zərbəni yenidən göstər</button>
         ) : <div className={css.foot}>
           <span className={css.meter} role="img" aria-label={`Sayılan sifariş: ${progress.done}, lazım olan: ${h.need}`}>

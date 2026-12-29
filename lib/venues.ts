@@ -59,6 +59,7 @@ export const tags: { id: string; name: string; kind: Kind }[] = [
   { id: "heyvan", name: "Ev heyvanları", kind: "magaza" },
   { id: "kitab", name: "Kitab və dəftərxana", kind: "magaza" },
   { id: "gul", name: "Gül", kind: "magaza" },
+  { id: "hediyye", name: "Hədiyyə", kind: "magaza" },
   { id: "dukan", name: "Ərzaq dükanları", kind: "magaza" },
 ];
 
@@ -114,6 +115,7 @@ const shops: Row[] = [
   ["zoosevimliler", "ZooSevimlilər", "heyvan", "İt və pişik üçün yem, qum və qulluq vasitələri", "#3d6e8f", 4.8, [25, 40], 2, 8, 40, [9, 24], { photos: true }],
   ["vereq", "Vərəq", "kitab", "Kitab, dəftər, qələm", "#6b4a2b", 4.6, [30, 45], 2, 8, 40, [9, 22]],
   ["gul", "Gül köşkü", "gul", "Qızılgül buketləri, qutuda güllər", "#a31246", 4.8, [35, 50], 4, 20, 80, [9, 24], { photos: true }],
+  ["alsovve", "Alsovve", "hediyye", "Özünüz yığdığınız hədiyyə qutuları", "#f3c3cf", 4.9, [35, 50], 3, 10, 60, [9, 23], { logo: true, photos: true, isNew: true }],
   ["goyerti", "Göyərti bazarı", "dukan", "Tərəvəz, meyvə, göyərti", "#37702b", 4.6, [25, 35], 2, 10, 35, [8, 22]],
   ["sirniyyat", "Şirniyyat qutusu", "dukan", "Tort, ekler, şokolad", "#b0466f", 4.7, [25, 35], 2, 8, 30, [9, 24]],
 ];

@@ -9,12 +9,13 @@ import { venueOf, type Choice, type Kind, type Venue } from "./venues";
  * Səbətdəki bir sətir. Eyni məhsul fərqli seçimlə ayrı sətir olur.
  * Kataloq brauzerə getmir, ona görə məhsulun özü sətirdə saxlanır, qiyməti isə səbət açılanda təzələnir (lib/cartStore.ts).
  */
-export type Line = { key: string; item: Item; choices: string[]; qty: number };
+export type Line = { key: string; item: Item; choices: string[]; qty: number; /** Hədiyyə qutusunun kartına yazılan mesaj */ note?: string };
+export const MAX_NOTE = 200;
 
 export const MAX_QTY = 99;
 const round = (n: number) => Math.round(n * 100) / 100;
 
-export const lineKey = (item: string, choices: string[]) => [item, ...[...choices].sort()].join("+");
+export const lineKey = (item: string, choices: string[], note = "") => [item, ...[...choices].sort(), ...(note ? [`"${note}"`] : [])].join("+");
 /** "kfc.qanad" → "kfc" */
 export const venueIdOf = (item: Item) => item.id.split(".")[0];
 export const linesOf = (venue: string, lines: Line[]) => lines.filter((l) => venueIdOf(l.item) === venue);

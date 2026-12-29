@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { tracks } from "@/lib/radio";
+import { opening, tracks } from "@/lib/radio";
 import Icon from "./Icon";
 import Toast from "./Toast";
+
+/** Açılış reklamı birincidir; siyahı bitəndə radio ona yox, ilk mahnıya qayıdır */
+const queue = [opening, ...tracks];
 
 /** Market radiosu: bir klik açır, bir klik söndürür. Header-də olduğu üçün səhifə dəyişəndə səs kəsilmir. */
 export default function Radio() {
@@ -25,10 +28,10 @@ export default function Radio() {
   const play = () => void audio.current!.play().catch(() => {});
   const start = (i: number) => {
     setAt(i);
-    audio.current!.src = tracks[i].src;
+    audio.current!.src = queue[i].src;
     play();
   };
-  const next = () => start((at + 1) % tracks.length);
+  const next = () => start(at + 1 < queue.length ? at + 1 : 1);
 
   const toggle = () => {
     const el = audio.current!;
@@ -44,7 +47,7 @@ export default function Radio() {
   const onError = () => {
     // Fayl yüklənərkən radio söndürülübsə, növbətiyə keçmirik
     if (!on) return;
-    if (++failed.current < tracks.length) next();
+    if (++failed.current < queue.length) next();
     else setOn(false);
   };
   // Mahnı bitəndə və ya açılmayanda da brauzer "pause" göndərir, radio isə açıq qalır
@@ -53,7 +56,7 @@ export default function Radio() {
     if (el.paused && !el.ended && !el.error) setOn(false);
   };
 
-  const track = tracks[at];
+  const track = tracks.length ? queue[at] : undefined;
   return (
     <>
       <button

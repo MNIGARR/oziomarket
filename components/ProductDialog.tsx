@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { picOf } from "@/lib/builder";
 import { addLine } from "@/lib/cartStore";
@@ -10,6 +11,7 @@ import { calm } from "@/lib/fx";
 import { money } from "@/lib/format";
 import { MAX_QTY, choicesOf, choicesValid, hasFilling, imageOf, unitPrice, venueIdOf } from "@/lib/order";
 import { venueOf, type Choice, type Group } from "@/lib/venues";
+import CheeseGoo, { isYellowCheese } from "./CheeseGoo";
 import Dialog from "./Dialog";
 import FavButton from "./FavButton";
 import FoodStack from "./FoodStack";
@@ -28,7 +30,22 @@ const isSize = (g: Group) => !g.many && /^(Ölçü|Həcm|Uzunluq|Ekran|Acılıq|
 /** Tövsiyəyə basanda pəncərə bağlanmır, həmin məhsula keçir */
 export default function ProductDialog({ item, onClose }: { item: Item; onClose: () => void }) {
   const [shown, setShown] = useState(item);
+  if (shown.page) return <OwnPage item={shown} page={shown.page} onClose={onClose} />;
   return <Product key={shown.id} item={shown} onOpen={setShown} onClose={onClose} />;
+}
+
+/** Öz səhifəsində yığılan məhsul (hədiyyə qutusu): pəncərədən ora keçid */
+function OwnPage({ item: p, page, onClose }: { item: Item; page: string; onClose: () => void }) {
+  return (
+    <Dialog title={p.name} onClose={onClose}>
+      <div className={css.own}>
+        <img src={p.image} alt="" width={480} height={360} />
+        <h2>{p.name}</h2>
+        <p>{p.text}</p>
+        <Link href={page} className={ui.btn} onClick={onClose}>Qutunu yığ</Link>
+      </div>
+    </Dialog>
+  );
 }
 
 function Product({ item: p, onOpen, onClose }: { item: Item; onOpen: (item: Item) => void; onClose: () => void }) {
@@ -124,8 +141,10 @@ function Product({ item: p, onOpen, onClose }: { item: Item; onOpen: (item: Item
       {g.choices.map((c) => {
         // Çıxarma qrupunda işarə inqrediyentin burgerdə olduğunu göstərir
         const on = chosen.includes(c.id) !== !!c.without;
+        const goo = !c.without && isYellowCheese(c.pic);
         return (
-          <label key={c.id} data-off={(c.without && !on) || undefined}>
+          <label key={c.id} data-off={(c.without && !on) || undefined} data-goo={goo || undefined}>
+            {goo && <CheeseGoo />}
             <input type={g.many ? "checkbox" : "radio"} name={g.id} checked={on} disabled={!!g.many && on && !hasFilling(p, after(chosen, g, c))} onChange={() => pick(g, c)} />
             {c.pic && <img src={picOf(c.pic)} alt="" width={200} height={200} loading="lazy" />}
             <span>{c.label ?? c.name}</span>

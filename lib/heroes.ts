@@ -2,7 +2,7 @@ import type { Item } from "./catalog";
 import { venueOf, type Venue } from "./venues";
 
 /**
- * OZİO Plus Qəhrəmanları: hər qəhrəmanın öz şərti var. Şərt dolanda sandığı açılır, kartı növbəti uyğun sifarişdə işləyir.
+ * OZİO Plus Qəhrəmanları: hər qəhrəmanın öz şərti var və o, bir dəfə açılır. Şərt dolanda sandığı açılır, kartı növbəti uyğun sifarişdə işləyir.
  * Şərtlər və üstünlüklər yalnız bu fayldan dəyişir.
  */
 
@@ -73,22 +73,22 @@ export const discountable = (h: Hero, p: Item) => !p.section.includes("18+") && 
 /** Çatdırılmış sifariş */
 export type Entry = { at: number; venues: string[] };
 /**
- * log: çatdırılmış sifarişlər, köhnədən yeniyə. from: qəhrəmanın sayğacı log-un hansı sırasından başlayır.
- * cards: işlədilməmiş kartlar, eyni qəhrəman iki dəfə ola bilər.
+ * log: çatdırılmış sifarişlər, köhnədən yeniyə. from: açılmış qəhrəmanlar, şərtin log-un hansı sırasında dolduğu ilə (0 = açılmayıb).
+ * cards: işlədilməmiş kartlar. Köhnə kolleksiyalarda eyni qəhrəman iki dəfə ola bilər.
  */
 export type Collection = { log: Entry[]; from: Record<string, number>; cards: string[] };
 
 /** Bakı vaxtı ilə ay */
 const monthOf = (at: number) => new Date(at + 4 * 3600e3).toISOString().slice(0, 7);
 
-/** next: şərt dolub, sandıq açılanda sayğac log-un bu sırasından davam edir. missing: hər qrupdan sifariş lazımdırsa, qalanlar. */
+/** next: şərt dolub, sandıq açılanda from-a bu sıra yazılır. Açılmış qəhrəmanda next olmur. missing: hər qrupdan sifariş lazımdırsa, qalanlar. */
 export type Progress = { done: number; left: number; next?: number; missing: Group[] };
 export function progressOf(h: Hero, { log, from }: Collection, now: number): Progress {
-  if (h.collectible && from[h.id]) return { done: h.need, left: 0, missing: [] };
+  if (from[h.id]) return { done: h.need, left: 0, missing: [] };
   let done = 0;
   let month = "";
   const seen = new Set<Group>();
-  for (let i = from[h.id] ?? 0; i < log.length; i++) {
+  for (let i = 0; i < log.length; i++) {
     // Bir neçə məkandan alınsa da, bir sifariş bir dəfə sayılır
     const mine = log[i].venues.map((id) => venueOf(id)!).filter(h.counts);
     if (!mine.length) continue;

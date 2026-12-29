@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { useAccount } from "@/lib/accountStore";
+import { BOX_PAGE } from "@/lib/box";
 import { MAX_BLOOMS, MAX_GREENS, bloomsOf, bouquetText, flowers, greensOf, papers, ready, type Picked } from "@/lib/bouquet";
 import { money } from "@/lib/format";
 import { LIMIT, MAX_AMOUNT, MAX_ITEMS, MIN_AMOUNT, amounts, designOf, designs, presentProblem, priceOf, type Good, type Postcard, type Present } from "@/lib/gifts";
@@ -145,6 +147,11 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
 
   return (
     <>
+      <Link href={BOX_PAGE} className={css.own}>
+        <img src="/hediyye/qutu/bagli-orta.webp" alt="" width={560} height={383} />
+        <span><b>Öz hədiyyə qutunuzu yığın</b><small>Alsovve ilə qutunun ölçüsünü, içindəkiləri və lentini özünüz seçin, kartına mesajınızı yazın.</small></span>
+        <i>Qutunu yığ</i>
+      </Link>
       <div className={css.maker}>
         <form id="hediyye" ref={form} className={css.steps} onSubmit={check} noValidate>
           <section className={ui.panel} data-part="hediyye">

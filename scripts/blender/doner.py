@@ -587,14 +587,16 @@ def bread_color(P, side, kind):
         t = (P[..., 0] + 0.45 * P[..., 1] + 0.25 * n) / 1.9
         line = smooth(0.17, 0.06, np.abs(t % 1 - 0.5)) * smooth(-0.35, 0.25, fbm(q * 0.45, 3, 51) + 0.12)
         c = mix(c, lin(232, 184, 118), 0.45 * smooth(-0.2, 0.5, fbm(q * 0.35, 2, 53)))
-        c = mix(c, lin(150, 84, 36), 0.72 * line * np.clip(0.8 + 0.6 * fine, 0, 1))
+        c = mix(c, lin(172, 96, 30), 0.72 * line * np.clip(0.8 + 0.6 * fine, 0, 1))
     if kind == "lahmacun" and side:  # iç üzdə qiymə
-        e = 1 - np.maximum(np.abs(P[..., 0]) / HALF, np.abs((P[..., 1] - 3) / 13))
-        m = smooth(0.02, 0.07, e + 0.03 * fbm(q * 1.2, 3, 9))
-        k1, _, kid = worley(q * 2.3, 23)
-        meat = mix(lin(176, 74, 34), lin(118, 44, 22), smooth(-0.3, 0.4, fbm(q * 1.6, 3, 24)))
-        meat = mix(meat, lin(206, 58, 28), 0.7 * (kid > 0.75))
-        meat = mix(meat, lin(74, 104, 34), 0.8 * (kid < 0.12) * smooth(0.4, 0.2, k1))
+        e = 1 - (np.abs(P[..., 0] / HALF) ** 2.9 + np.abs((P[..., 1] - 3) / 13) ** 2.9) ** (1 / 2.9)  # kənarda çörək açıq qalır
+        thin = fbm(q * 0.5, 3, 22)
+        m = smooth(0.05, 0.13, e + 0.05 * fbm(q * 1.2, 3, 9)) * (1 - 0.5 * smooth(0.25, 0.7, thin + 0.4 * fine))
+        k1, k2, kid = worley(q * 1.9 + 0.3 * fine[..., None], 23)
+        meat = mix(lin(206, 118, 60), lin(142, 70, 34), smooth(-0.35, 0.45, fbm(q * 1.1, 4, 24)))
+        meat = mix(meat, lin(108, 52, 26), 0.55 * smooth(0.2, 0.0, k2 - k1))  # qiymə dənələrinin arası
+        meat = mix(meat, lin(204, 58, 30), 0.8 * (kid > 0.84) * smooth(0.5, 0.25, k1))  # pomidor
+        meat = mix(meat, lin(70, 112, 36), 0.85 * (kid < 0.12) * smooth(0.42, 0.22, k1))  # cəfəri
         c = mix(c, meat, m)
     return rgba(c, 0.62)
 
@@ -626,7 +628,7 @@ def lavash(kind="lavas", phi=0.0, c=0.0, spin=0.0, tuck=0.0, part=None, nu=300, 
     nz = np.where(y > c, 1, np.cos(th))
     q = np.stack([x * 0.32, y * 0.32, x * 0], -1)
     rolled = smooth(0, 1.5, d) * smooth(0.5, 2.5, np.array(phi))
-    bump = 0.2 * fbm(q, 3, 4) * (1 - 0.5 * rolled) + 0.16 * np.maximum(*(blister(np.stack([x, y, x * 0], -1), s) for s in (0, 1)))
+    bump = 0.2 * np.maximum(fbm(q, 3, 4) + 0.25, 0) * (1 - 0.5 * rolled) + 0.16 * np.maximum(*(blister(np.stack([x, y, x * 0], -1), s) for s in (0, 1)))
     crease = 0.13 * rolled * perlin(np.stack([x * 0.9, th * 0.5, x * 0], -1), 6) - 0.07 * rolled * smooth(0.12, 0.0, np.abs(perlin(np.stack([x * 0.35, th * 1.3, x * 0], -1), 9)))
     if spin or tuck:
         dy, dz = yy - c, zz - ro

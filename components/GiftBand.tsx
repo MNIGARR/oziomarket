@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ready } from "@/lib/bouquet";
+import { BOX_PAGE } from "@/lib/box";
 import { designs } from "@/lib/gifts";
 import Bouquet from "./Bouquet";
 import { CardFront } from "./Postcard";
@@ -13,8 +14,9 @@ export default function GiftBand() {
     <section className={css.band} aria-labelledby="hediyye-basliq">
       <div>
         <h2 id="hediyye-basliq">Sevdiyinizə hədiyyə göndərin</h2>
-        <p>Buket yığın və ya bonus kart seçin, açıqcaya ürək sözlərinizi yazın.</p>
+        <p>Buket və ya hədiyyə qutusu yığın, kartına ürək sözlərinizi yazın.</p>
         <Link href="/hediyye">Hədiyyə hazırla</Link>
+        <Link href={BOX_PAGE} className={css.second}>Qutu yığ</Link>
       </div>
       <div className={css.show} aria-hidden="true">
         <div><CardFront small card={{ design, title, text: "", to: "", from: "", at: [50, 50] }} /></div>

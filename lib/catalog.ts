@@ -27,6 +27,8 @@ export type Item = {
   build?: Build;
   customizable?: Build;
   recipe?: string;
+  /** Məhsul pəncərədə yox, bu səhifədə yığılır (hədiyyə qutusu) */
+  page?: string;
 };
 
 export const sectionsOf = (venue: string) => Object.keys(menus[venue]);
@@ -52,6 +54,7 @@ export const menuOf = (v: Venue): Item[] =>
         build: more?.build,
         customizable: more?.customizable,
         recipe: more?.recipe,
+        page: more?.page,
       };
     }),
   );

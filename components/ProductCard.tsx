@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { customSuffix } from "@/lib/customMeal";
 import { addLine, setQty, useCart } from "@/lib/cartStore";
@@ -37,10 +38,10 @@ export default function ProductCard({ item: p, children }: { item: Item; childre
       <div className="p-photo">
         <Image src={p.image} alt="" width={480} height={360} />
         {p.was && !p.out && <span className="p-sale">−{Math.round((1 - p.price / p.was) * 100)}%</span>}
-        {p.build && <span className="p-own"><Icon name="sliders" />Özünüz yığın</span>}
+        {(p.build || p.page) && <span className="p-own"><Icon name="sliders" />Özünüz yığın</span>}
         <FavButton kind="items" id={p.id} name={p.name} />
       </div>
-      <h3><button type="button" className="p-open" onClick={() => setOpen(true)}>{p.name}</button></h3>
+      <h3>{p.page ? <Link className="p-open" href={p.page}>{p.name}</Link> : <button type="button" className="p-open" onClick={() => setOpen(true)}>{p.name}</button>}</h3>
       {children}
       <p className="p-text">{p.text}</p>
       <div className="p-foot">
@@ -51,7 +52,9 @@ export default function ProductCard({ item: p, children }: { item: Item; childre
         </p>
         {!p.out && (
           <div className="p-add" ref={box}>
-            {plain && qty > 0 ? (
+            {p.page ? (
+              <Link className={qty ? "p-plus is-on" : "p-plus"} href={p.page} aria-label={`${p.name}: yığmağa başla${qty ? `. Səbətdə ${qty}` : ""}`}>{qty || "+"}</Link>
+            ) : plain && qty > 0 ? (
               <Stepper name={p.name} qty={qty} onChange={(n) => setQty(mine[0].key, n)} />
             ) : (
               <button type="button" className={qty ? "p-plus is-on" : "p-plus"} onClick={() => (plain ? add() : setOpen(true))} aria-label={`${p.name}: ${plain ? "səbətə at" : "seçin və səbətə atın"}${qty ? `. Səbətdə ${qty}` : ""}`}>

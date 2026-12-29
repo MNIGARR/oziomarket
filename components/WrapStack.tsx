@@ -170,7 +170,7 @@ export default function WrapStack({ scene, still, onClosed }: { scene: Scene; st
       const delays = layers.map((l, i) => {
         if (isLip(l) || (i === 1 && f && !f.whole)) return 0; // çörəyin iki yarısı birgə gəlir
         const delay = wait;
-        if (now.assemble && !drawn) wait += sauceOf(l) ? 640 : 260;
+        if (now.assemble && !drawn) wait += sauceOf(l) ? 640 : l.key.includes("-topa") ? 90 : 260;
         return delay;
       });
       const lead = fold0 < target ? Math.max(0, ...layers.map((l, i) => (from[i].alpha < 1 ? delays[i] + duration(l) : 0))) : 0;

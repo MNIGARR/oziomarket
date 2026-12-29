@@ -104,6 +104,7 @@ function Lines({ lines }: { lines: Line[] }) {
           <div>
             <h3>{l.item.name}</h3>
             {l.choices.length > 0 && <p>{detailOf(l)}</p>}
+            {l.note && <p>Kartdakı mesaj: “{l.note}”</p>}
             <b>{money(sumOf(l))}</b>
           </div>
           <div className={css.edit}>

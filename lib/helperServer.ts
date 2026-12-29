@@ -13,7 +13,7 @@ import { venueOf, venues, type Venue } from "./venues";
  */
 
 /** Köməkçinin təklif edə bildiyi məhsul: satışda olan, 18+ olmayan. "Özünüz yığın" məhsulları pəncərədə yığılır, çatda yox. */
-const offered = (p: Item) => !p.out && !p.build && !p.section.includes("18+");
+const offered = (p: Item) => !p.out && !p.build && !p.page && !p.section.includes("18+");
 
 const venueLine = (v: Venue) =>
   `${v.id} | ${v.name} | ${v.kind} | ${v.text} | reytinq ${v.rate} | ${v.time.join("–")} dəq | çatdırılma ${v.fee} ₼, ${v.freeFrom} ₼-dan pulsuz | minimum ${v.min} ₼ | ${hoursText(v)}`;

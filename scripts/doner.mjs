@@ -86,7 +86,7 @@ await writeFile("lib/doner.json", `{\n "cols": ${COLS},\n "files": ${lines(files
 if (want("kart")) {
   await sharp(path.join(from, "kart/doner.png")).resize(640, 480).flatten().webp({ quality: 86 }).toFile("public/qatlar/doner.webp");
   const k = (640 / W) * FIT;
-  const roll = await Promise.all(["lavas-son", "uc-kahi", "uc-strips", "uc-pomidor", "uc-mayonez"].map(async (name) => {
+  const roll = await Promise.all(["lavas-son", "kagiz", "uc-kahi", "uc-strips", "uc-pomidor", "uc-mayonez"].map(async (name) => {
     const [x, y, w, h] = files[name];
     return { input: await sharp(`${out}/${name}.webp`).resize(Math.round(w * k), Math.round(h * k)).png().toBuffer(), left: Math.round(320 + (x - W / 2) * k), top: Math.round(240 + (y - H / 2) * k) };
   }));

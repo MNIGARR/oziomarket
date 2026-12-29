@@ -4,7 +4,7 @@ import { dueStep } from "./courier";
 import { cities } from "./data";
 import { countOrder, returnCards, spendCards } from "./heroStore";
 import { addBonus, orderDelivered, spendBonus } from "./lomiozioStore";
-import { MAX_QTY, addressText, choicesValid, couponOf, labelNames, lineKey, linesOf, pointFrom, spentOf, steps, unpaid, venueIdOf, type Address, type Line, type Order } from "./order";
+import { MAX_NOTE, MAX_QTY, addressText, choicesValid, couponOf, labelNames, lineKey, linesOf, pointFrom, spentOf, steps, unpaid, venueIdOf, type Address, type Line, type Order } from "./order";
 import { money } from "./format";
 import { WELCOME, notify } from "./noticeStore";
 import { notifyOrder } from "./orderNotices";
@@ -32,12 +32,13 @@ const isItem = (v: any): v is Item =>
 
 const linesFrom = (value: unknown): Line[] => {
   const seen = new Set<string>();
-  return list(value).flatMap(({ item, choices, qty }) => {
+  return list(value).flatMap(({ item, choices, qty, note: saved }) => {
     if (!isItem(item) || !venueOf(venueIdOf(item)) || !Array.isArray(choices) || !choicesValid(item, choices) || !Number.isInteger(qty) || qty < 1) return [];
-    const key = lineKey(item.id, choices);
+    const note = str(saved).slice(0, MAX_NOTE) || undefined;
+    const key = lineKey(item.id, choices, note);
     if (seen.has(key)) return [];
     seen.add(key);
-    return [{ key, item, choices, qty: Math.min(MAX_QTY, qty) }];
+    return [{ key, item, choices, qty: Math.min(MAX_QTY, qty), ...(note && { note }) }];
   });
 };
 
@@ -81,11 +82,11 @@ export function useCart() {
 /* Səbət -------------------------------------------------------------------- */
 
 /** Məhsul əlavə olunan məkan yenidən sifarişə daxil edilir */
-export function addLine(item: Item, choices: string[] = [], qty = 1) {
+export function addLine(item: Item, choices: string[] = [], qty = 1, note?: string) {
   const { lines, skip } = get();
-  const key = lineKey(item.id, choices);
+  const key = lineKey(item.id, choices, note);
   const old = lines.find((l) => l.key === key);
-  set({ skip: skip.filter((id) => id !== venueIdOf(item)), lines: old ? lines.map((l) => (l === old ? { ...l, item, qty: Math.min(MAX_QTY, l.qty + qty) } : l)) : [...lines, { key, item, choices, qty: Math.min(MAX_QTY, qty) }] });
+  set({ skip: skip.filter((id) => id !== venueIdOf(item)), lines: old ? lines.map((l) => (l === old ? { ...l, item, qty: Math.min(MAX_QTY, l.qty + qty) } : l)) : [...lines, { key, item, choices, qty: Math.min(MAX_QTY, qty), ...(note && { note }) }] });
 }
 /** qty 0 olanda sətir silinir */
 export const setQty = (key: string, qty: number) =>
@@ -238,7 +239,7 @@ export async function repeatOrder(order: Order): Promise<string[]> {
   const gone: string[] = [];
   for (const l of order.lines) {
     const next = items ? fresh(l, items) : l;
-    if (next) addLine(next.item, next.choices, next.qty);
+    if (next) addLine(next.item, next.choices, next.qty, next.note);
     else gone.push(l.item.name);
   }
   return gone;

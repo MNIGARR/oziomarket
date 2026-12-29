@@ -35,7 +35,7 @@ const breads: Record<string, { z: number; view: "uzun" | "corek" | "girde"; zoom
   lahmacun: { z: 0.15, view: "uzun", zoom: 1, dy: 0 },
   tendir: { z: 1.13, view: "corek", zoom: 1, dy: 20, loaf: { half: 12.5, wide: 5.5, low: 2.3, turn: 9, near: { k: 1.13, dy: 5 } } },
   turk: { z: 1.18, view: "corek", zoom: 1, dy: 20, loaf: { half: 12.4, wide: 4.9, low: 2.4, turn: 9, near: { k: 1.15, dy: 5 } } },
-  tombik: { z: 1.07, view: "girde", zoom: 0.84, dy: 42, loaf: { half: 7.2, wide: 7, low: 2.2, turn: 0, near: { k: 1.65, dy: -50 } } },
+  tombik: { z: 1.73, view: "girde", zoom: 1.02, dy: 60, loaf: { half: 7.2, wide: 7, low: 2.2, turn: 0, near: { k: 1.36, dy: -42 } } },
 };
 /** Bağlı qapağın mümkün bucaqları (doner.py, SHUT) */
 const SHUT = [12, 19, 26];
@@ -62,6 +62,50 @@ const layer = (key: string, name: string, dx = 0, dy = 0): Layer => {
 };
 const around = (l: Layer, k: number, dy = 0): Layer => ({ ...l, x: O.x + (l.x - O.x) * k, y: O.y + (l.y - O.y) * k + dy, w: l.w * k, h: l.h * k });
 
+const greens = ["kahi", "kelem"];
+/** Topaların çörəkdəki yeri, sm: x sağa, y arxaya */
+const zigzag = (n: number, half: number, back: number, front: number) => Array.from({ length: n }, (_, i) => [-half + (2 * half * (i + 0.5)) / n, i % 2 ? front : back]);
+const disc = (n: number, r: number) => Array.from({ length: n }, (_, i) => [r * Math.sqrt((i + 0.5) / n) * Math.cos(i * 2.4 + 0.5), r * Math.sqrt((i + 0.5) / n) * Math.sin(i * 2.4 + 0.5)]).sort((a, b) => b[1] - a[1]);
+const places = {
+  corek: { meat: zigzag(6, 9.6, 0.9, -0.3), top: zigzag(10, 9.8, 0.3, -1.6) },
+  uzun: { meat: zigzag(6, 9, 1.2, -0.6), top: zigzag(10, 8.4, 0.7, -1.4) },
+  girde: { meat: disc(6, 4.6), top: disc(10, 5) },
+};
+
+/**
+ * Çox inqrediyent bütöv qatlarla yığılanda havada duran qülləyə oxşayır. Ona görə hər növ kiçik topalara bölünür və topalar yan-yana düzülür:
+ * altda kahı, sonra ətlər, üstdə qarışıq tərəvəz. Hündürlük inqrediyentlərin sayından asılı olmur.
+ */
+function heaps(b: (typeof breads)[string], names: string[]): { pile: Layer[]; z: number } {
+  const kinds = [...new Set(names)];
+  const pile: Layer[] = [];
+  let z = b.z;
+  const full = (name: string, part = 1) => {
+    pile.push(layer(`${name}-1`, `${b.view}-${name}`, 0, -z * UP));
+    z += lift[`${b.view}-${name}`] * part;
+  };
+  const t = ((b.loaf?.turn ?? 0) * Math.PI) / 180;
+  const spread = (list: string[], where: number[][], size: number) => {
+    where
+      .map(([x, y], i) => ({ x, y, name: list[i % list.length], twin: Math.floor(i / list.length) % 2 === 1, i }))
+      .sort((p, q) => q.y - p.y) // arxadakı topa əvvəl çəkilir
+      .forEach(({ x, y, name, twin, i }) => {
+        const l = around(layer(`${name}-topa${size}-${i}`, `topa-${name}${twin ? "-2" : ""}`), name === "fri" ? size * 0.72 : size); // kartof çubuqları uzundur, topadan bayıra çıxmasın
+        const [side, back] = [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t)];
+        pile.push({ ...l, x: l.x + side * CM, y: l.y - (back / 2) * CM - z * UP });
+      });
+  };
+  const pick = (list: string[]) => kinds.filter((k) => list.includes(k));
+  const meat = pick(meats);
+  const top = kinds.filter((k) => ![...greens, ...meats, ...sauces, "pendir"].includes(k));
+  pick(greens).forEach((g) => full(g, 0.6));
+  if (meat.length > 1) { spread(meat, places[b.view].meat, 1.1); z += 1; } else meat.forEach((m) => full(m));
+  pick(["pendir"]).forEach((c) => full(c));
+  if (top.length > 2) { spread(top, places[b.view].top, b.view === "girde" ? 0.85 : 1); z += 0.7; } else top.forEach((k) => full(k));
+  pick(sauces).forEach((s) => full(s));
+  return { pile, z };
+}
+
 function scene(bread: string | undefined, fillings: string[], closed: boolean, zoom = 1): Scene {
   const b = breads[bread ?? "lavas"];
   // Sous ən sonda, hər şeyin üstünə çəkilir
@@ -69,7 +113,11 @@ function scene(bread: string | undefined, fillings: string[], closed: boolean, z
 
   const seen: Record<string, number> = {};
   let z = b.z;
-  const pile = names.map((name) => {
+  const kinds = new Set(names);
+  const count = (list: string[]) => list.filter((k) => kinds.has(k)).length;
+  const many = count(meats) > 1 || count(order.filter((k) => ![...greens, ...meats, ...sauces, "pendir"].includes(k))) > 2;
+  const mixed = many ? heaps(b, names) : undefined;
+  const pile = mixed?.pile ?? names.map((name) => {
     const n = (seen[name] = (seen[name] ?? 0) + 1);
     // Eyni içliyin ikinci qatı başqa cür düzülüb ki, birincinin surəti kimi görünməsin
     const file = `${b.view}-${name}`;
@@ -77,6 +125,7 @@ function scene(bread: string | undefined, fillings: string[], closed: boolean, z
     z += lift[file];
     return l;
   });
+  if (mixed) z = mixed.z;
   const fit = (l: Layer) => around(l, b.zoom * zoom, b.dy);
   const common = { ...FRAME, base: "/qatlar/doner/fon.webp", wrap: true, zoom: b.loaf ? FIT.loaf : FIT.wrap };
   if (!bread) return { ...common, layers: pile.map(fit) };
@@ -85,7 +134,7 @@ function scene(bread: string | undefined, fillings: string[], closed: boolean, z
   const sheet = { closed, sheet: `/qatlar/doner/${bread}-kadr.webp`, cols: data.cols };
   if (!b.loaf) return {
     ...common, layers: [fit(layer(`${bread}-acq`, bread)), ...pile.map(fit)],
-    fold: { ...sheet, frames: folds[bread], at: fit({ ...cell, y: -TALL * FRAME.w, h: FRAME.h + TALL * FRAME.w }), whole: true, done: [layer(`${bread}-son`, `${bread}-son`), ...mouth.filter((m) => names.includes(m)).map((m) => layer(`uc-${m}`, `uc-${m}`))].map(fit) },
+    fold: { ...sheet, frames: folds[bread], at: fit({ ...cell, y: -TALL * FRAME.w, h: FRAME.h + TALL * FRAME.w }), whole: true, done: [layer(`${bread}-son`, `${bread}-son`), layer("kagiz", "kagiz"), ...mouth.filter((m) => names.includes(m)).map((m) => layer(`uc-${m}`, `uc-${m}`))].map(fit) },
   };
 
   // Qapaq içliyin üstünə söykənir: içlik hündürdürsə, çörək daha aralı qalır

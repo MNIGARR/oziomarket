@@ -50,6 +50,7 @@ export default async function Page({ params }: PageProps<"/mekan/[id]">) {
         </div>
       </header>
       {v.id === "gul" && <p className="m-gift">Gülləri tək-tək seçib öz buketinizi yığmaq istəyirsiniz? <Link href="/hediyye">Buket yığ</Link></p>}
+      {v.id === "alsovve" && <p className="m-gift">Qutunun ölçüsünü, içindəkiləri və lentini özünüz seçin. <Link href="/hediyye/qutu">Qutunu yığ</Link></p>}
       <VenueMenu venue={v.id} categories={categoriesOf(v.id, sectionsOf(v.id))} items={menuOf(v)} comparable={v.tags.includes("elektronika")} />
     </main>
   );

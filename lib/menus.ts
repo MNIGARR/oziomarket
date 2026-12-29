@@ -1,11 +1,12 @@
 import { buildPrice, group, burgerExtra, burgerLayers, cheeseExtra, donerLayers, pizzaExtra, pizzaLayers, rollLayers } from "./customMeal";
 import type { Build } from "./builder";
 import type { Group } from "./venues";
+import { BOX, BOX_PAGE, boxGroups, goods, sizes } from "./box";
 import { grocery } from "./grocery";
 import { pets } from "./pets";
 
-/** more: köhnə qiymət (was), bitib (out), seçimlər (groups), başqa ünvandakı şəkil (image), müştərinin özü yığdığı məhsul (build) və onun inqrediyentlərsiz qiyməti (base) */
-export type Row = [key: string, name: string, unit: string, price: number, text: string, more?: { was?: number; out?: boolean; groups?: Group[]; image?: string; build?: Build; base?: number; customizable?: Build; recipe?: string }];
+/** more: köhnə qiymət (was), bitib (out), seçimlər (groups), başqa ünvandakı şəkil (image), müştərinin özü yığdığı məhsul (build) və onun inqrediyentlərsiz qiyməti (base), öz səhifəsində yığılan məhsul (page) */
+export type Row = [key: string, name: string, unit: string, price: number, text: string, more?: { was?: number; out?: boolean; groups?: Group[]; image?: string; build?: Build; base?: number; customizable?: Build; recipe?: string; page?: string }];
 type Menu = Record<string, Row[]>;
 
 /* Seçimlər ----------------------------------------------------------------- */
@@ -1745,6 +1746,13 @@ export const menus: Record<string, Menu> = {
       ["rexona-guven", "Rexona Clinical 96H, quruluq və özgüvən", "150 ml", 9.99, "Sprey dezodorant.", { was: 17.99 }],
       ["rexona-gorunmez", "Rexona Clinical 96H, görünməz qoruma", "150 ml", 9.99, "Sprey dezodorant.", { was: 17.99 }],
     ],
+  },
+  // Qutu öz səhifəsində yığılır (app/hediyye/qutu), məhsulları tək də almaq olur
+  alsovve: {
+    "Hədiyyə qutusu": [
+      [BOX.split(".")[1], "Öz hədiyyə qutunuz", "1 ədəd", sizes[0].price, "Ölçüsünü, içindəkiləri, kağızını və lentini özünüz seçin, mesajınızı yazın.", { base: 0, groups: boxGroups, page: BOX_PAGE }],
+    ],
+    "Məhsullar": goods.map((g): Row => [g.id, g.name, g.unit, g.price, g.text]),
   },
   loccitane: {
     "Dəriyə baxım": [

@@ -126,6 +126,7 @@ export default function Header() {
               <Link href="/sifarisler" onClick={closeAll}><Icon name="bag" />Sifarişlərim</Link>
               <Link href="/kuponlar" onClick={closeAll}><Icon name="percent" />Kuponlarım</Link>
               <Link href="/hediyye" onClick={closeAll}><Icon name="heart" />Hədiyyə göndər</Link>
+              <Link href="/hediyye/qutu" onClick={closeAll}><Icon name="gift" />Hədiyyə qutusu</Link>
               <Link href="/kuryer" onClick={closeAll}><Icon name="moped" />{courier ? `Kuryer rejimi: ${courier.on ? "aktiv" : "söndürülüb"}` : "Kuryer ol"}</Link>
               <button type="button" onClick={() => { closeAll(); logOut(); }}><Icon name="lock" />Hesabdan çıx</button>
             </div>
