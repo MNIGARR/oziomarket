@@ -3,6 +3,7 @@
  * su isə burada hesablanır: damcılar başlığın deşiklərindən çıxır, ağırlıq qüvvəsi ilə torpağa düşür və sıçrayır.
  * Ölçü vahidi fon.webp-in pikselidir, (0, 0, 0) dibçəyin altı, z yuxarıdır. Kamera scripts/blender/susepen_render.py-dəki ilə eynidir.
  */
+import type { Pack } from "./pouring";
 import data from "./susepen.json";
 
 /** Kətanın fondakı yeri: soldan, yuxarıdan, en, hündürlük. Lomiozio.module.css-dəki .water ilə eyni olmalıdır. */
@@ -13,38 +14,38 @@ const GO = 1500, HOLD = 1350, BACK = 1500;
 const GROW = GO + HOLD * 0.85;
 const LAST = data.frames.length - 1;
 
-const GRAVITY = 1500;
+export const GRAVITY = 1500;
 /** Torpağın hündürlüyü və radiusu */
-const SOIL = 184, SOIL_R = 110;
+export const SOIL = 184, SOIL_R = 110;
 const PITCH = (11 * Math.PI) / 180, FOCAL = 2400;
 
-type V = [number, number, number];
+export type V = [number, number, number];
 type Drop = { p: V; v: V; age: number; split: number; size: number };
 
-function project([x, y, z]: V): [number, number] {
+export function project([x, y, z]: V): [number, number] {
   const dy = y + 2280, dz = z - 848;
   const depth = dy * Math.cos(PITCH) - dz * Math.sin(PITCH);
   return [1224 + (FOCAL * x) / depth, 510 - (FOCAL * (dy * Math.sin(PITCH) + dz * Math.cos(PITCH))) / depth];
 }
 
-const smooth = (a: number, b: number, x: number) => {
+export const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-const spread = (n: number) => (Math.random() - 0.5) * 2 * n;
+export const spread = (n: number) => (Math.random() - 0.5) * 2 * n;
 
 /** Başlığın deşikləri: mərkəzdən məsafə və bucaq */
 const holes = [[0, 0], ...[0, 1, 2, 3, 4].map((i) => [10, i * 1.257]), ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => [22, i * 0.785 + 0.3])];
 
 function frameAt(t: number) {
-  if (t < GO) return (t / GO) * LAST;
+  if (t < GO) return (Math.max(0, t) / GO) * LAST;
   // Əl tərpənir: tökəndə susəpən tam donub qalmır
   if (t < GO + HOLD) return LAST - 1.1 * (1 - Math.cos(((t - GO) / HOLD) * Math.PI * 4));
   return Math.max(0, 1 - (t - GO - HOLD) / BACK) * LAST;
 }
 
-/** Animasiyanı başladır, dayandıran funksiyanı qaytarır */
-export function startWatering(canvas: HTMLCanvasElement, sheet: HTMLImageElement, gap: HTMLImageElement, onGrow: () => void, onEnd: () => void) {
+/** Animasiyanı başladır, dayandıran funksiyanı qaytarır. pack: sudan əvvəl tökülən gübrə və ya vitamin (lib/pouring.ts) */
+export function startWatering(canvas: HTMLCanvasElement, sheet: HTMLImageElement, gap: HTMLImageElement, pack: Pack | null, onGrow: () => void, onEnd: () => void) {
   const c = canvas.getContext("2d")!;
   const scale = (canvas.clientWidth / VIEW[2]) * Math.min(2, devicePixelRatio || 1);
   canvas.width = Math.round(VIEW[2] * scale);
@@ -54,7 +55,9 @@ export function startWatering(canvas: HTMLCanvasElement, sheet: HTMLImageElement
   const jets: Drop[][] = holes.map(() => []);
   const bits: Drop[] = [];
   const rings: { at: [number, number]; age: number }[] = [];
-  let wet = 0, owed = 0, grown = false, t = 0, before = 0, id = 0;
+  const lead = pack?.lead ?? 0;
+  // t susəpənin tərpəndiyi andan sayılır, ona qədər mənfidir
+  let wet = 0, owed = 0, grown = false, t = -lead, before = 0, id = 0;
 
   const emit = (f: number, flow: number, late: number) => {
     // Kadrların arası hamarlanır ki, axın pillə-pillə sürüşməsin
@@ -90,6 +93,7 @@ export function startWatering(canvas: HTMLCanvasElement, sheet: HTMLImageElement
   };
 
   const step = (dt: number, f: number) => {
+    pack?.step(dt, t + lead, smooth(GO, GO + HOLD + 250, t));
     const flow = smooth(LAST - 8, LAST - 2.5, f);
     if (flow > 0) for (owed += dt; owed > 0; owed -= 1 / 75) emit(f, flow, owed);
     for (const jet of jets) {
@@ -134,6 +138,7 @@ export function startWatering(canvas: HTMLCanvasElement, sheet: HTMLImageElement
       c.fillRect(-70, -70, 140, 140);
       c.restore();
     }
+    pack?.grains(c, true);
     for (const r of rings) {
       const k = r.age / 0.32;
       c.beginPath();
@@ -158,6 +163,8 @@ export function startWatering(canvas: HTMLCanvasElement, sheet: HTMLImageElement
         c.stroke();
       }
     }
+    pack?.grains(c, false);
+    pack?.pack(c, t + lead);
   };
 
   const tick = (now: number) => {

@@ -8,9 +8,9 @@ export const PER_MANAT = 1;
 export const BONUS_RATE = 100;
 export const PRICE = { sapling: 50, gubre: 10, vitamin: 10 };
 /** Limonların yetişməsi üçün neçə gübrə */
-export const RIPE = 8;
+export const RIPE = 4;
 /** Limonlar yığılandan sonra ağac bu pillədən davam edir */
-export const REGROW = 4;
+export const REGROW = 2;
 /** Vitaminsiz limon sayı və vitaminlə ən çox neçə limon əlavə olunur */
 export const LEMONS = 5;
 export const EXTRA = 5;
@@ -41,14 +41,15 @@ export const bonusFor = (manat: number) => Math.round(manat * BONUS_RATE);
 export const lemonsOf = (g: Garden) => LEMONS + g.fed;
 export const isRipe = (g: Garden) => g.tree === "planted" && g.grown >= RIPE;
 
-const names = ["Fidan", "Fidan", "Cavan ağac", "Cavan ağac", "Yaşıl ağac", "Yaşıl ağac", "Çiçəkli ağac", "Çiçəkli ağac", "Limonlar yetişib"];
-export const stageOf = (g: Garden) => names[g.grown];
+/** Hər pillənin adı və şəkli: RIPE dəyişəndə bura da uyğunlaşdırılmalıdır */
+const stages = [["Fidan", "t0"], ["Cavan ağac", "t2"], ["Yaşıl ağac", "t4"], ["Çiçəkli ağac", "t7"]];
+export const stageOf = (g: Garden) => (g.grown >= RIPE ? "Limonlar yetişib" : stages[g.grown][0]);
 
 /** Şəkil: public/lomiozio/{ad}.webp. Məhsul vermiş ağac bir də kiçilmir. */
 export function artOf(g: Garden) {
   if (g.tree !== "planted") return "empty";
   if (isRipe(g)) return `ripe${lemonsOf(g)}`;
-  return `t${g.harvests && g.grown < 6 ? RIPE : g.grown}`;
+  return g.harvests && g.grown <= REGROW ? "t8" : stages[g.grown][1];
 }
 
 /** Bu bölmənin neçə pilləsi var və neçəsi keçilib */

@@ -1,0 +1,36 @@
+/* Açıqca şriftləri: OFL lisenziyası ilə (Google Fonts), "ə" hərfi var. Yalnız açıqca görünəndə yüklənir. */
+@font-face { font-family: "Caveat"; font-weight: 400 700; font-display: swap; src: url("/fonts/caveat-latin-ext.woff2") format("woff2"); unicode-range: U+0100-0130, U+0132-02BA, U+1E00-1EFF, U+20A0-20C4; }
+@font-face { font-family: "Caveat"; font-weight: 400 700; font-display: swap; src: url("/fonts/caveat-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
+@font-face { font-family: "Great Vibes"; font-display: swap; src: url("/fonts/great-vibes-latin-ext.woff2") format("woff2"); unicode-range: U+0100-0130, U+0132-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Great Vibes"; font-display: swap; src: url("/fonts/great-vibes-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
+@font-face { font-family: "Playfair Display"; font-weight: 400 800; font-display: swap; src: url("/fonts/playfair-display-latin-ext.woff2") format("woff2"); unicode-range: U+0100-0130, U+0132-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Playfair Display"; font-weight: 400 800; font-display: swap; src: url("/fonts/playfair-display-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
+
+/* Ölçülər cqw ilədir: açıqca kiçik seçimdə də, tam ekranda da eyni görünür */
+.card { container-type: inline-size; position: relative; isolation: isolate; overflow: hidden; width: 100%; aspect-ratio: 5 / 7; border-radius: 3% / 2.2%; background: var(--paper); color: var(--ink); }
+.motif { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; }
+.art { position: absolute; z-index: -1; height: auto; translate: -50% -50%; filter: drop-shadow(0 4px 6px rgb(0 0 0 / .25)); }
+.face { position: absolute; inset: 9% 9% 24%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqw; text-align: center; }
+.title { max-width: 100%; font-size: 15cqw; line-height: 1.05; text-wrap: balance; overflow-wrap: anywhere; }
+[data-font="xett"] .title { font-family: "Caveat", cursive; font-weight: 700; font-size: 17cqw; line-height: .92; }
+[data-font="zerif"] .title { font-family: "Great Vibes", cursive; font-size: 18cqw; }
+[data-font="klassik"] .title { font-family: "Playfair Display", serif; font-weight: 700; font-size: 12cqw; }
+.to { font-family: "Playfair Display", serif; font-size: 5.6cqw; overflow-wrap: anywhere; }
+.to::before { content: ""; display: block; width: 14cqw; height: 1px; margin: 0 auto 3cqw; background: currentColor; opacity: .6; }
+.photo { flex: none; width: 52cqw; padding: 2.4cqw 2.4cqw 7cqw; background: #fff; rotate: -3deg; box-shadow: 0 1cqw 4cqw rgb(0 0 0 / .32); }
+.photo img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+[data-photo] .title { font-size: 11cqw; }
+[data-photo][data-font="zerif"] .title { font-size: 13cqw; }
+[data-photo][data-font="klassik"] .title { font-size: 8.4cqw; }
+[data-photo] .to { display: none; }
+
+.inside { background: linear-gradient(90deg, rgb(90 50 20 / .13), transparent 7%), #fffaf1; color: #3b2a26; }
+.letter { position: absolute; inset: 9% 10% 8%; display: flex; flex-direction: column; font-family: "Caveat", cursive; font-weight: 500; line-height: 1.24; }
+.dear { font-size: 9cqw; font-weight: 700; overflow-wrap: anywhere; }
+.text { flex: 1; min-height: 0; margin-top: 3cqw; overflow: auto; font-size: 7.4cqw; white-space: pre-line; overflow-wrap: anywhere; scrollbar-width: none; }
+.text[data-empty] { opacity: .5; }
+[data-size="orta"] .text { font-size: 6.2cqw; }
+[data-size="az"] .text { font-size: 5cqw; }
+.from { align-self: flex-end; max-width: 78%; padding-top: 3cqw; font-size: 8cqw; font-weight: 700; line-height: 1.05; text-align: right; overflow-wrap: anywhere; }
+.from small { display: block; font-size: 5.6cqw; font-weight: 500; }
+.corner { position: absolute; left: -9%; bottom: -8%; width: 34%; height: auto; opacity: .9; }

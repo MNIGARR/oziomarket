@@ -34,7 +34,8 @@ export function choicesValid(item: Item, ids: string[]) {
   });
 }
 
-export const unitPrice = (item: Item, ids: string[]) => round(choicesOf(item, ids).reduce((n, c) => n + c.price, item.price));
+/** Müştərinin yığdığı məhsulda (base var) qiymət seçilmiş inqrediyentlərin cəmidir */
+export const unitPrice = (item: Item, ids: string[]) => round(choicesOf(item, ids).reduce((n, c) => n + c.price, item.base ?? item.price));
 
 /* Kuponlar ---------------------------------------------------------------- */
 

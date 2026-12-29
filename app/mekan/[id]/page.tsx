@@ -46,6 +46,7 @@ export default async function Page({ params }: PageProps<"/mekan/[id]">) {
           </dl>
         </div>
       </header>
+      {v.id === "gul" && <p className="m-gift">Gülləri tək-tək seçib öz buketinizi yığmaq istəyirsiniz? <Link href="/hediyye">Buket yığ</Link></p>}
       <VenueMenu venue={v.id} sections={sectionsOf(v.id)} items={menuOf(v)} />
     </main>
   );

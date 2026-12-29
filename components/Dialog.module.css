@@ -4,6 +4,9 @@
 .dialog[data-wide="place"] { width: min(680px, 100vw - 32px); }
 /* Uzun məzmun sürüşür, amma zolağı görünmür */
 .dialog, .dialog * { scrollbar-width: none; }
+/* Pəncərə açıqdırsa, yalnız onun içi sürüşür, arxadakı səhifə yox */
+:global(html):has(.dialog[open]) { overflow: hidden; }
+:global(html[data-bar]):has(.dialog[open]) { scrollbar-gutter: stable; }
 .dialog h2 { font-size: 21px; font-weight: 700; line-height: 1.25; }
 .dialog::backdrop { background: rgb(0 0 0 / .82); }
 .dialog[open] { animation: enter .34s cubic-bezier(.2, 1.1, .4, 1); }

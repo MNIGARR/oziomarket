@@ -2,6 +2,7 @@ import Banner from "@/components/Banner";
 import Benefits from "@/components/Benefits";
 import Categories from "@/components/Categories";
 import Discovery from "@/components/Discovery";
+import GiftBand from "@/components/GiftBand";
 import Hero from "@/components/Hero";
 import HeroesHead from "@/components/HeroesHead";
 import LomiozioCard from "@/components/LomiozioCard";
@@ -22,6 +23,7 @@ export default function Home() {
         <HeroesHead home />
         <LomiozioCard />
       </section>
+      <GiftBand />
       <Discovery />
       <Benefits />
     </main>

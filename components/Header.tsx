@@ -128,6 +128,7 @@ export default function Header() {
             <div className="dropdown-panel user-panel" id="user-panel">
               <p><b>{user.name}</b>{user.phone}</p>
               <Link href="/sifarisler" onClick={closeAll}><Icon name="bag" />Sifarişlərim</Link>
+              <Link href="/hediyye" onClick={closeAll}><Icon name="heart" />Hədiyyə göndər</Link>
               <button type="button" onClick={() => { closeAll(); logOut(); }}><Icon name="lock" />Hesabdan çıx</button>
             </div>
           )}

@@ -55,7 +55,7 @@ const inGroup = (g: Group) => (v: Venue) => groupOf(v) === g;
 export const heroes: Hero[] = [
   { id: "sebet", name: "Ozio Səbət", where: "Market sifarişlərində", how: "3 market sifarişindən sonra", gain: "Növbəti market sifarişinə 2\u00a0₼ endirim", need: 3, counts: inGroup("market"), at: inGroup("market"), amount: 2 },
   { id: "aspaz", name: "Ozio Aşpaz", where: "Restoran və kafe sifarişlərində", how: "3 restoran sifarişindən sonra", gain: "İştirakçı restoranlarda 5% endirim", need: 3, counts: inGroup("restoran"), at: (v) => v.kind === "restoran" && partner("aspaz", v), percent: 5 },
-  { id: "cevik", name: "Ozio Çevik", where: "Çatdırılma xidmətində", how: "5 çatdırılmalı sifarişdən sonra", gain: "Növbəti sifarişdə 3\u00a0₼-\u2060dək çatdırılma endirimi", need: 5, counts: all, at: all, delivery: 3 },
+  { id: "cevik", name: "Ozio Kuryer", where: "Çatdırılma xidmətində", how: "5 çatdırılmalı sifarişdən sonra", gain: "Növbəti sifarişdə 3\u00a0₼-\u2060dək çatdırılma endirimi", need: 5, counts: all, at: all, delivery: 3 },
   // Seçilmiş məhsullar: köhnə qiyməti olan, yəni onsuz da endirimdə olanlar
   { id: "furset", name: "Ozio Fürsət", where: "Market, restoran və digər mağazalarda", how: "Kampaniyada iştirak edən mağazalardan 3 sifarişlə", gain: "Seçilmiş məhsullara əlavə 5% endirim", need: 3, counts: (v) => partner("furset", v), at: (v) => partner("furset", v), item: (p) => !!p.was, percent: 5 },
   { id: "hediyye", name: "Ozio Hədiyyə", where: "Kampaniya və tərəfdaş təkliflərində", how: "Ay ərzində 5 sifariş tamamlandıqda", gain: "İştirakçı tərəfdaşın təqdim etdiyi sürpriz hədiyyə", need: 5, counts: all, monthly: true, at: (v) => partner("hediyye", v), surprise: true },

@@ -1,0 +1,60 @@
+/* Hədiyyə linkini açanın səhifəsi: zərf, açıqca, hədiyyə */
+.page { display: grid; justify-items: center; gap: 28px; min-height: calc(100dvh - var(--header-h)); padding: 28px clamp(16px, 2.6cqw, 42px) 56px; overflow: hidden; background: radial-gradient(90% 60% at 50% 30%, color-mix(in srgb, var(--pink) 24%, transparent), transparent); }
+.wait { display: grid; align-content: center; justify-items: center; gap: clamp(20px, 5vh, 48px); width: 100%; }
+.wait h1 { max-width: 20ch; font-size: clamp(26px, 5cqw, 42px); font-weight: 800; line-height: 1.12; letter-spacing: -.02em; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.wait h1 { transition: opacity .3s; }
+.wait h1[data-gone] { opacity: 0; }
+.tap { min-height: 1.4em; color: var(--muted); font-size: 18px; }
+
+.envelope { --w: min(480px, 86cqw); position: relative; width: var(--w); height: calc(var(--w) * .68); filter: drop-shadow(0 18px 30px var(--shade)); perspective: 1200px; animation: float 3s ease-in-out infinite; }
+.envelope > * { position: absolute; }
+.back, .pocket, .flap { inset: 0; border-radius: 10px; }
+.back { background: #e2c9a8; }
+.letter { left: 21%; top: 8%; width: 58%; height: 86%; overflow: hidden; border-radius: 6px; }
+.pocket { z-index: 2; background: linear-gradient(#fff3, #0001), #f6e6cf; clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%); }
+.pocket::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent 49.7%, rgb(120 80 40 / .22) 50%, transparent 50.6%) 0 100% / 50% 62% no-repeat, linear-gradient(to top left, transparent 49.7%, rgb(120 80 40 / .22) 50%, transparent 50.6%) 100% 100% / 50% 62% no-repeat; }
+.name { position: absolute; inset: auto 8% 9%; color: #4a3326; font-size: clamp(17px, 4.4cqw, 24px); font-weight: 700; overflow-wrap: anywhere; }
+.name small { display: block; font-size: 14px; font-weight: 500; opacity: .75; }
+.flap { z-index: 3; transform-origin: 50% 0; background: linear-gradient(#fff6e8, #dfc19a 62%); clip-path: polygon(0 0, 100% 0, 50% 60%); }
+.seal { z-index: 4; left: 50%; top: 56%; display: grid; place-items: center; width: 19%; aspect-ratio: 1; translate: -50% -50%; border-radius: 47% 53% 50% 50% / 52% 48% 53% 47%; background: radial-gradient(circle at 34% 28%, #ff5b8e, #cc1053 52%, #8d0b3a); box-shadow: 0 3px 8px rgb(60 0 20 / .45), inset 0 0 0 4px rgb(255 255 255 / .16); }
+.seal svg { width: 52%; aspect-ratio: 1; fill: #ffd9e4; }
+.envelope:hover .seal { scale: 1.06; }
+@keyframes float { 50% { translate: 0 -10px; } }
+
+/* Açılış: möhür düşür, qapaq qalxır, açıqca zərfdən çıxır */
+.envelope[data-open] { animation: sink 2.3s cubic-bezier(.5, 0, .3, 1) forwards; cursor: default; }
+.envelope[data-open] .seal { animation: crack .45s ease-in forwards; }
+.envelope[data-open] .flap { animation: lift .7s .3s ease-in-out forwards; }
+.envelope[data-open] .letter { animation: out 1.3s .95s cubic-bezier(.4, 0, .2, 1) forwards; }
+@keyframes crack { to { transform: translateY(120%) rotate(40deg) scale(.7); opacity: 0; } }
+@keyframes lift { 49% { z-index: 3; } 50%, to { z-index: 0; } to { transform: rotateX(180deg); } }
+/* Zərfin üstündən keçəndən sonra önə çıxır */
+@keyframes out { 0% { height: 86%; } 45% { z-index: 1; transform: translateY(-88%); height: 119%; } 46% { z-index: 5; } to { z-index: 5; transform: translateY(-14%) scale(1.25); height: 119%; } }
+@keyframes sink { 40% { translate: 0 22%; } to { translate: 0 22%; } }
+
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; width: min(100%, 860px, (100dvh - var(--header-h) - 56px) * 1.43); outline: 0; }
+.cards > div { box-shadow: 0 16px 40px var(--shade); animation: show .5s both; }
+/* Məktub üz qabığının arxasından çıxır */
+.cards > div:first-child { position: relative; z-index: 1; }
+.cards > div:last-child { animation: slide .9s .25s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes show { from { scale: 1.08; } }
+@keyframes slide { from { transform: translateX(-100%); } }
+
+.gift { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); align-items: center; gap: 2rem 2.6rem; width: min(100%, 980px); padding: clamp(1.1rem, 3cqw, 2.2rem); animation: rise .7s .9s both; }
+@keyframes rise { from { opacity: 0; transform: translateY(40px); } }
+.gift h2 { font-size: 28px; font-weight: 800; }
+.gift p { margin-top: .6rem; line-height: 1.45; }
+.gift div > button { margin-top: 1.2rem; }
+.note { margin-top: 1rem; padding: .8rem 1.1rem; border-radius: 14px; background: var(--surface-hover); line-height: 1.45; }
+.note b { display: block; }
+.links { display: flex; flex-wrap: wrap; gap: 0 1.4rem; }
+.where { display: grid; gap: 1rem; margin-top: 1.3rem; }
+.where h3 { margin: 0; font-size: 19px; }
+
+@media (max-width: 760px) {
+  .cards { grid-template-columns: minmax(0, 1fr); width: min(100%, 400px); gap: 14px; }
+  .gift { grid-template-columns: minmax(0, 1fr); }
+  .picture[data-kind="buket"] { width: min(100%, 300px); margin: 0 auto; }
+  @keyframes slide { from { transform: translateY(-100%); } }
+}
+@media (prefers-reduced-motion: reduce) { .envelope, .cards > div, .cards > div:last-child, .gift { animation: none; } }

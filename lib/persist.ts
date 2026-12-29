@@ -54,7 +54,4 @@ export function persist<T extends object>(key: string, empty: T, parse: (saved: 
   return { get, set, use };
 }
 
-/* Yaddaşdan gələni yoxlamaq üçün */
-export const list = (v: unknown): any[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
-export const str = (v: unknown) => (typeof v === "string" ? v : "");
-export const whole = (v: unknown) => (Number.isInteger(v) && (v as number) > 0 ? (v as number) : 0);
+export { list, str, whole } from "./check";

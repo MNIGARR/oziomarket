@@ -84,6 +84,9 @@
 .m-about dt { color: var(--muted); font-size: 13px; }
 .m-about dd { margin: 2px 0 0; font-weight: 700; }
 
+.m-gift { margin-top: 16px; padding: 14px 24px; border-radius: 20px; background: var(--surface); line-height: 1.4; }
+.m-gift a { margin-left: 6px; color: var(--pink-text); font-weight: 700; }
+
 .m-cols { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; margin-top: 24px; }
 .m-nav { position: sticky; top: calc(var(--header-h) + 16px); align-self: start; max-height: calc(100vh - var(--header-h) - 32px); overflow: auto; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; }
 .m-nav a { padding: 9px 14px; border-radius: 12px; font-size: 15px; font-weight: 600; }

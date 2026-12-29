@@ -29,13 +29,17 @@ const styles: Record<string, Style> = {
 const SETTLE = 190;
 
 const nameOf = (l: Layer) => l.key.replace(/-\d+$/, "");
+const isCheese = (l: Layer) => l.src.startsWith("/qatlar/pizza/") && nameOf(l) in cheeses;
 /** Səpilən tikələrdən ibarət qatdır: sous, pendir və xəmir deyil */
 export const isLoose = (l: Layer) => l.src.startsWith("/qatlar/pizza/") && !/^(nazik|klassik|qab|bagli|kruassan)-/.test(l.key) && !sauces[l.key] && !cheeses[nameOf(l)];
+
+/** Pendir artıq pendirin və ya üstlüyün üstünə əlavə olunub. below: altındakı qatlar. */
+export const isExtra = (l: Layer, below: Layer[]) => isCheese(l) && below.some((b) => isCheese(b) || isLoose(b));
 
 /** Qatın əmələ gəlmə müddəti, ms. 320: sadəcə yerinə düşür. */
 export function duration(l: Layer) {
   if (sauces[l.key]) return 1350;
-  if (l.src.startsWith("/qatlar/pizza/") && cheeses[nameOf(l)]) return 1650;
+  if (isCheese(l)) return 1650;
   const s = styles[nameOf(l)] ?? usual;
   return isLoose(l) ? s.over + s.fall + SETTLE : 320;
 }
@@ -158,10 +162,13 @@ export function only(l: Layer, cut: Cut, inside: (x: number, y: number) => boole
 /* Çəkmək ------------------------------------------------------------------- */
 
 type Brush = CanvasRenderingContext2D;
-export type Poured = Layer & { img: CanvasImageSource; cut?: Cut };
+/** extra: üstlüyün üstünə əlavə olunan pendir (isExtra) */
+export type Poured = Layer & { img: CanvasImageSource; cut?: Cut; extra?: boolean };
 
 /** Xəmirin içinin mərkəzi və radiusu kadrda. Yandan baxışda hündürlüyü eninin yarısıdır. */
 const MID = { x: 560, y: 378, r: 400 };
+/** Pizzanın mərkəzi qatın öz koordinatlarında. Güzgü əksi olan qatda sağdan sayılır. */
+const midOf = (l: Layer) => ({ x: l.flip ? l.x + l.w - MID.x : MID.x - l.x, y: MID.y - l.y });
 /** Style.fall bu hündürlük üçündür, piksellə */
 const DROP = 600;
 /** Əl kadrın yuxarı kənarından bu qədər yuxarıdadır */
@@ -243,7 +250,7 @@ function under(ctx: Brush, x: number, y: number, r: number, u: number) {
 function sprinkle(ctx: Brush, ms: number, l: Layer, { sheet, pieces, best, w, h }: Cut) {
   const s = styles[nameOf(l)] ?? usual;
   ctx.scale(l.w / w, l.h / h);
-  const midX = ((MID.x - l.x) * w) / l.w, midY = ((MID.y - l.y) * h) / l.h;
+  const midX = (midOf(l).x * w) / l.w, midY = (midOf(l).y * h) / l.h;
   const order = orderOf(pieces, midX, midY);
   // iri dilimlər tək-tək qoyulur, xırdalar ovucdan səpilir
   const now = pieces.map((p, i) => ({ p, f: flight(ms - s.over * (s.whole ? order[i] : (order[i] + rush(order[i])) / 2), i, (midX - p.cx) * 0.35, l.y + (p.cy * l.h) / h, s) }));
@@ -296,32 +303,68 @@ function strand(color: string, k: number) {
 let pool: HTMLCanvasElement | undefined;
 const SHREDS = 260;
 const shred: Style = { ...usual, fall: 520, spin: 3.4, hop: 3, sway: 9 };
+/** Üstlüyün üstünə əlavə olunan pendir neçə yerə topa-topa düşür: aralarında altdakılar görünür */
+const HEAPS = 19;
+
+/** i-ci telin düşdüyü yer, qatın öz koordinatlarında */
+function spot(l: Poured, i: number) {
+  const mid = midOf(l), n = l.extra ? HEAPS : SHREDS, k = i % n;
+  const r = Math.sqrt((k + 0.5) / n) * MID.r * (l.extra ? 0.86 : 0.95), a = k * 2.39996;
+  const x = mid.x + r * Math.cos(a), y = mid.y + (r * Math.sin(a)) / 2;
+  if (!l.extra) return { x: x + 22 * (rnd(i, 10) - 0.5), y: y + 12 * (rnd(i, 11) - 0.5) };
+  const far = (26 + 26 * rnd(k, 15)) * Math.sqrt(rnd(i, 10)), turn = 2 * Math.PI * rnd(i, 11);
+  return { x: x + far * Math.cos(turn), y: y + (far * Math.sin(turn)) / 2 };
+}
+
+/** Əriyən pendir, melt: 0–1. Hər tel öz yerində yayılır, ləkələr birləşib pendir qatı olur. */
+function melted(l: Poured, melt: number) {
+  pool ??= blank(1120, 747);
+  const c = pool.getContext("2d")!, soft = l.extra ? blot("0 0 2", 0.7) : blot("0 0 1", 0.35);
+  c.globalCompositeOperation = "source-over";
+  c.clearRect(0, 0, pool.width, pool.height);
+  for (let i = 0; i < SHREDS; i++) {
+    const { x, y } = spot(l, i), r = (l.extra ? 28 + 12 * rnd(i, 16) : 74) * smooth(melt * 1.7 - 0.7 * rnd(i, 14));
+    if (r > 1) c.drawImage(soft, x - r, y - r * 0.55, r * 2, r * 1.1);
+  }
+  if (!l.extra) { // kənarlar da dolsun
+    c.fillStyle = `rgb(0 0 0 / ${smooth((melt - 0.7) / 0.3)})`;
+    c.fillRect(0, 0, pool.width, pool.height);
+  }
+  c.globalCompositeOperation = "source-in";
+  c.drawImage(l.img, 0, 0, l.w, l.h);
+  return pool;
+}
+
+/** Topaların pizzaya kölgəsi */
+const lay = (ctx: Brush, img: HTMLCanvasElement, dark: number) => {
+  ctx.save();
+  ctx.shadowColor = `rgb(60 20 0 / ${0.4 * dark})`;
+  ctx.shadowBlur = 5;
+  ctx.shadowOffsetY = 3;
+  ctx.drawImage(img, 0, 0);
+  ctx.restore();
+};
+
+const heaps = new Map<string, HTMLCanvasElement>();
+/** Üstlüyün üstündə əriyib qalan pendir: bütöv qat pepperonini və tərəvəzi örtərdi */
+export function heapsOf(l: Layer, img: HTMLImageElement) {
+  const id = l.src + !!l.flip;
+  let c = heaps.get(id);
+  if (!c) {
+    heaps.set(id, (c = blank(l.w, l.h)));
+    lay(c.getContext("2d")!, melted({ ...l, img, extra: true }, 1), 1);
+  }
+  return c;
+}
+
 function grate(ctx: Brush, ms: number, l: Poured, colors: string[]) {
   const all = duration(l), melt = clamp((ms - all * 0.5) / (all * 0.5));
-  const spot = (i: number) => {
-    const r = Math.sqrt((i + 0.5) / SHREDS) * MID.r * 0.95, a = i * 2.39996;
-    return { x: MID.x - l.x + r * Math.cos(a) + 22 * (rnd(i, 10) - 0.5), y: MID.y - l.y + (r * Math.sin(a)) / 2 + 12 * (rnd(i, 11) - 0.5) };
-  };
-  if (melt) { // hər tel öz yerində əriyib yayılır, ləkələr birləşib pendir qatı olur
-    pool ??= blank(1120, 747);
-    const c = pool.getContext("2d")!, soft = blot("0 0 1", 0.35);
-    c.globalCompositeOperation = "source-over";
-    c.clearRect(0, 0, pool.width, pool.height);
-    for (let i = 0; i < SHREDS; i++) {
-      const { x, y } = spot(i), r = 74 * smooth(melt * 1.7 - 0.7 * rnd(i, 14));
-      if (r > 1) c.drawImage(soft, x - r, y - r * 0.55, r * 2, r * 1.1);
-    }
-    c.fillStyle = `rgb(0 0 0 / ${smooth((melt - 0.7) / 0.3)})`; // kənarlar da dolsun
-    c.fillRect(0, 0, pool.width, pool.height);
-    c.globalCompositeOperation = "source-in";
-    c.drawImage(l.img, 0, 0, l.w, l.h);
-    ctx.drawImage(pool, 0, 0);
-  }
+  if (melt) lay(ctx, melted(l, melt), l.extra ? melt : 0);
   for (let i = 0; i < SHREDS; i++) {
     const solid = 1 - smooth(melt * 2 - 0.7 * rnd(i, 14) - 0.25);
     if (!solid) continue;
-    const { x, y } = spot(i);
-    const f = flight(ms - all * 0.36 * rush(0.5 * (i / SHREDS) + 0.5 * rnd(i, 12)), i, (MID.x - l.x - x) * 0.4, l.y + y, shred);
+    const { x, y } = spot(l, i);
+    const f = flight(ms - all * 0.36 * rush(0.5 * (i / SHREDS) + 0.5 * rnd(i, 12)), i, (midOf(l).x - x) * 0.4, l.y + y, shred);
     if (!f) continue;
     ctx.save();
     ctx.globalAlpha = solid;

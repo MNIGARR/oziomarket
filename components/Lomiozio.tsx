@@ -6,6 +6,7 @@ import { money } from "@/lib/format";
 import { DEMO } from "@/lib/heroes";
 import { BONUS_RATE, EXTRA, LEMONS, LEMON_BONUS, PER_MANAT, PRICE, REGROW, RIPE, artOf, bonusMoney, careProblem, isRipe, lemonsOf, progressOf, saplingProblem, stageOf, type Care, type Garden } from "@/lib/lomiozio";
 import { buySapling, giveCare, harvest, orderDelivered, plant, resetGarden, useGarden } from "@/lib/lomiozioStore";
+import { pouring } from "@/lib/pouring";
 import { startWatering } from "@/lib/watering";
 import css from "./Lomiozio.module.css";
 import Sapling, { type SaplingHandle } from "./Sapling";
@@ -24,24 +25,47 @@ const Falling = ({ count, onEnd }: { count: number; onEnd: () => void }) => (
   </span>
 );
 
-const load = (name: string) => Object.assign(new Image(), { src: art(name) });
-/** Susəpən qalxır, dönür, su tökür və yerinə qayıdır (lib/watering.ts). Şəkil açılmasa, ağac animasiyasız böyüyür. */
-function Watering({ onGrow, onEnd }: { onGrow: () => void; onEnd: () => void }) {
+/** Yüklənmiş şəkillər yaddaşda qalır ki, animasiya klikdən sonra gözləməsin */
+const images = new Map<string, HTMLImageElement>();
+function load(name: string) {
+  let image = images.get(name);
+  if (!image) images.set(name, (image = Object.assign(new Image(), { src: art(name), onerror: () => images.delete(name) })));
+  return image;
+}
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Dibçək ağacla bir şəkildədir: yeni şəkil tam açılana qədər köhnəsi yerində qalır ki, dibçək itməsin. beat dəyişəndə ağac tərpənir. */
+function Plant({ image, beat, alt }: { image: string; beat: number; alt: string }) {
+  const [shown, setShown] = useState({ image, beat });
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let gone = false;
+    load(image).decode().then(() => { if (!gone) setShown({ image, beat }); }, () => {});
+    return () => { gone = true; };
+  }, [image, beat]);
+  useEffect(() => {
+    if (!still()) box.current!.animate([{ transform: "scale(.95, .92)" }, { transform: "none" }], { duration: 600, easing: "cubic-bezier(.3, 1.5, .5, 1)" });
+  }, [shown.image, shown.beat]);
+  return <div ref={box} className={css.pop}><img src={art(shown.image)} width={700} height={1080} alt={alt} decoding="sync" /></div>;
+}
+
+/** Gübrə və ya vitamin tökülür (lib/pouring.ts), sonra susəpən sulayıb yerinə qayıdır (lib/watering.ts). Şəkil açılmasa, ağac animasiyasız böyüyür. */
+function Watering({ care, onGrow, onEnd }: { care: Care; onGrow: () => void; onEnd: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const on = useRef({ onGrow, onEnd });
   useEffect(() => { on.current = { onGrow, onEnd }; });
   useEffect(() => {
     let stop = () => {}, gone = false;
     const sheet = load("susepen"), gap = load("yer");
-    Promise.all([sheet.decode(), gap.decode()]).then(
-      () => { if (!gone) stop = startWatering(canvas.current!, sheet, gap, () => on.current.onGrow(), () => on.current.onEnd()); },
+    const jar = load(`tok-${care}`), pack = jar.decode().then(() => pouring(care, jar), () => null);
+    Promise.all([pack, sheet.decode(), gap.decode()]).then(
+      ([pack]) => { if (!gone) stop = startWatering(canvas.current!, sheet, gap, pack, () => on.current.onGrow(), () => on.current.onEnd()); },
       () => { if (!gone) { on.current.onGrow(); on.current.onEnd(); } },
     );
     return () => { gone = true; stop(); };
-  }, []);
+  }, [care]);
   return <canvas ref={canvas} className={css.water} aria-hidden="true" />;
 }
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const cares: { id: Care; name: string; text: string; note: string }[] = [
   { id: "gubre", name: "Gübrə", text: "Ağacı bir pillə böyüdür.", note: "Ağac böyüdü!" },
@@ -76,7 +100,7 @@ function Buy({ image, name, text, price, problem, busy, onBuy }: { image: string
 export default function Lomiozio() {
   const live = useGarden();
   /** Sulama gedir: before – ağacın sudan əvvəlki halı, done – su artıq tökülüb */
-  const [water, setWater] = useState<{ before: typeof live; note: string } | null>(null);
+  const [water, setWater] = useState<{ care: Care; before: typeof live; note: string } | null>(null);
   const [done, setDone] = useState(false);
   /** İkiqat klik qulluğu iki dəfə yazmasın */
   const busy = useRef(false);
@@ -89,13 +113,13 @@ export default function Lomiozio() {
   const say = (text: string) => setNote(({ n }) => ({ n: n + 1, text }));
 
   const image = artOf(g);
-  const next = artOf({ ...g, tree: "planted", grown: g.tree === "planted" ? Math.min(RIPE, g.grown + 1) : 0 });
-  // Növbəti pillənin şəkli əvvəlcədən yüklənir ki, ağac böyüyəndə səhnə boş qalmasın
+  const next = artOf(isRipe(g) ? { ...g, grown: REGROW, harvests: 1 } : { ...g, tree: "planted", grown: g.tree === "planted" ? g.grown + 1 : 0 });
+  // Növbəti pillənin şəkli əvvəlcədən yüklənir ki, ağac su töküləndə gecikmədən böyüsün
   useEffect(() => { load(next); }, [next]);
 
-  // Susəpənin kadrları (təxminən 0,7 MB) yalnız ağac əkiləndən sonra lazımdır
+  // Susəpənin və qabların kadrları (təxminən 0,9 MB) yalnız ağac əkiləndən sonra lazımdır
   const planted = live.tree === "planted";
-  useEffect(() => { if (planted && !still()) { load("susepen"); load("yer"); } }, [planted]);
+  useEffect(() => { if (planted && !still()) ["susepen", "yer", "tok-gubre", "tok-vitamin"].forEach(load); }, [planted]);
 
   if (!g.ready) return <div className={css.garden}><div className={css.scene} /></div>;
 
@@ -106,7 +130,7 @@ export default function Lomiozio() {
     if (still()) return say(text);
     busy.current = true;
     setDone(false);
-    setWater({ before: live, note: text });
+    setWater({ care: id, before: live, note: text });
   };
   const pick = () => {
     const n = harvest();
@@ -120,11 +144,9 @@ export default function Lomiozio() {
       <div className={css.garden}>
         <div className={css.scene}>
           <div ref={pot} className={css.plant}>
-            <div key={`${image}-${note.n}`} className={css.pop}>
-              <img src={art(image)} width={700} height={1080} alt={g.tree !== "planted" ? "Boş dibçək" : isRipe(g) ? "Dibçəkdə limonları yetişmiş ağac" : `Dibçəkdə: ${stageOf(g).toLocaleLowerCase("az")}`} />
-            </div>
+            <Plant image={image} beat={note.n} alt={g.tree !== "planted" ? "Boş dibçək" : isRipe(g) ? "Dibçəkdə limonları yetişmiş ağac" : `Dibçəkdə: ${stageOf(g).toLocaleLowerCase("az")}`} />
             {g.tree === "bought" && <span className={css.target} />}
-            {water && <Watering onGrow={() => { setDone(true); say(water.note); }} onEnd={() => { setWater(null); busy.current = false; }} />}
+            {water && <Watering care={water.care} onGrow={() => { setDone(true); say(water.note); }} onEnd={() => { setWater(null); busy.current = false; }} />}
             {fallen > 0 && <Falling count={fallen} onEnd={() => setFallen(0)} />}
           </div>
           {g.tree === "bought" && <Sapling ref={sapling} pot={pot} onPlant={() => { plant(); say("Fidan əkildi!"); }} onMiss={() => say("Fidanı dibçəyin üstündə buraxın")} />}

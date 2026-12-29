@@ -12,7 +12,9 @@ type Props = { title: string; onClose: () => void; wide?: boolean | "board" | "t
 export default function Dialog({ title, onClose, wide, children }: Props) {
   const box = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const el = box.current!;
+    const el = box.current!, root = document.documentElement;
+    // Səhifənin sürüşmə zolağı varsa, kilidlənəndə yeri boş qalır ki, səhifə yana tullanmasın (Dialog.module.css)
+    root.toggleAttribute("data-bar", innerWidth > root.clientWidth);
     if (!el.open) el.showModal();
     return () => el.close();
   }, []);

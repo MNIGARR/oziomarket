@@ -28,7 +28,7 @@ type State = {
 
 const isItem = (v: any): v is Item =>
   v && typeof v.id === "string" && typeof v.name === "string" && typeof v.image === "string" && typeof v.section === "string"
-  && Number.isFinite(v.price) && (v.groups === undefined || (Array.isArray(v.groups) && v.groups.every((g: any) => Array.isArray(g?.choices))));
+  && Number.isFinite(v.price) && (v.base === undefined || Number.isFinite(v.base)) && (v.groups === undefined || (Array.isArray(v.groups) && v.groups.every((g: any) => Array.isArray(g?.choices))));
 
 const linesFrom = (value: unknown): Line[] => {
   const seen = new Set<string>();

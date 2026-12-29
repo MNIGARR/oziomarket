@@ -73,6 +73,10 @@ function ProductForm({ item: p, original, toggle, onClose }: { item: Item; origi
       const against = groups.flatMap((x) => x.choices).filter((x) => (choice.without ? !x.without && x.pic === choice.pic : x.without && x.pic === choice.pic));
       return [...now.filter((c) => !against.some((x) => x.id === c)), choice.id];
     });
+  const price = unitPrice(p, chosen);
+  /** Məhsulun ölçüsü seçimdirsə ("25 sm", "30 sm"), qiymətin yanında seçilmişi yazılır */
+  const lower = (s: string) => s.toLocaleLowerCase("az");
+  const size = groups.find((g) => g.required && lower(g.choices[0].name) === lower(p.unit))?.choices.find((c) => chosen.includes(c.id));
   const add = (e: MouseEvent) => {
     if (!choicesValid(p, chosen)) return;
     flyToBasket(e.currentTarget.closest("dialog")?.querySelector("canvas, img"), { src: imageOf(p, chosen) });
@@ -83,7 +87,7 @@ function ProductForm({ item: p, original, toggle, onClose }: { item: Item; origi
   const about = (
     <>
       <div className="fav-title"><h2>{p.name}</h2><FavButton kind="items" id={original.id} name={p.name} /></div>
-      <p className={css.price}><b>{money(p.price)}</b>{p.was && <s>{money(p.was)}</s>}<span>{p.unit}</span></p>
+      <p className={css.price}><b>{p.build && !chosen.length ? `${money(p.price)}-dan` : money(price)}</b>{p.was && <s>{money(p.was + price - p.price)}</s>}<span>{size?.name ?? p.unit}</span></p>
       {p.recipe && <button type="button" className={css.replay} onClick={() => { setOpen(false); setReplay(n => n + 1); }}>↻ Yenidən göstər</button>}
       {scene?.fold && missing < 0 && <button type="button" className={css.mode} data-fold onClick={() => setOpen(!open)}>
         {!open ? "İçinə bax" : scene.fold.whole ? "Bük" : "Bağla"}
@@ -125,9 +129,9 @@ function ProductForm({ item: p, original, toggle, onClose }: { item: Item; origi
         <>
           <Stepper name={p.name} qty={qty} min={1} onChange={(n) => setQty(Math.min(MAX_QTY, n))} />
           {need ? (
-            <button type="button" className={ui.ghost} onClick={() => go(missing)}>{need.endsWith("?") ? need : `${need} seçin`}</button>
+            <button type="button" className={ui.ghost} onClick={() => go(missing)}>{need.endsWith("?") ? need : `${need} seçin`}{chosen.length > 0 && <> · {money(price * qty)}</>}</button>
           ) : (
-            <button type="button" className={ui.btn} onClick={add}>Səbətə at <span>{money(unitPrice(p, chosen) * qty)}</span></button>
+            <button type="button" className={ui.btn} onClick={add}>Səbətə at <span>{money(price * qty)}</span></button>
           )}
         </>
       )}

@@ -16,7 +16,7 @@
 .scene { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: end center; height: clamp(520px, 74vh, 680px); border-radius: 26px; background: #9fd3e6 url("/lomiozio/sehne.webp") center bottom / cover no-repeat; }
 .scene::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35), inset 0 -60px 60px -50px rgb(70 30 5 / .35); pointer-events: none; }
 .plant { position: relative; height: 90%; aspect-ratio: 700 / 1080; }
-.pop { position: absolute; inset: 0; transform-origin: 50% 91%; animation: pop .6s cubic-bezier(.3, 1.5, .5, 1); }
+.pop { position: absolute; inset: 0; transform-origin: 50% 91%; }
 .pop > img { width: 100%; height: 100%; }
 /* Sulama: kətanın fondakı yeri lib/watering.ts-dəki VIEW ilə eynidir, burada .plant 595 × 918 pikseldir */
 .water { position: absolute; z-index: 1; left: 30.84%; top: 18.3%; width: 154.62%; height: 71.9%; max-width: none; pointer-events: none; }
@@ -84,4 +84,4 @@
   .card p { max-width: 9em; }
 }
 @media (max-width: 420px) { .shop li { grid-template-columns: 52px minmax(0, 1fr) auto; gap: .7rem; } .pic { width: 52px; height: 52px; } .pic img { max-width: 42px; max-height: 42px; } }
-@media (prefers-reduced-motion: reduce) { .pop, .sapling, .tree, .lemons img, .note span { animation: none !important; } .tree, .clay { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sapling, .tree, .lemons img, .note span { animation: none !important; } .tree, .clay { transition: none !important; } }

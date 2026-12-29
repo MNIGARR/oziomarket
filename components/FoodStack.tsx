@@ -3,13 +3,14 @@
 import { useEffect, useRef } from "react";
 import { CENTER, type Layer, type Scene } from "@/lib/builder";
 import { load } from "./loadImage";
-import { cutOf, duration, gap, isLoose, only, pour, type Poured } from "./pizzaMotion";
+import { cutOf, duration, gap, heapsOf, isExtra, isLoose, only, pour, type Poured } from "./pizzaMotion";
 import WrapStack from "./WrapStack";
 import css from "./FoodStack.module.css";
 
-/** Qatın şəkli. Pizzanın üstlüyü tikələrə bölünür: düşəndə (moves) və ya yalnız bir rübə səpiləndə lazımdır. */
-async function place(l: Layer, moves: boolean): Promise<Poured> {
+/** Qatın şəkli. Pizzanın üstlüyü tikələrə bölünür: düşəndə (moves) və ya yalnız bir rübə səpiləndə lazımdır. below: altındakı qatlar. */
+async function place(l: Layer, moves: boolean, below: Layer[]): Promise<Poured> {
   const img = await load(l.src);
+  if (isExtra(l, below)) return { ...l, img: heapsOf(l, img), extra: true };
   if (!isLoose(l) || (!moves && l.quarter === undefined)) return { ...l, img };
   await new Promise((done) => setTimeout(done)); // bir neçə qat ardıcıl bölünəndə səhifə donmasın
   const cut = cutOf(l, img);
@@ -93,7 +94,7 @@ function PileStack({ scene, still }: { scene: Scene; still?: boolean }) {
     let frame = 0;
     const now: Scene = JSON.parse(key);
     const calm = still || (!drawn.current && !now.assemble) || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    Promise.all([Promise.all(now.layers.map((l) => place(l, !calm))), now.clip ? load(now.clip) : undefined, now.ground?.[0] ? load(now.ground[0].src) : undefined]).then(([ready, clip, shade]) => {
+    Promise.all([Promise.all(now.layers.map((l, i) => place(l, !calm, now.layers.slice(0, i)))), now.clip ? load(now.clip) : undefined, now.ground?.[0] ? load(now.ground[0].src) : undefined]).then(([ready, clip, shade]) => {
       const ctx = canvas.current?.getContext("2d");
       if (off || !ctx) return;
       const old = shown.current;

@@ -13,6 +13,8 @@ export type Item = {
   name: string;
   unit: string;
   price: number;
+  /** Müştərinin özü yığdığı məhsulda inqrediyentlərsiz qiymət, price isə ən ucuz variantıdır */
+  base?: number;
   /** Qiymət seçimdən (ölçü, say) asılıdır: "7 ₼-dan" */
   from?: boolean;
   was?: number;
@@ -52,6 +54,7 @@ export const menuOf = (v: Venue): Item[] =>
         from: groups.some((g) => g.required && g.choices.some((c) => c.price > 0)) || undefined,
         options: optionsText(groups) || undefined,
         groups: groups.length ? groups : undefined,
+        base: more?.base,
         build: more?.build,
         customizable: more?.customizable,
         recipe: more?.recipe,
