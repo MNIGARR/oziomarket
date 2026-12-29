@@ -96,12 +96,39 @@
 /* Rail ana səhifənin ölçülərini gözləyir (app/discovery.css) */
 .more { --gutter: clamp(16px, 2.6cqw, 42px); --gap: 18px; margin-top: 40px; }
 
+/* "Evdə nə var?" (HomeChef) ------------------------------------------------ */
+.chef { margin-top: 24px; }
+.chef form h2 { display: flex; align-items: center; gap: 10px; font-size: clamp(22px, 2.4cqw, 30px); }
+.chef form h2 :global(.icon) { color: var(--pink-text); }
+.chef form > p { line-height: 1.4; }
+.chef form > h2 + p { margin-top: 8px; font-size: 17px; }
+.ask { display: flex; gap: 10px; margin-top: 16px; }
+.ask input { flex: 1; min-width: 0; min-height: 54px; padding: 0 20px; border: 1px solid var(--line); border-radius: 99px; background: var(--bg); font-size: 17px; }
+.ask input::placeholder { color: var(--muted); opacity: 1; }
+.ask input:focus-visible { outline: 0; border-color: var(--pink-text); box-shadow: var(--ring); }
+.tries { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; color: var(--muted); }
+.tries button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 99px; background: var(--bg); color: var(--ink); font-weight: 600; }
+.tries button:hover { background: var(--surface-hover); }
+.cooking { display: flex; align-items: center; gap: 8px; }
+.cooking:not(:empty) { margin-top: 14px; font-weight: 600; }
+.cooking :global(.icon) { color: var(--pink-text); }
+.chef form > p[role="alert"] { margin-top: 14px; }
+.made { margin-top: 34px; padding-bottom: 30px; border-bottom: 1px solid var(--line); }
+.made[aria-busy="true"] { opacity: .5; }
+.made > h2 { margin-top: 6px; font-size: clamp(30px, 3.6cqw, 48px); line-height: 1.08; text-wrap: balance; outline: 0; }
+.made > button { margin-top: 20px; }
+.rest li > span:first-child { display: flex; align-items: center; gap: 7px; }
+.rest :global(.icon) { width: 17px; height: 17px; color: var(--pink-text); }
+.byAi { margin-top: 14px; color: var(--muted); font-size: 14.5px; line-height: 1.4; }
+
 @media (max-width: 1239px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 960px) {
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .head, .cols { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
+  .ask { flex-direction: column; }
+  .ask input { flex: none; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .picker { grid-template-columns: minmax(0, 1fr); }
   .pitch { padding: 28px 22px 0; }

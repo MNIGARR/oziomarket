@@ -15,6 +15,7 @@ import { Field, Stepper } from "./Form";
 import GiftPicture from "./GiftPicture";
 import GiftSent, { SentList } from "./GiftSent";
 import Icon from "./Icon";
+import LetterWriter from "./LetterWriter";
 import { CardFront, CardInside } from "./Postcard";
 import css from "./Gift.module.css";
 import ui from "./ui.module.css";
@@ -37,6 +38,8 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
   const [photoNote, setPhotoNote] = useState("");
   /** Hazır mətnlərdən növbətisi */
   const [hint, setHint] = useState(0);
+  /** Məktubu süni intellekt yazır */
+  const [writing, setWriting] = useState(false);
   /** odenis: kart pəncərəsi, gedir: serverə yazılır, alinmadi: ödənilib, amma yazılmayıb */
   const [step, setStep] = useState<"" | "odenis" | "gedir" | "alinmadi">("");
   const [link, setLink] = useState<{ id: string; to: string } | null>(null);
@@ -225,12 +228,13 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
               <div data-part="to"><Field id="kime" label="Kimə" value={card.to} maxLength={LIMIT.name} onChange={(e) => put({ to: e.target.value })} error={errors.to} placeholder="Əziz Aysel" autoComplete="off" /></div>
               <div data-part="from"><Field id="kimden" label={design.id === "korporativ" ? "Şirkət və ya komanda" : "Kimdən"} value={card.from || (user?.name ?? "")} maxLength={LIMIT.name} onChange={(e) => put({ from: e.target.value })} error={from ? undefined : errors.from} autoComplete="off" /></div>
             </div>
+            <LetterWriter card={card} gift={kind === "buket" ? `Gül buketi${blooms ? `: ${bouquetText(picked)}` : ""}` : kind === "bonus" ? "Bonus kart" : what} onText={(text) => put({ text })} onBusy={setWriting} />
             <div className={ui.field} data-part="text">
               <label htmlFor="mektub">Məktub</label>
-              <textarea id="mektub" className={ui.area} rows={5} maxLength={LIMIT.text} value={card.text} onChange={(e) => put({ text: e.target.value })} aria-invalid={errors.text ? true : undefined} aria-describedby="mektub-izah" />
+              <textarea id="mektub" className={ui.area} rows={5} maxLength={LIMIT.text} readOnly={writing} value={card.text} onChange={(e) => put({ text: e.target.value })} aria-invalid={errors.text ? true : undefined} aria-describedby="mektub-izah" />
               <small id="mektub-izah" data-error={errors.text ? "" : undefined}>{errors.text ?? `${card.text.length} / ${LIMIT.text}`}</small>
             </div>
-            <button type="button" className={ui.link} onClick={suggest}>{card.text ? "Başqa hazır mətn" : "Hazır mətn əlavə et"}</button>
+            <button type="button" className={ui.link} disabled={writing} onClick={suggest}>{card.text ? "Başqa hazır mətn" : "Hazır mətn əlavə et"}</button>
           </section>
         </form>
 

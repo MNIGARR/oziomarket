@@ -1,9 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useCart } from "@/lib/cartStore";
 import type { Item } from "@/lib/catalog";
+import { MAX_COMPARE, MIN_COMPARE } from "@/lib/compare";
 import { matches, money } from "@/lib/format";
 import { countOf, linesOf, sumOf } from "@/lib/order";
 import type { Category } from "@/lib/sections";
@@ -12,9 +14,19 @@ import MenuNav from "./MenuNav";
 import MenuTools, { noTune, sift } from "./MenuTools";
 import ProductCard from "./ProductCard";
 
-export default function VenueMenu({ venue, categories, items }: { venue: string; categories: Category[]; items: Item[] }) {
+const Compare = dynamic(() => import("./Compare"), { ssr: false });
+
+/** comparable: kartlarda "Müqayisə et" işarəsi çıxır, eyni bölmədən 2–4 məhsul yan-yana qoyulur */
+export default function VenueMenu({ venue, categories, items, comparable }: { venue: string; categories: Category[]; items: Item[]; comparable?: boolean }) {
   const [query, setQuery] = useState("");
   const [tune, setTune] = useState(noTune);
+  const [picked, setPicked] = useState<Item[]>([]);
+  const [comparing, setComparing] = useState(false);
+  const toggle = (p: Item) => setPicked((now) => {
+    if (now.some((x) => x.id === p.id)) return now.filter((x) => x.id !== p.id);
+    // Telefonla kabel müqayisə olunmur: başqa bölmədən seçiləndə siyahı təzədən başlayır
+    return now[0]?.section === p.section ? [...now, p] : [p];
+  });
   const mine = linesOf(venue, useCart().lines);
 
   const shown = useMemo(() => {
@@ -22,7 +34,7 @@ export default function VenueMenu({ venue, categories, items }: { venue: string;
     const found = sift(all ? items : items.filter((p) => matches(`${p.name} ${p.text}`, query)), tune);
     const names = categories.flatMap((c) => c.sections);
     return categories
-      .map((c) => ({ ...c, sections: c.sections.map((name) => ({ name, id: `bolme-${names.indexOf(name) + 1}`, items: found.filter((p) => p.section === name) })).filter((s) => s.items.length) }))
+      .map((c) => ({ ...c, sections: c.sections.map((name) => ({ name, id: `bolme-${names.indexOf(name) + 1}`, count: items.filter((p) => p.section === name).length, items: found.filter((p) => p.section === name) })).filter((s) => s.items.length) }))
       .filter((c) => c.sections.length);
   }, [query, tune, categories, items]);
 
@@ -39,10 +51,29 @@ export default function VenueMenu({ venue, categories, items }: { venue: string;
       {shown.flatMap((c) => c.sections).map((s) => (
         <section key={s.id} id={s.id}>
           <h2>{s.name}</h2>
-          <ul className="p-grid">{s.items.map((p) => <ProductCard key={p.id} item={p} />)}</ul>
+          <ul className="p-grid">{s.items.map((p) => {
+            const on = picked.some((x) => x.id === p.id);
+            return (
+              <ProductCard key={p.id} item={p}>
+                {comparable && s.count > 1 && (
+                  <label className="p-compare">
+                    <input type="checkbox" checked={on} disabled={!on && picked.length >= MAX_COMPARE && picked[0].section === p.section} onChange={() => toggle(p)} aria-label={`${p.name}: müqayisə et`} />Müqayisə et
+                  </label>
+                )}
+              </ProductCard>
+            );
+          })}</ul>
         </section>
       ))}
       {!shown.length && <p className="v-empty" role="status">{query.trim() ? `“${query.trim()}” burada yoxdur.` : "Bu seçimə uyğun məhsul yoxdur."}</p>}
+      {picked.length > 0 && (
+        <div className="m-compare" role="group" aria-label="Müqayisə üçün seçilənlər">
+          <ul>{picked.map((p) => <li key={p.id}><button type="button" onClick={() => toggle(p)} aria-label={`${p.name}: müqayisədən çıxar`}><img src={p.image} alt="" width={44} height={44} /><Icon name="close" /></button></li>)}</ul>
+          <p role="status">{picked.length < MIN_COMPARE ? "Eyni bölmədən birini də seçin" : <span className="sr">{picked.length} məhsul seçilib</span>}</p>
+          {picked.length >= MIN_COMPARE && <button type="button" onClick={() => setComparing(true)}>Müqayisə et</button>}
+        </div>
+      )}
+      {comparing && <Compare items={picked} onClose={() => setComparing(false)} />}
       {mine.length > 0 && (
         <Link href="/sebet" className="m-basket"><span>Səbətə bax ({countOf(mine)})</span><span>{money(mine.reduce((n, l) => n + sumOf(l), 0))}</span></Link>
       )}

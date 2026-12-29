@@ -11,7 +11,7 @@ export default function Page() {
     <main className="v-page">
       <h1>Şəkillərin müəllifləri</h1>
       <p className="c-lead">
-        Aşağıdakı şəkillər Wikimedia Commons və Flickr-dandır, kəsilib, ölçüsü, bəzilərinin fonu və işığı dəyişdirilib. Marka adları, loqolar və
+        Aşağıdakı şəkillər Wikimedia Commons və Flickr-dandır, kəsilib, ölçüsü, bəzilərinin fonu, işığı və xırda detalları dəyişdirilib. Marka adları, loqolar və
         markaların öz məhsul şəkilləri sahiblərinə məxsusdur. Kateqoriya ikonlarının bir hissəsi Microsoft Fluent Emoji
         dəstindəndir, <a href="/icons/LICENSE.txt">MIT lisenziyası</a> ilə.
       </p>

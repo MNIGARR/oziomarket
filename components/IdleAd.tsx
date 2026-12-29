@@ -12,7 +12,7 @@ const IDLE = 20_000;
 const KEY = "kuryer-reklami";
 const signs = ["pointermove", "pointerdown", "keydown", "wheel", "scroll", "touchmove"] as const;
 /** Bunlardan biri varsa, istifadəçi məşğuldur: pəncərə və ya menyu açıqdır, yazı yazılır, giriş animasiyası gedir */
-const BUSY = 'dialog[open], .header [aria-expanded="true"], input:focus, textarea:focus, [data-intro]';
+const BUSY = 'dialog[open], [role="dialog"], .header [aria-expanded="true"], input:focus, textarea:focus, [data-intro]';
 
 const seen = () => {
   try {

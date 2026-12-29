@@ -4,6 +4,7 @@ import Link from "next/link";
 import { openLogin, useAccount } from "@/lib/accountStore";
 import { countOf } from "@/lib/order";
 import { CouponStrip } from "./Coupons";
+import { BasketTips } from "./Tips";
 import VenueBasket, { BonusBox, CouponBox, Fresh, Sums, useBasket } from "./VenueBasket";
 import css from "./Basket.module.css";
 import checkout from "./Checkout.module.css";
@@ -52,6 +53,7 @@ export default function BasketView() {
           <Link href="/marketplace" className={ui.ghost}>Mağazalara bax</Link>
         </div>
       )}
+      <BasketTips />
     </main>
   );
 }

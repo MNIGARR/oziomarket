@@ -68,7 +68,8 @@ img { display: block; }
   overflow-x: clip; /* loqo motor kimi kənara çıxanda səhifə enlənmir */
 }
 .logo svg { display: block; width: calc(139 * var(--u)); height: calc(62 * var(--u)); fill: var(--pink); overflow: visible; pointer-events: none; }
-.logo { position: relative; z-index: 1; flex: none; margin-right: calc(30 * var(--u)); }
+.logo-spot { position: relative; z-index: 1; flex: none; margin-right: calc(30 * var(--u)); }
+.logo { display: block; }
 .menu { display: flex; align-items: center; gap: calc(14 * var(--u)); }
 .dropdown { position: relative; }
 .cat-btn, .loc-btn { display: flex; align-items: center; white-space: nowrap; font-weight: 600; }
@@ -338,7 +339,7 @@ img { display: block; }
 /* ================= Telefon ================= */
 @media (max-width: 767px) {
   .header { height: 116px; padding: 0 8px 10px 16px; flex-wrap: wrap; align-content: space-between; }
-  .logo { margin-right: 0; }
+  .logo-spot { margin-right: 0; }
   .logo svg { width: clamp(80px, 26.6cqw, 104px); height: 46px; margin-top: 7px; }
   .search { order: 1; flex: 0 0 calc(100% - 56px); max-width: none; margin-right: 0; }
   .menu { padding: 12px 16px 20px; max-height: calc(100vh - 116px); }

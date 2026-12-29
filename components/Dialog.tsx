@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 import Icon from "./Icon";
 import css from "./Dialog.module.css";
 
-/** wide: "board" geniş ekranda iki sütunluq yer açır, "table" 3D görünüş, "place" ünvan üçündür */
-type Props = { title: string; onClose: () => void; wide?: boolean | "board" | "table" | "place"; children: ReactNode };
+/** wide: "board" geniş ekranda iki sütunluq yer açır, "table" 3D görünüş, "place" ünvan, "compare" müqayisə cədvəli üçündür */
+type Props = { title: string; onClose: () => void; wide?: boolean | "board" | "table" | "place" | "compare"; children: ReactNode };
 
 /** Brauzerin öz <dialog>-u: Esc, fokus və arxa fon hazır gəlir. Body-də açılır ki, kartın stilləri ona keçməsin. */
 export default function Dialog({ title, onClose, wide, children }: Props) {

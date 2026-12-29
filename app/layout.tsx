@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import Assistant from "@/components/Assistant";
 import ClickFx from "@/components/ClickFx";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
           <Footer />
         </div>
+        <Assistant />
       </body>
     </html>
   );

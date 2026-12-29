@@ -17,6 +17,8 @@ export type Ingredient = {
   pack: number;
   /** Çox evdə olan ərzaq: siyahıda işarəsiz gəlir */
   stock?: boolean;
+  /** Müştəri evdə olduğunu yazıb (components/HomeChef.tsx) */
+  have?: boolean;
 };
 export type Step = { text: string; /** Taymer, dəqiqə */ timer?: number };
 export type Recipe = {
@@ -66,6 +68,56 @@ export const recipes: Recipe[] = [
       { text: "Stəkanlara növbə ilə bir qat peçenye, bir qat qatıq yığın. Üst qat qatıq olsun." },
       { text: "Üstünü örtüb ən azı 4 saat soyuducuda saxlayın: peçenye yumşalıb keksə oxşayacaq." },
       { text: "Süfrəyə verməzdən əvvəl üstünə kakao ələyin." },
+    ],
+  },
+  {
+    id: "tike-kabab", name: "Tikə kabab", kind: "yemek", origin: "Azərbaycan mətbəxi", badge: "Klassika",
+    text: "Manqalın başında yığılmağın səbəbi. Sirri sadədir: yaxşı ət, soğan və alovsuz, qızmar köz.",
+    time: 40, wait: "3 saat soyuducuda", serves: 4,
+    warning: "Manqalı yalnız açıq havada yandırın, közü evə gətirməyin: dəm qazının iyi yoxdur və zəhərləyir. Közü axırda su ilə tam söndürün.",
+    ingredients: [
+      own("Quzu əti, sümüksüz", 1000, "q"),
+      own("Baş soğan", 4, "ədəd"),
+      own("Sumaq", 1, "xörək qaşığı"),
+      own("Duz"),
+      buy("Üyüdülmüş qara istiot", 1, "çay qaşığı", "market.209", 40, true),
+      buy("Pomidor", 600, "q", "goyerti.pomidor", 1000),
+      buy("Yaşıl reyhan", 1, "dəstə", "goyerti.reyhan", 1),
+      own("Lavaş", 4, "ədəd"),
+    ],
+    steps: [
+      { text: "Əti eyni ölçülü tikələrə doğrayın ki, hamısı birlikdə bişsin." },
+      { text: "Soğanın yarısını halqa-halqa doğrayıb duzla ovun, suyu çıxsın. Ətə istiotla birlikdə qatıb soyuducuya qoyun.", timer: 180 },
+      { text: "Kömürü yandırın və alov sönüb közün üstü ağ küllə örtülənə qədər gözləyin.", timer: 25 },
+      { text: "Əti şişlərə sıx keçirin. Soğanı çıxarın: közdə tez yanır." },
+      { text: "Şişləri közün üstünə düzün və tez-tez çevirin. Alov qalxsa, üstünə azca su səpin.", timer: 12 },
+      { text: "Pomidorları da şişə keçirib qabığı qaralana qədər közdə bişirin.", timer: 6 },
+      { text: "Kababı lavaşın üstünə çəkin, bir neçə dəqiqə dincəlsin. Qalan soğan, sumaq və reyhanla verin.", timer: 3 },
+    ],
+  },
+  {
+    id: "pizza-marqarita", name: "Marqarita pizzası", kind: "yemek", origin: "İtaliya mətbəxi", badge: "Klassika",
+    text: "Nazik xəmir, pomidor, mozzarella və reyhan. Az ərzaqla ən məşhur pizza, evdəki adi sobada da alınır.",
+    time: 35, wait: "1 saat xəmirin gəlməsi", serves: 2,
+    ingredients: [
+      own("Un", 250, "q"),
+      own("Quru maya", 1, "çay qaşığı"),
+      own("Ilıq su", 160, "ml"),
+      own("Mozzarella", 200, "q"),
+      own("Duz"),
+      buy("Tomat püresi", 120, "q", "market.161", 370),
+      buy("Pomidor", 200, "q", "goyerti.pomidor", 1000),
+      buy("Yaşıl reyhan", 0.5, "dəstə", "goyerti.reyhan", 1),
+      buy("Zeytun yağı", 2, "xörək qaşığı", "market.425", 50, true),
+    ],
+    steps: [
+      { text: "Unu, mayanı və duzu qarışdırın, ilıq su və yağın yarısını əlavə edib hamar xəmir yoğurun.", timer: 10 },
+      { text: "Xəmirin üstünü örtüb isti yerdə iki dəfə böyüyənə qədər saxlayın.", timer: 60 },
+      { text: "Sobanı boş tava ilə birlikdə ən yüksək dərəcəyə qızdırın." },
+      { text: "Xəmiri əllə ortadan kənara açın, kənarı bir az qalın qalsın." },
+      { text: "Tomat püresini yayın, mozzarellanı didib səpin, pomidoru dilimləyib düzün." },
+      { text: "Qızmış tavada kənarı qızarana və pendir qaynayana qədər bişirin.", timer: 10 },
+      { text: "Sobadan çıxandan sonra reyhan düzün və qalan yağı gəzdirin." },
     ],
   },
   {

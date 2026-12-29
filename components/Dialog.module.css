@@ -2,6 +2,7 @@
 .dialog[data-wide] { width: min(560px, 100vw - 32px); }
 .dialog[data-wide="table"] { width: min(760px, 100vw - 32px); }
 .dialog[data-wide="place"] { width: min(680px, 100vw - 32px); }
+.dialog[data-wide="compare"] { width: min(980px, 100vw - 32px); }
 /* Uzun məzmun sürüşür, amma zolağı görünmür */
 .dialog, .dialog * { scrollbar-width: none; }
 /* Pəncərə açıqdırsa, yalnız onun içi sürüşür, arxadakı səhifə yox */
@@ -17,7 +18,7 @@
 .sheet { position: relative; }
 .close { position: absolute; z-index: 2; right: 12px; top: 12px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); }
 /* Məhsulun şəkli yuxarıda qalır, bağlama düyməsi də onunla */
-.dialog[data-wide="board"] .sheet > .close { position: sticky; float: right; margin: 12px 12px -56px 0; }
+.dialog:is([data-wide="board"], [data-wide="compare"]) .sheet > .close { position: sticky; float: right; margin: 12px 12px -56px 0; }
 /* İki sütunlu pəncərə: enini içindəki verir, sütunlar özü sürüşür */
 @media (min-width: 900px) {
   .dialog[data-wide="board"] { width: fit-content; overflow: hidden; }
@@ -26,7 +27,7 @@
 .close:hover { background: var(--surface-hover); }
 
 @media (max-width: 560px) {
-  .dialog, .dialog[data-wide], .dialog[data-wide="table"], .dialog[data-wide="place"] { width: 100vw; max-width: none; max-height: 92dvh; margin: auto 0 0; border-radius: 26px 26px 0 0; }
+  .dialog, .dialog[data-wide], .dialog[data-wide="table"], .dialog[data-wide="place"], .dialog[data-wide="compare"] { width: 100vw; max-width: none; max-height: 92dvh; margin: auto 0 0; border-radius: 26px 26px 0 0; }
   .dialog[open] { animation: slide .34s cubic-bezier(.2, .8, .3, 1); }
 }
 @media (prefers-reduced-motion: reduce) { .dialog[open], .dialog[open]::backdrop { animation: none; } }

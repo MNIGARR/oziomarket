@@ -23,7 +23,8 @@ const products: Product[] = [
   { id: "kokteyl", name: "Şokoladlı kokteyl", short: "Kokteyl", item: "kakao.sokoladli-kokteyl", text: "Soyuq şokoladlı süd, çalınmış qaymaq və stəkanın divarından axan şokolad.", bg: "#4d2b1c", light: "#7a4a31", ink: "#ffeedd" },
 ];
 
-export type Slide = Product & { goods: Item };
+/** goods: səbətə atılan məhsul, recipe: resept. scene: şəkil əvəzinə öz animasiyası, ms: slaydın müddəti */
+export type Slide = Omit<Product, "item"> & { goods?: Item; recipe?: { href: string; time: number }; scene?: "tiramisu" | "kabab"; ms?: number };
 
 /** Satılmayan və ya bitən məhsul slaydda görünmür */
 export const slides: Slide[] = products.flatMap((p) => {
