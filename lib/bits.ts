@@ -18,9 +18,12 @@ const plan: Record<string, [number[], number[]]> = {
   naggets: [[2, 1, 3, 1, 4, 3], [5, 6, 7, 8, 9]],
   fri: [[3, 2, 4, 1, 2, 4], [5, 6, 7, 8, 9, 10, 11]],
   kokteyl: [[1, 2, 4, 3, 5, 2], [6, 7, 8, 9]],
+  tiramisu: [[4, 1, 5, 4], [6, 7, 8, 9]],
+  kabab: [[], []], // öz qığılcımı var
 };
 
-const find = (id: string, n: number) => list.find((b) => b.src === `${id}-${n}.webp`)!;
+/** Tiramisunun qaymağı və şokoladı kokteylin parçalarıdır */
+const find = (id: string, n: number) => list.find((b) => b.src === `${id === "tiramisu" ? "kokteyl" : id}-${n}.webp`)!;
 
 export const bits: Record<string, Bit[]> = Object.fromEntries(
   Object.entries(plan).map(([id, [big, small]]) => [

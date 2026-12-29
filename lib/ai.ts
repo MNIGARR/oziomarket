@@ -23,6 +23,7 @@ function tooMany(now: number) {
 
 /** İstifadəçiyə görünən səbəb. Əsl xəta yalnız serverin jurnalındadır. */
 function reasonOf(e: unknown) {
+  if (e instanceof Error && /region.*is invalid/i.test(e.message)) return "Süni intellekt hələ qoşulmayıb: serverdə AWS_REGION yanlış yazılıb.";
   if (e instanceof OpenAI.AuthenticationError) return "Süni intellekt hələ qoşulmayıb: API açarı yanlışdır və ya vaxtı bitib.";
   if (e instanceof OpenAI.PermissionDeniedError) return "Süni intellekt hələ qoşulmayıb: açarın bu modelə icazəsi yoxdur.";
   if (e instanceof OpenAI.NotFoundError) return "Süni intellekt hələ qoşulmayıb: model bu regionda tapılmadı.";
@@ -46,13 +47,14 @@ type Send = (e: HelperEvent) => void;
 export function streamed(work: (client: OpenAI, send: Send, signal: AbortSignal) => Promise<void>): Response {
   if (!process.env.AWS_BEARER_TOKEN_BEDROCK) return Response.json({ error: "Süni intellekt hələ qoşulmayıb: serverdə AWS_BEARER_TOKEN_BEDROCK yazılmayıb." }, { status: 503 });
   if (tooMany(Date.now())) return Response.json({ error: "Süni intellekt hazırda çox məşğuldur. Bir az sonra yenidən cəhd edin." }, { status: 429 });
-  const client = new OpenAI({ provider: bedrock({ region: REGION, endpoint: ENDPOINT }), timeout: 60_000, maxRetries: 1 });
   const encoder = new TextEncoder();
   const stop = new AbortController();
   const stream = new ReadableStream<Uint8Array>({
     async start(out) {
       const send: Send = (e) => { if (!stop.signal.aborted) out.enqueue(encoder.encode(`${JSON.stringify(e)}\n`)); };
       try {
+        // Region yanlış yazılıbsa, xəta elə burada çıxır
+        const client = new OpenAI({ provider: bedrock({ region: REGION, endpoint: ENDPOINT }), timeout: 60_000, maxRetries: 1 });
         await work(client, send, stop.signal);
       } catch (e) {
         if (!stop.signal.aborted) {

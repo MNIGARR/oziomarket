@@ -3,6 +3,8 @@ import HomeChef from "@/components/HomeChef";
 import RecipeCard from "@/components/RecipeCard";
 import RecipePicker from "@/components/RecipePicker";
 import css from "@/components/Recipes.module.css";
+import Showcase from "@/components/Showcase";
+import { recipeSlides } from "@/lib/recipeSlides";
 import { recipes, recipeTags } from "@/lib/recipes";
 
 export const metadata = { title: "Viral reseptlər – ozio", description: "TikTok və Instagram-da məşhurlaşan reseptlər: addım-addım hazırlanma qaydası. Ərzaqları bir düymə ilə səbətə atın." };
@@ -13,6 +15,8 @@ export default async function Page({ searchParams }: PageProps<"/reseptler">) {
   const found = recipes.filter(tag.has);
 
   return (
+    <>
+    {!tag.id && <Showcase slides={recipeSlides} />}
     <main className="v-page">
       <RecipePicker recipes={recipes.map(({ id, name, origin, time, wait }) => ({ id, name, origin, time, wait }))} />
       <HomeChef />
@@ -23,5 +27,6 @@ export default async function Page({ searchParams }: PageProps<"/reseptler">) {
       </nav>
       <ul className={css.grid}>{found.map((r) => <RecipeCard key={r.id} recipe={r} />)}</ul>
     </main>
+    </>
   );
 }

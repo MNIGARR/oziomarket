@@ -2,6 +2,9 @@
 :root { --header-h: calc(72 * var(--u)); }
 @media (max-width: 1239px) { :root { --header-h: 68px; } }
 @media (max-width: 767px) { :root { --header-h: 116px; } }
+/* Hədiyyə linkini açan (GiftView.tsx) yalnız zərfi görür, başlıq gizlənir */
+:root:has([data-no-header]) { --header-h: 0px; }
+body:has([data-no-header]) .header { display: none; }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .suggest small { margin-left: auto; color: var(--muted); font-size: 12.5px; }

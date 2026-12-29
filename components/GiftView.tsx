@@ -114,7 +114,7 @@ export default function GiftView({ gift, taken: before }: { gift: Gift; taken: b
 
   const what = present.kind === "buket" ? "Gül buketi" : present.kind === "bonus" ? `${money(present.amount)} bonus` : gift.goods.length > 1 ? "Hədiyyələriniz" : "Hədiyyəniz";
   return (
-    <main className={css.page} style={{ "--paper": design.paper, "--accent": design.accent } as CSSProperties}>
+    <main className={css.page} data-no-header style={{ "--paper": design.paper, "--accent": design.accent } as CSSProperties}>
       {stage !== "aciq" ? (
         <div className={css.wait}>
           <h1 data-gone={stage === "acilir" || undefined}>{card.to}, sizə hədiyyə var!</h1>

@@ -1579,5 +1579,24 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Pixel_10_back_(Indigo).svg"
+ },
+ "recipes/tike-kabab": {
+  "title": "Shish kebab (8670798905).jpg",
+  "author": "Shevchenko Alexander",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Shish_kebab_(8670798905).jpg"
+ },
+ "products/kabab": {
+  "title": "Fire.ogv",
+  "author": "Cary Bass",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Fire.ogv"
+ },
+ "products/tiramisu": {
+  "title": "Piece of tiramisu cake on a white plate decorated with chocolate sauce.jpg",
+  "author": "Daria Yakovleva",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Piece_of_tiramisu_cake_on_a_white_plate_decorated_with_chocolate_sauce.jpg"
  }
 }
