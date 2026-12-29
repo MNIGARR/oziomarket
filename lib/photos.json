@@ -1598,5 +1598,12 @@
   "author": "Daria Yakovleva",
   "license": "CC0",
   "page": "https://commons.wikimedia.org/wiki/File:Piece_of_tiramisu_cake_on_a_white_plate_decorated_with_chocolate_sauce.jpg"
+ },
+ "products/krossovka": {
+  "title": "Materials Variants Shoe (3D model)",
+  "author": "Shopify",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe"
  }
 }

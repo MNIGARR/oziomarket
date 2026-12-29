@@ -33,8 +33,8 @@ type Loaf = { half: number; wide: number; low: number; turn: number; near: { k: 
 const breads: Record<string, { z: number; view: "uzun" | "corek" | "girde"; zoom: number; dy: number; loaf?: Loaf }> = {
   lavas: { z: 0.1, view: "uzun", zoom: 1, dy: 0 },
   lahmacun: { z: 0.15, view: "uzun", zoom: 1, dy: 0 },
-  tendir: { z: 1.13, view: "corek", zoom: 1, dy: 20, loaf: { half: 12.9, wide: 5.3, low: 2.3, turn: 9, near: { k: 1.13, dy: 5 } } },
-  turk: { z: 1.18, view: "corek", zoom: 1, dy: 20, loaf: { half: 12.4, wide: 4.8, low: 2.4, turn: 9, near: { k: 1.15, dy: 5 } } },
+  tendir: { z: 1.13, view: "corek", zoom: 1, dy: 20, loaf: { half: 12.5, wide: 5.5, low: 2.3, turn: 9, near: { k: 1.13, dy: 5 } } },
+  turk: { z: 1.18, view: "corek", zoom: 1, dy: 20, loaf: { half: 12.4, wide: 4.9, low: 2.4, turn: 9, near: { k: 1.15, dy: 5 } } },
   tombik: { z: 1.07, view: "girde", zoom: 0.84, dy: 42, loaf: { half: 7.2, wide: 7, low: 2.2, turn: 0, near: { k: 1.65, dy: -50 } } },
 };
 /** Bağlı qapağın mümkün bucaqları (doner.py, SHUT) */
@@ -64,11 +64,8 @@ const around = (l: Layer, k: number, dy = 0): Layer => ({ ...l, x: O.x + (l.x - 
 
 function scene(bread: string | undefined, fillings: string[], closed: boolean, zoom = 1): Scene {
   const b = breads[bread ?? "lavas"];
-  // Çörəkdə sous ətin üstünə çəkilir, lavaşda isə ən sonda
-  const sauce = fillings.filter((f) => sauces.includes(f));
-  const rest = fillings.filter((f) => !sauces.includes(f));
-  const at = rest.findLastIndex((f) => meats.includes(f)) + 1 || rest.length;
-  const names = !b.loaf ? [...rest, ...sauce] : rest.toSpliced(at, 0, ...sauce);
+  // Sous ən sonda, hər şeyin üstünə çəkilir
+  const names = [...fillings.filter((f) => !sauces.includes(f)), ...fillings.filter((f) => sauces.includes(f))];
 
   const seen: Record<string, number> = {};
   let z = b.z;

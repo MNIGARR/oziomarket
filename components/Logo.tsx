@@ -8,6 +8,7 @@ import { rideLogo } from "@/lib/logoRide";
 import { BODY, DIAL, FRONT, HELMET, LOGO, REAR, ROAD } from "@/lib/logoShape";
 import Dialog from "./Dialog";
 import Icon from "./Icon";
+import StoreBadges from "./StoreBadges";
 
 /** Təkərin fırlandığını göstərən üç qövs, uzunluqları fərqlidir (çevrənin 1/360-ı ilə) */
 const arcs = "77 43 52 68 29 91";
@@ -71,9 +72,7 @@ export default function Logo() {
             <Icon name="phone" />
             <h2>ozio telefonunuzda</h2>
             <p>{stores.some((s) => s.href) ? "Tətbiqi yükləyin, sifarişiniz həmişə əlinizin altında olsun." : "Mobil tətbiq hazırlanır. Tezliklə buradan yükləyə biləcəksiniz."}</p>
-            <ul>
-              {stores.map((s) => <li key={s.name}>{s.href ? <a href={s.href} target="_blank" rel="noreferrer">{s.name}</a> : <span>{s.name}<small>Tezliklə</small></span>}</li>)}
-            </ul>
+            <StoreBadges />
           </div>
         </Dialog>
       )}

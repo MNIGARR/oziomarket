@@ -204,7 +204,8 @@ export type Order = {
   asap?: boolean;
   /** İndiki mərhələnin başladığı vaxt */
   stepAt?: number;
-  missing: string;
+  /** Yalnız köhnə sifarişlərdə var: rəsmiləşdirmədə daha soruşulmur */
+  missing?: string;
   note: string;
   status: Status;
 };

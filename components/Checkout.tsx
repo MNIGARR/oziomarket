@@ -36,7 +36,6 @@ export default function Checkout() {
   const cart = useCart();
   const { ready, chosen, totals: goods, picked, problem, bonus, active } = useBasket();
   const hasShop = chosen.some((p) => p.venue.kind === "magaza");
-  const missings = hasShop ? ["Mənə zəng edin", "Oxşarını qoyun", "Siyahıdan çıxarın"] : ["Mənə zəng edin", "Siyahıdan çıxarın"];
 
   // null: istifadəçi hələ toxunmayıb, hesabdakı məlumat görünür
   const [name, setName] = useState<string | null>(null);
@@ -44,7 +43,6 @@ export default function Checkout() {
   /** "Bu gün, 18:00–18:30". Boşdursa "indi" */
   const [slot, setSlot] = useState("");
   const [pay, setPay] = useState(pays[0]);
-  const [missing, setMissing] = useState(missings[0]);
   const [note, setNote] = useState("");
   /** Kuryerə bəxşiş, manat */
   const [tip, setTip] = useState(tips[0]);
@@ -102,7 +100,7 @@ export default function Checkout() {
     }
     const no = placeOrder({
       venues: venues.map((v) => v.id), lines: chosen.flatMap((p) => p.lines), totals, coupon: active?.coupon ?? "", address: addressText(place), to: place.at, asap: !picking, courierNote: place.note,
-      name: theName, phone: tel, when, pay: covered ? "Bonusla" : pay, paid: online ? "gozleyir" : undefined, missing: missings.includes(missing) ? missing : missings[0], note: note.trim(),
+      name: theName, phone: tel, when, pay: covered ? "Bonusla" : pay, paid: online ? "gozleyir" : undefined, note: note.trim(),
     });
     if (!no) return;
     setPlaced(true);
@@ -154,7 +152,6 @@ export default function Checkout() {
             <Radios legend="Kuryerə bəxşiş" name="bexsis" options={tips.map(tipText)} value={tipText(tip)} onChange={(v) => setTip(tips.find((n) => tipText(n) === v)!)} />
             <p className={css.after}>İstəyə bağlıdır. Seçdiyiniz məbləğ sifarişin cəminə əlavə olunur.</p>
           </section>
-          <section className={ui.panel}><Radios legend="Məhsul olmasa" name="olmasa" options={missings} value={missing} onChange={setMissing} /></section>
           <section className={ui.panel}>
             <h2><label htmlFor="qeyd">Sifarişə qeyd</label></h2>
             <textarea id="qeyd" className={ui.area} rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={hasShop ? "Məsələn: banan bir az yaşıl olsun" : "Məsələn: çəngəl-bıçaq qoymayın"} />

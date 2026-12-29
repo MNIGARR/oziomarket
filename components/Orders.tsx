@@ -128,10 +128,7 @@ export function OrderView({ no }: { no: string }) {
       <h1>{stateText(o)}</h1>
       <p className={css.sub}>{o.no}, {namesOf(o)}. {dateText(o.at)}</p>
 
-      {DEMO && isLive(o) && <Track order={o} now={now} />}
       {unpaid(o) ? <p className={css.made}>Sifariş ödənişdən sonra qəbul ediləcək.</p> : <Progress order={o} />}
-      {(isLive(o) || playing) && <RideInvite open={playing} onOpen={setPlaying} status={isLive(o) ? trackText(o, now) : stateText(o)} arrived={o.status === "catdirildi"} />}
-      {o.status !== "legv" && !unpaid(o) && <HeroBar />}
       <div className={css.cols}>
         <section className={ui.panel}>
           <h2>Məhsullar</h2>
@@ -145,12 +142,15 @@ export function OrderView({ no }: { no: string }) {
             <div><dt>Vaxt</dt><dd>{o.when}</dd></div>
             <div><dt>Alıcı</dt><dd>{o.name}, {o.phone}</dd></div>
             <div><dt>Ödəniş</dt><dd>{o.pay}{o.paid && <small>{payNote(o)}</small>}</dd></div>
-            <div><dt>Məhsul olmasa</dt><dd>{o.missing}</dd></div>
+            {o.missing && <div><dt>Məhsul olmasa</dt><dd>{o.missing}</dd></div>}
             {o.note && <div><dt>Qeyd</dt><dd>{o.note}</dd></div>}
           </dl>
         </section>
       </div>
       <Actions order={o} />
+      {o.status !== "legv" && !unpaid(o) && <HeroBar />}
+      {(isLive(o) || playing) && <RideInvite open={playing} onOpen={setPlaying} status={isLive(o) ? trackText(o, now) : stateText(o)} arrived={o.status === "catdirildi"} />}
+      {DEMO && isLive(o) && <Track order={o} now={now} />}
     </main>
   );
 }
@@ -178,7 +178,7 @@ export function OrderList({ fresh }: { fresh: string }) {
                   <p>{o.lines.map((l) => `${l.qty} × ${l.item.name}`).join(", ")}</p>
                 </div>
                 <p className={css.state}><b>{money(o.totals.total)}</b><span data-status={o.status}>{stateText(o)}</span></p>
-                {unpaid(o) ? <Link href={payUrl(o.no)} className={ui.btn}>Ödənişi tamamla</Link> : DEMO && isLive(o) ? <Link href={`/sifaris/${o.no}`} className={ui.btn} aria-label={`${name}: xəritədə izlə`}>Xəritədə izlə</Link> : <Repeat order={o} />}
+                {unpaid(o) ? <Link href={payUrl(o.no)} className={ui.btn}>Ödənişi tamamla</Link> : DEMO && isLive(o) ? <Link href={`/sifaris/${o.no}`} className={ui.btn} aria-label={`${name}: sifarişi izlə`}>Sifarişi izlə</Link> : <Repeat order={o} />}
               </li>
             );
           })}

@@ -1,6 +1,7 @@
 import { perks } from "@/lib/data";
 import HeroBand from "./HeroBand";
 import Icon from "./Icon";
+import StoreBadges from "./StoreBadges";
 
 export default function Hero() {
   return (
@@ -35,6 +36,9 @@ export default function Hero() {
             </li>
           ))}
         </ul>
+      </div>
+      <div className="hero-apps">
+        <StoreBadges />
       </div>
     </section>
   );

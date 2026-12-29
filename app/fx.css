@@ -42,12 +42,27 @@ fx-wave::before {
 .app-box { display: grid; justify-items: center; gap: 10px; padding: 40px 24px 28px; text-align: center; }
 .app-box > .icon { width: 64px; height: 64px; color: var(--pink-text); }
 .app-box > p { max-width: 32ch; color: var(--muted); line-height: 1.4; }
-.app-box ul { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 12px; }
-.app-box :is(a, span) { display: grid; place-content: center; min-height: 56px; border-radius: 16px; font-weight: 700; }
-.app-box a { background: var(--pink); color: #fff; }
-.app-box a:hover { background: var(--pink-hover); }
-.app-box span { background: var(--card-btn); }
-.app-box small { color: var(--muted); font-size: 13px; font-weight: 600; }
+.app-box .stores { flex-wrap: wrap; margin-top: 12px; }
+
+/* Mağaza nişanları (components/StoreBadges.tsx): hamıya tanış qara App Store və Google Play düymələri. --b nişanın miqyasıdır */
+.stores { --b: 1px; display: flex; justify-content: center; gap: calc(12 * var(--b)); }
+.stores :is(a, span) { display: flex; align-items: center; gap: calc(11 * var(--b)); width: calc(184 * var(--b)); height: calc(58 * var(--b)); padding: 0 calc(16 * var(--b)); border: var(--b) solid #a6a6a6; border-radius: calc(10 * var(--b)); background: #000; color: #fff; text-align: left; }
+.stores a:hover { background: #262626; }
+.stores .icon { width: calc(30 * var(--b)); height: calc(30 * var(--b)); }
+.stores b { font-size: calc(20 * var(--b)); font-weight: 600; line-height: 1.1; white-space: nowrap; }
+.stores small { display: block; font-size: calc(12 * var(--b)); font-weight: 500; }
+
+/* Baş şəkildəki çantanın üstündə, loqonun altında. Qutu şəkillə üst-üstə düşür, --s şəklin bir pikselidir (object-fit: cover kimi).
+   --w, --l şəklin ölçüsü, --fx, --fy object-position, --x, --y nişanların şəkildəki yeridir: şəkil dəyişsə, bunlar da yenilənməlidir */
+.hero-apps { --w: 2173; --l: 598; --fx: .5; --fy: 0; --x: 1480; --y: 504; position: absolute; top: 0; right: 0; width: calc(1600 * var(--h)); height: calc(440 * var(--h)); container-type: size; pointer-events: none; }
+.hero-apps .stores { --s: max(100cqw / var(--w), 100cqh / var(--l)); --b: calc(.63 * var(--s)); position: absolute; left: calc((100cqw - var(--w) * var(--s)) * var(--fx) + var(--x) * var(--s)); top: calc((100cqh - var(--l) * var(--s)) * var(--fy) + var(--y) * var(--s)); translate: -50%; pointer-events: auto; }
+/* Çanta kiçikdir: xırda yazı oxunmur, ona görə yalnız mağazanın adı qalır və böyüyür */
+.hero-apps :is(a, span) { justify-content: center; gap: calc(8 * var(--b)); padding: 0; border: 0; border-radius: calc(12 * var(--b)); box-shadow: 0 calc(3 * var(--b)) calc(8 * var(--b)) rgb(90 45 10 / .35); }
+.hero-apps small { display: none; }
+.hero-apps b { font-size: calc(25 * var(--b)); font-stretch: 75%; }
+@media (max-width: 1239px) { .hero-apps { --w: 1233; --l: 535; --fx: .46; --fy: .5; --x: 540; --y: 459; grid-column: 2; grid-row: 1; inset: 0; width: auto; height: auto; } }
+/* Telefonda ad da oxunmur, yalnız loqolar qalır */
+@media (max-width: 767px) { .hero-apps { --fx: .5; inset: 0 0 auto; aspect-ratio: 2.1; } .hero-apps b { display: none; } .hero-apps .stores .icon { width: calc(42 * var(--b)); height: calc(42 * var(--b)); } }
 
 /* Başlıqdakı loqo (components/Logo.tsx): təkərlərin fırlananda görünən cizgiləri */
 .logo-dial { fill: var(--bar); }

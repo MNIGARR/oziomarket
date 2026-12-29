@@ -20,6 +20,11 @@ const plan: Record<string, [number[], number[]]> = {
   kokteyl: [[1, 2, 4, 3, 5, 2], [6, 7, 8, 9]],
   tiramisu: [[4, 1, 5, 4], [6, 7, 8, 9]],
   kabab: [[], []], // öz qığılcımı var
+  iphone: [[1, 2, 4, 3], []],
+  nar: [[1, 3, 2, 1], [4, 5, 4, 5, 4, 5, 4]],
+  krossovka: [[1, 2, 3, 4], []],
+  rubik: [[1, 4, 2, 3], []],
+  voleybol: [[1, 2], [3, 4, 3, 4, 3, 4]],
 };
 
 /** Tiramisunun qaymağı və şokoladı kokteylin parçalarıdır */

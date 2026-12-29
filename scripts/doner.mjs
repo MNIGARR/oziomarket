@@ -31,7 +31,9 @@ async function faded(src, edge = 48) {
   return sharp(data, { raw: { width: w, height: h, channels: 4 } }).png().toBuffer();
 }
 
-/** İçliyin və qapağın altındakı yemək üstünə saldığı kölgə: zəiflədilir ki, qatlar yığılanda qaralmasın, yan ucları sönür */
+/** Çörəyin üstündə qara kölgə boz görünür, ona görə kölgələr isti qəhvəyidir */
+const SHADE = [58, 26, 8];
+/** Yeməyin kölgəsi: zəiflədilir ki, qatlar yığılanda qaralmasın, soft: yan ucları sönür */
 async function lighter(src, much, soft = 0) {
   const { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const w = info.width, dark = (i) => data[i] + data[i + 1] + data[i + 2] < 12 && data[i + 3] < 250;
@@ -40,10 +42,11 @@ async function lighter(src, much, soft = 0) {
   for (let i = 0; i < data.length; i += 4) if (dark(i)) {
     const x = (i / 4) % w, t = soft ? Math.max(0, Math.min(1, (x - a) / soft, (b - x) / soft)) : 1;
     data[i + 3] *= much * t * t * (3 - 2 * t);
+    data.set(SHADE, i);
   }
   return sharp(data, { raw: { width: w, height: info.height, channels: 4 } }).png().toBuffer();
 }
-const ready = (src, name) => (name.includes("-qapaq") ? lighter(src, 0.75, 260) : path.basename(path.dirname(src)) === "corek" ? faded(src) : lighter(src, 0.35));
+const ready = (src, name) => (name.includes("-qapaq") ? lighter(src, 0.75, 260) : path.basename(path.dirname(src)) === "corek" ? lighter(src, 0.8).then((shaded) => faded(shaded)) : lighter(src, 0.35));
 
 /** Boş kənarı kəsilir. Şəkil kadrdan 1.35 dəfə böyük saxlanır: yaxınlaşdırılanda da aydın qalır. */
 const files = want("qat") ? {} : old.files;
@@ -70,7 +73,7 @@ for (const [bread, p] of Object.entries(plan)) {
   folds[bread] = frames.map((f) => f.map((n) => (n ? names.indexOf(n) : null)));
   const h = CELL[1] + (p.degs ? 0 : TALL); // lavaşın kadrı yuxarıya doğru hündürdür
   await sharp({ create: { width: CELL[0] * COLS, height: h * Math.ceil(names.length / COLS), channels: 4, background: "#00000000" } })
-    .composite((await Promise.all(names.map((n) => faded(path.join(from, "kadr", `${n}.png`), 26)))).map((input, i) => ({ input, left: (i % COLS) * CELL[0], top: Math.floor(i / COLS) * h })))
+    .composite((await Promise.all(names.map((n) => lighter(path.join(from, "kadr", `${n}.png`), 0.8).then((shaded) => faded(shaded, 26))))).map((input, i) => ({ input, left: (i % COLS) * CELL[0], top: Math.floor(i / COLS) * h })))
     .webp({ quality: 72, alphaQuality: 80 }).toFile(`${out}/${bread}-kadr.webp`);
 }
 

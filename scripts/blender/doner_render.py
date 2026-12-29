@@ -21,11 +21,14 @@ if os.environ.get("TEZ"):  # yoxlama üçün sürətli qaralama
     reset = lambda n: _reset(16)
 
 
-def studio(wide=1.0):
-    light((-62, 4, 70), (0, 2, 0), (52, 52), 5.4, (1, 0.95, 0.87))     # əsas, soldan
-    light((-20, -90, 45), (0, 2, 0), (80, 46), 3.0, (1, 0.95, 0.88))   # qabaqdan yumşaq
-    light((80, -20, 45), (0, 2, 0), (56, 66), 1.5, (1, 0.98, 0.96))
-    light((8, -90, 12), (0, 5, 7), (80, 30), 1.5, (1, 0.88, 0.72))      # açıq qapağın içinə düşən isti işıq
+def studio(wide=1.0, inside=0.0):
+    """inside: açıq qapağın içini nə qədər işıqlandırmaq, 0..1"""
+    if inside:
+        light((-10, -80, 6), (0, 6, 9), (60, 26), 3.2 * inside, (1, 0.93, 0.8))
+    light((-58, 26, 62), (0, 2, 0), (34, 34), 14.5, (1, 0.95, 0.87))   # əsas: soldan, bir az arxadan, pəncərə işığı kimi
+    light((-16, -90, 52), (0, 2, 0), (80, 46), 3.1, (1, 0.95, 0.89))   # qabaqdan yumşaq
+    light((70, 46, 40), (0, 2, 0), (40, 40), 3.6, (1, 0.93, 0.82))      # sağ arxadan: kənarları işıqlandırır
+    light((8, -90, 12), (0, 5, 7), (80, 30), 1.7, (1, 0.86, 0.68))      # açıq qapağın içinə düşən isti işıq
     camera(ELEV, (0, 2.6, 0.9), ortho=WIDE * wide)
 
 
@@ -82,8 +85,19 @@ def filling(name, view, seed=0):
 
 def wooden():
     """Açıq stol və üstündə pizza taxtası. Saytda yemək taxtaya sığsın deyə kiçilir (lib/wraps.ts, FIT)."""
-    taxta.table(-0.03 - taxta.THICK)
-    taxta.serving(-0.03, R=15.8, at=(0, 2.7))
+    top, low = -0.03, -0.03 - taxta.THICK
+    taxta.photo_table(low)
+    taxta.serving(top, R=15.8, at=(0, 2.7))
+    taxta.napkin(low, (-15.5, -14.5), 24)
+    taxta.bowl(low, (-12.8, 19.5))
+    for at, r, seed in (((-7.6, 21.6), 1.3, 1), ((-5.0, 20.6), 1.15, 2), ((14.6, -14.2), 1.3, 3)):
+        taxta.cherry(low, at, r, seed)
+    taxta.crumbs(top)
+    greens = doner.herbs()
+    for i, (x, y) in enumerate([(-9.3, 21.0), (-8.2, 19.4), (12.4, -13.0), (13.0, -15.6), (16.0, -12.6), (-11.4, -5.6), (11.8, -4.4)]):
+        copy(greens[i], (x, y, (top if abs(y) < 6 else low) + 0.25), (0.2, 0.1, i * 1.7), 1.25)
+    for g in greens:
+        bpy.data.objects.remove(g)
 
 
 if mode == "fon":
@@ -95,10 +109,10 @@ if mode == "fon":
 
 elif mode == "kart":
     # names: çörək, sonra içliklər. Hamısı bir səhnədədir
-    kind, *what = names or ["tendir", "kahi", "toyuq-doner", "mayonez", "pomidor", "sogan"]
+    kind, *what = names or ["tendir", "kahi", "et-doner", "pomidor", "teze-xiyar", "mayonez"]
     view = "girde" if kind == "tombik" else "corek"
     reset(128)
-    studio(1.06)
+    studio(0.94)
     wooden()
     doner.bottom(kind)
     z = doner.floor(kind)
@@ -115,7 +129,7 @@ elif mode == "corek":
     for n in breads:
         for part in ("", "-son") if n in WRAPS else ("", "-ust", "-on", *(f"-qapaq{d}" for d in doner.SHUT)):
             reset(96)
-            studio(LID if part == "-ust" else 1.0)
+            studio(LID if part == "-ust" else 1.0, float(part == "-ust"))
             if part == "-son":
                 closed(n)
                 bpy.ops.mesh.primitive_uv_sphere_add(radius=2.6, location=(-14.4, 0, 0))  # ağızdakı içliyin masaya kölgəsi
@@ -166,7 +180,7 @@ elif mode == "kadr":
             degs = [66, 58, 50, 42, 35, 30, 26, 22.5, 19, 15.5, 12]
             for i, deg in enumerate(degs):
                 reset(40)
-                studio(LID)
+                studio(LID, max(0.0, (deg - 26) / 48))
                 doner.lid(n, deg)
                 if deg > 30:  # kamera 30° yuxarıdan baxır: bundan aşağıda qapaq içliyin önünə keçir
                     table()

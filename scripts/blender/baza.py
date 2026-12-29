@@ -332,6 +332,27 @@ def shoot(path, w, h):
 
 # Keş ------------------------------------------------------------------------
 
+def stored(name, sources, make):
+    """make() qaytardığı obyektləri müvəqqəti qovluqda saxlayır və təzədən hesablamır. sources: funksiyalar, modullar və qiymətlər; biri dəyişəndə yenidən qurulur."""
+    import hashlib, inspect, tempfile
+    code = "".join(inspect.getsource(s) if callable(s) or inspect.ismodule(s) else repr(s) for s in sources)
+    path = os.path.join(tempfile.gettempdir(), f"model-{name}-{hashlib.md5(code.encode()).hexdigest()[:10]}.blend")
+    if not os.path.exists(path):
+        obs = make()
+        for i, o in enumerate(obs):
+            o["sira"] = i
+        bpy.context.view_layer.update()
+        bpy.data.libraries.write(f"{path}.{os.getpid()}", set(obs), compress=False)
+        os.replace(f"{path}.{os.getpid()}", path)
+        return obs
+    with bpy.data.libraries.load(path) as (src, dst):
+        dst.objects = src.objects
+    obs = sorted(dst.objects, key=lambda o: o["sira"])
+    for o in obs:
+        bpy.context.collection.objects.link(o)
+    return obs
+
+
 def cached(layers, name, cache):
     """Hazır model varsa fayldan götürür. Modeli dəyişəndə cache qovluğundakı {name}.blend silinməlidir."""
     path = os.path.join(cache, name + ".blend")

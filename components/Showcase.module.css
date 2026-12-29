@@ -79,9 +79,6 @@
 .picker button[aria-current] i { background: color-mix(in srgb, currentColor 30%, transparent); }
 .picker em { display: block; height: 100%; background: currentColor; transform-origin: 0 50%; animation: fill var(--time, 3s) linear both paused; }
 .stage[data-playing] .picker em { animation-play-state: running; }
-.round { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 2px solid currentColor; }
-.round svg { width: 22px; fill: currentColor; }
-.picker .round { position: absolute; left: 0; }
 
 
 @keyframes flood { from { clip-path: circle(0 at calc(50% + var(--from) * var(--gap)) calc(100% - 76px)); } to { clip-path: circle(142% at calc(50% + var(--from) * var(--gap)) calc(100% - 76px)); } }
@@ -119,15 +116,14 @@
   .copy h2.long { font-size: min(10.8cqw, 4rem); line-height: 1; }
   .text { margin-top: .85rem; font-size: 1.0625rem; line-height: 1.4; }
   .buy { margin-top: .9rem; flex-wrap: nowrap; }
-  .buy :is(button, a) { min-height: 54px; flex: 1; max-width: 20rem; }
+  .buy :is(button, a) { min-height: 54px; flex: 1; max-width: 20rem; padding-inline: 1rem; }
   .picker { inset: auto 2cqw 0; height: calc(var(--bar-h) - 16px); }
   .picker li button { padding: 0; }
   .picker img { width: 46px; height: 40px; }
   .picker li span { font-size: .875rem; }
   .picker i { width: 44px; }
-  .picker .round { left: auto; right: 3cqw; bottom: calc(var(--h) - 60px); color: var(--ink); width: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .stage * { animation: none !important; transition: none !important; }
-  .picker .round { display: none; }
+  .bits[data-state=out] { display: none; }
 }

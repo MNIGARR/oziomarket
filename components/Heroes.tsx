@@ -17,10 +17,11 @@ const groups = Object.keys(samples) as Group[];
 
 const leftText = ({ left, missing }: Progress) => (missing.length ? `Qalıb: ${missing.map((g) => groupName[g]).join(", ")}` : `${left} sifariş qalıb`);
 
-/** Sifariş səhifələrində: hazır sandıq və ya ən yaxın qəhrəman */
+/** Sifariş səhifələrində: hazır sandıq (elə yerindəcə açılır) və ya ən yaxın qəhrəman */
 export function HeroBar() {
   const mine = useCollection();
   const now = useNow();
+  const [opening, setOpening] = useState(false);
   if (!mine.ready || !now) return null;
   const [near] = heroes.filter(h => !h.collectible || !mine.from[h.id]).map(hero => progressOf(hero, mine, now)).sort((a, b) => a.left - b.left);
   return (
@@ -30,7 +31,8 @@ export function HeroBar() {
         <b>{near.next ? "Sirli sandıq sizi gözləyir!" : leftText(near)}</b>
         <span>{near.next ? "Sandığı açın, qazancınızı götürün." : "Sifariş çatdırılanda sayılır."}</span>
       </p>
-      <Link href="/qehremanlar" className={near.next ? ui.btn : ui.ghost}>{near.next ? "Sandığı aç" : "Qəhrəmanlara bax"}</Link>
+      {near.next ? <button type="button" className={ui.btn} onClick={() => setOpening(true)}>Sandığı aç</button> : <Link href="/qehremanlar" className={ui.ghost}>Qəhrəmanlara bax</Link>}
+      {opening && <ChestDialog onClose={() => setOpening(false)} />}
     </div>
   );
 }

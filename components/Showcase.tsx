@@ -11,6 +11,7 @@ import { countOf } from "@/lib/order";
 import type { Slide } from "@/lib/products";
 import KababFire from "./KababFire";
 import ProductDialog from "./ProductDialog";
+import ShopModel from "./ShopModel";
 import css from "./Showcase.module.css";
 import TiramisuStack from "./TiramisuStack";
 
@@ -20,6 +21,7 @@ export default function Showcase({ slides: products }: { slides: Slide[] }) {
   // turn keçidlərin sayını göstərir.
   const [{ now, prev, dir, turn }, setSlide] = useState({ now: 0, prev: -1, dir: 1, turn: 0 });
   const stage = useRef<HTMLElement>(null);
+  // Cihazda hərəkət azaldılıbsa, slaydlar özü dəyişmir
   const [paused, setPaused] = useState(false);
   const [inView, setInView] = useState(true);
   const swipe = useRef<{ x: number; y: number } | null>(null);
@@ -27,7 +29,7 @@ export default function Showcase({ slides: products }: { slides: Slide[] }) {
   // Pəncərə açıq olanda slayd dayanır
   const [open, setOpen] = useState<Item | null>(null);
   const item = products[now];
-  const { goods, recipe } = item;
+  const { goods, recipe, shelf } = item;
   const qty = goods ? countOf(lines.filter((l) => l.item.id === goods.id)) : 0;
 
   const go = useCallback((to: number, dir: number) => {
@@ -106,6 +108,7 @@ export default function Showcase({ slides: products }: { slides: Slide[] }) {
         <div key={p.id} className={css.product} data-main="" data-scene={p.scene} data-state={i === now ? "on" : i === prev ? "out" : undefined} aria-hidden={i !== now || undefined}>
           {p.scene === "kabab" ? <KababFire name={p.name} on={i === now && inView && !paused} />
             : p.scene === "tiramisu" ? <TiramisuStack name={p.name} on={i === now && inView} />
+            : p.scene ? <ShopModel kind={p.scene} name={p.name} near={i === now || i === (now + 1) % N} on={i === now && inView} paused={paused || !!open} />
             : <img src={`/products/${p.id}.webp`} alt={p.name} draggable={false} fetchPriority={i ? "low" : "high"} />}
         </div>
       ))}
@@ -139,6 +142,10 @@ export default function Showcase({ slides: products }: { slides: Slide[] }) {
             <strong>{money(goods.price)}{goods.from && <small>-dan</small>}</strong>
             <button type="button" onClick={order}>{qty ? `Səbətdə ${qty}, birini də at` : "Səbətə at"}</button>
           </>}
+          {shelf && <>
+            <strong>{money(shelf.price)}<small>-dan</small></strong>
+            <Link href={shelf.href}>Mağazaya bax</Link>
+          </>}
           {recipe && <>
             <strong>{recipe.time} <small>dəq</small></strong>
             <Link href={recipe.href}>Reseptə bax</Link>
@@ -147,9 +154,6 @@ export default function Showcase({ slides: products }: { slides: Slide[] }) {
       </div>
 
       <nav className={css.picker} data-beat={turn ? (turn % 2 ? "a" : "b") : undefined} aria-label={products[0].recipe ? "Resept seçimi" : "Məhsul seçimi"}>
-        <button type="button" className={css.round} onClick={() => setPaused((v) => !v)} aria-label={paused ? "Avtomatik keçidi başlat" : "Avtomatik keçidi saxla"}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">{paused ? <path d="M8 5l11 7-11 7z" /> : <path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" />}</svg>
-        </button>
         <ul>
           {products.map((p, i) => (
             <li key={p.id}>

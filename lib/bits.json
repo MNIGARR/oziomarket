@@ -238,5 +238,131 @@
   "src": "kokteyl-9.webp",
   "w": 24,
   "h": 18
+ },
+ {
+  "product": "iphone",
+  "src": "iphone-1.webp",
+  "w": 412,
+  "h": 460
+ },
+ {
+  "product": "iphone",
+  "src": "iphone-2.webp",
+  "w": 460,
+  "h": 448
+ },
+ {
+  "product": "iphone",
+  "src": "iphone-3.webp",
+  "w": 252,
+  "h": 460
+ },
+ {
+  "product": "iphone",
+  "src": "iphone-4.webp",
+  "w": 460,
+  "h": 365
+ },
+ {
+  "product": "krossovka",
+  "src": "krossovka-1.webp",
+  "w": 376,
+  "h": 294
+ },
+ {
+  "product": "krossovka",
+  "src": "krossovka-2.webp",
+  "w": 382,
+  "h": 276
+ },
+ {
+  "product": "krossovka",
+  "src": "krossovka-3.webp",
+  "w": 433,
+  "h": 271
+ },
+ {
+  "product": "krossovka",
+  "src": "krossovka-4.webp",
+  "w": 343,
+  "h": 318
+ },
+ {
+  "product": "nar",
+  "src": "nar-1.webp",
+  "w": 236,
+  "h": 560
+ },
+ {
+  "product": "nar",
+  "src": "nar-2.webp",
+  "w": 460,
+  "h": 411
+ },
+ {
+  "product": "nar",
+  "src": "nar-3.webp",
+  "w": 620,
+  "h": 318
+ },
+ {
+  "product": "nar",
+  "src": "nar-4.webp",
+  "w": 70,
+  "h": 64
+ },
+ {
+  "product": "nar",
+  "src": "nar-5.webp",
+  "w": 46,
+  "h": 42
+ },
+ {
+  "product": "rubik",
+  "src": "rubik-1.webp",
+  "w": 287,
+  "h": 320
+ },
+ {
+  "product": "rubik",
+  "src": "rubik-2.webp",
+  "w": 287,
+  "h": 320
+ },
+ {
+  "product": "rubik",
+  "src": "rubik-3.webp",
+  "w": 287,
+  "h": 320
+ },
+ {
+  "product": "rubik",
+  "src": "rubik-4.webp",
+  "w": 460,
+  "h": 448
+ },
+ {
+  "product": "voleybol",
+  "src": "voleybol-1.webp",
+  "w": 307,
+  "h": 310
+ },
+ {
+  "product": "voleybol",
+  "src": "voleybol-2.webp",
+  "w": 460,
+  "h": 460
+ },
+ {
+  "product": "voleybol",
+  "src": "voleybol-3.webp",
+  "w": 90,
+  "h": 90
+ },
+ {
+  "product": "voleybol",
+  "src": "voleybol-4.webp",
+  "w": 90,
+  "h": 90
  }
 ]

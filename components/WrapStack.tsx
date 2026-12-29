@@ -23,7 +23,7 @@ function drizzle(ctx: CanvasRenderingContext2D, l: Layer, t: number, draw: () =>
   const u = clamp(t / 0.92);
   const x = l.x + l.w * u;
   const lean = l.src.includes("/corek-") ? 0.45 : 0; // uzun çörək çəp durur, sousun yolu da
-  const y = l.y + l.h * (0.5 + (0.4 - lean / 2) * Math.cos(u * Math.PI * (l.src.includes("girde") ? 10 : 18)) - lean * (u - 0.5));
+  const y = l.y + l.h * (0.5 + (0.4 - lean / 2) * Math.cos(u * Math.PI * (l.src.includes("girde") ? 10 : l.src.includes("/corek-") ? 14 : 18)) - lean * (u - 0.5));
   ctx.save();
   ctx.beginPath();
   ctx.rect(l.x, l.y, l.w * u, l.h);
