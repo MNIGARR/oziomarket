@@ -161,13 +161,29 @@
 
 .samurai {
   aspect-ratio: 2 / 3;
-  background: url("/heroes/samuray.webp") 100% 100% / 300% 200% no-repeat;
+  background: url("/heroes/samuray.webp") 0 0 / 300% 200% no-repeat;
   clip-path: polygon(0 7%, 9% 0, 91% 0, 100% 7%, 100% 93%, 91% 100%, 9% 100%, 0 93%);
 }
 .stage[data-hero="samuray"] { --aura: #ff378b; }
+.slash { position: absolute; inset: 0; width: 100%; overflow: visible; pointer-events: none; opacity: 0; filter: drop-shadow(0 0 4px #ff308c) drop-shadow(0 0 10px #ff0075); }
 .again { color: white; font-weight: 700; padding: .75rem; margin-right: .5rem; }
 @media (prefers-reduced-motion: no-preference) {
   .rise:has(.samurai) { width: min(224px, 56vw, 32dvh); margin-left: calc(min(224px, 56vw, 32dvh) / -2); }
-  .spin .samurai::after { animation-delay: 4.28s; }
+  .spin .samurai { animation: katana 1.12s 2.82s steps(1, end) both; }
+  .spin .samurai::after { animation-delay: 3.65s; }
+  .slash { animation: cut .38s 3.25s ease-out both; }
 }
-.strike { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }
+@keyframes katana {
+  0%, 100% { background-position: 0 0; }
+  12% { background-position: 50% 0; }
+  24% { background-position: 100% 0; }
+  39% { background-position: 0 100%; }
+  46% { background-position: 50% 100%; }
+  66% { background-position: 100% 100%; }
+}
+@keyframes cut {
+  0% { opacity: 0; clip-path: inset(-20% 115% -20% -20%); }
+  30% { opacity: 1; }
+  52% { opacity: 1; clip-path: inset(-20% -20% -20% -20%); }
+  100% { opacity: 0; clip-path: inset(-20% -20% -20% 120%); }
+}

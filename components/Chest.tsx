@@ -3,7 +3,6 @@
 import { type CSSProperties, useId, useState, useRef } from "react";
 import type { Hero } from "@/lib/heroes";
 import { openChest } from "@/lib/heroStore";
-import SamuraiStrike from "./SamuraiStrike";
 import { Back, Face } from "./HeroCard";
 import Dialog from "./Dialog";
 import css from "./Heroes.module.css";
@@ -85,8 +84,12 @@ export default function ChestDialog({ preview, onClose }: { preview?: Hero; onCl
           <div className={css.rise} key={play}>
             <div className={css.spin} aria-hidden={!landed} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setLanded(true); }}>
               <Back />
-              <Face hero={hero}>{hero.id === "samuray" && <SamuraiStrike />}</Face>
+              <Face hero={hero} />
             </div>
+            {hero.id === "samuray" && <svg className={css.slash} aria-hidden="true" viewBox="0 0 200 300">
+              <path d="M-29 38 Q35 160 239 222 Q45 174 -29 38" fill="white" />
+              <path d="M-23 72 Q50 174 210 221" fill="none" stroke="#ffd477" strokeWidth="1.4" />
+            </svg>}
           </div>
         )}
         {!hero && <p className={css.tap}>Sandığa toxunun</p>}
