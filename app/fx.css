@@ -10,7 +10,7 @@ fx-wave::before {
 @keyframes fx-wave { from { transform: scale(0) rotate(-60deg); opacity: .38; } 55% { opacity: .22; } to { transform: none; opacity: 0; } }
 
 /* Sıçrayan parçalar */
-.fx-piece { position: fixed; z-index: 60; object-fit: contain; pointer-events: none; fill: var(--pink-text); }
+.fx-piece { position: fixed; z-index: 60; object-fit: contain; pointer-events: none; }
 
 /* Tema klik nöqtəsindən dairə kimi açılır (ThemeToggle.tsx) */
 [data-theme-swap]::view-transition-old(root), [data-theme-swap]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }

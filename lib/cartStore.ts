@@ -1,9 +1,10 @@
 import { addUser, currentUser, useAccount, type User } from "./accountStore";
 import type { Item } from "./catalog";
 import { dueStep } from "./courier";
+import { cities } from "./data";
 import { countOrder, returnCards, spendCards } from "./heroStore";
 import { addBonus, orderDelivered, spendBonus } from "./lomiozioStore";
-import { MAX_QTY, choicesValid, couponOf, lineKey, linesOf, pointFrom, steps, unpaid, venueIdOf, type Address, type Line, type Order } from "./order";
+import { MAX_QTY, addressText, choicesValid, couponOf, lineKey, linesOf, pointFrom, steps, unpaid, venueIdOf, type Address, type Line, type Order } from "./order";
 import { money } from "./format";
 import { WELCOME, notify } from "./noticeStore";
 import { notifyOrder } from "./orderNotices";
@@ -44,7 +45,7 @@ const { get, set, use } = persist<State>(
   "ozio-sebet",
   { lines: [], skip: [], addresses: [], address: "", coupon: "", payBonus: false, orders: [] },
   (saved) => {
-    const addresses = list(saved.addresses).filter((a) => a.id && a.street).map((a) => ({ id: str(a.id), user: str(a.user) || undefined, street: str(a.street), flat: str(a.flat), entrance: str(a.entrance), note: str(a.note), at: pointFrom(a.at) }));
+    const addresses = list(saved.addresses).filter((a) => a.id && a.street).map((a) => ({ id: str(a.id), user: str(a.user) || undefined, city: cities.find((c) => c === a.city), street: str(a.street), flat: str(a.flat), entrance: str(a.entrance), note: str(a.note), at: pointFrom(a.at) }));
     return {
       lines: linesFrom(saved.lines),
       skip: Array.isArray(saved.skip) ? saved.skip.filter((id) => typeof id === "string" && venueOf(id)) : [],
@@ -61,12 +62,12 @@ const { get, set, use } = persist<State>(
   },
 );
 
-/** Səbət hamı üçündür, ünvan və sifarişlər isə yalnız daxil olmuş hesabındır */
+/** Səbət hamı üçündür, sifarişlər yalnız daxil olmuş hesabındır. Qonaq öz sahibsiz ünvanını görür, girişdən sonra o, hesaba keçir. */
 export function useCart() {
   const s = use();
   const { ready, user } = useAccount();
   const mine = (x: { user?: string }) => !!user && x.user === user.phone;
-  const addresses = s.addresses.filter(mine);
+  const addresses = s.addresses.filter((a) => a.user === user?.phone);
   return {
     ...s,
     ready: s.ready && ready,
@@ -142,7 +143,10 @@ export function signUp(user: User, street: string) {
   const own = <T extends { user?: string }>(x: T): T => (x.user ? x : { ...x, user: user.phone });
   const { addresses, orders } = get();
   set({ addresses: addresses.map(own), orders: orders.map(own) });
-  saveAddress({ street, flat: "", entrance: "", note: "" });
+  // Qonaq kimi yazdığı ünvandırsa, ikinci dəfə əlavə olunmur
+  const same = addresses.find((a) => !a.user && a.street === street);
+  if (same) pickAddress(same.id);
+  else saveAddress({ street, flat: "", entrance: "", note: "" });
   const gift = couponOf("SALAM20");
   if (gift && !orders.length) notify({ id: WELCOME, icon: "percent", title: `Xoş gəldiniz, ${user.name}!`, text: `${gift.name}. Minimum məbləğ ${money(gift.min)}. Səbətdə ${gift.code} kuponunu yazın.`, href: "/sebet", quiet: true });
 }
@@ -153,6 +157,17 @@ export function saveAddress(a: Omit<Address, "id" | "user"> & { id?: string }) {
   set({ addresses: a.id ? addresses.map((x) => (x.id === a.id ? next : x)) : [...addresses, next], address: next.id });
 }
 export const pickAddress = (address: string) => set({ address });
+
+/** Girişdən sonra çağırılır: qonaq kimi yazılan ünvan hesaba keçir və seçilir. Hesabda eynisi varsa, o seçilir. */
+export function keepGuestAddress() {
+  const user = currentUser()?.phone;
+  const { addresses, address } = get();
+  const guests = addresses.filter((a) => !a.user);
+  if (!user || !guests.length) return;
+  const known = (g: Address) => addresses.find((a) => a.user === user && addressText(a) === addressText(g));
+  const chosen = guests.find((a) => a.id === address) ?? guests[0];
+  set({ addresses: addresses.flatMap((a) => (a.user ? [a] : known(a) ? [] : [{ ...a, user }])), address: (known(chosen) ?? chosen).id });
+}
 
 /* Sifariş ------------------------------------------------------------------ */
 

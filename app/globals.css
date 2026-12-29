@@ -95,6 +95,8 @@ img { display: block; }
 }
 .loc-btn:hover { background: var(--surface-hover); }
 .loc-btn .icon:first-child { color: var(--pink-text); }
+/* Uzun ünvan axtarışı sıxmasın */
+.loc-btn span { overflow: hidden; max-width: max(150px, calc(230 * var(--u))); text-overflow: ellipsis; }
 
 .dropdown-panel {
   position: absolute; top: calc(100% + 10px); left: 0; z-index: 30; min-width: 100%; padding: 8px;
@@ -221,7 +223,7 @@ img { display: block; }
 .card-marketplace { --from: #a30337; --to: #dc0445; --photo: 333 / 180; }
 .card-restoranlar { --from: #c24000; --to: #ee6a04; --photo: 299 / 180; }
 .card-organic { --from: #3a5600; --to: #5f8104; --photo: 280 / 180; }
-.card-recipes { --from: #451a50; --to: #692b6b; --photo: 274 / 180; }
+.card-recipes { --from: #0b5563; --to: #12788a; --photo: 274 / 180; }
 
 /* ---------- Kateqoriyalar + banner ---------- */
 .middle { display: grid; grid-template-columns: 1005fr 498fr; gap: calc(18 * var(--u)); padding: calc(19 * var(--u)) var(--edge) 0; }
@@ -287,6 +289,7 @@ img { display: block; }
   .menu.is-open { display: flex; }
   .cat-btn, .loc-btn { width: 100%; height: 46px; }
   .cat-btn .caret, .loc-btn .caret { margin-left: auto; }
+  .loc-btn span { max-width: none; }
   .menu .dropdown-panel { position: static; margin-top: 8px; box-shadow: none; }
   .search { height: 46px; margin-left: 0; }
   .actions { margin-left: 12px; gap: 6px; }

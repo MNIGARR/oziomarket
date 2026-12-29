@@ -24,7 +24,7 @@ export const imagePiece = (src: string) => () => {
 };
 
 /** Parçalar el-in ortasından hər tərəfə sıçrayır, sonra aşağı düşüb yox olur */
-export function burst(el: Element, piece: () => Element, { count = 8, size = 18, reach = 56 } = {}) {
+export function burst(el: Element, piece: () => Element, { count = 8, size = 18, reach = 56, fill = "var(--pink-text)" } = {}) {
   if (calm()) return;
   const { x, y } = centerOf(el);
   // Açıq <dialog> hər şeyin üstündədir, parçalar onun içində olmalıdır
@@ -34,7 +34,7 @@ export function burst(el: Element, piece: () => Element, { count = 8, size = 18,
     p.setAttribute("class", "fx-piece");
     p.setAttribute("aria-hidden", "true");
     const s = size * (0.7 + Math.random() * 0.6);
-    Object.assign(p.style, { left: `${x - s / 2}px`, top: `${y - s / 2}px`, width: `${s}px`, height: `${s}px` });
+    Object.assign(p.style, { left: `${x - s / 2}px`, top: `${y - s / 2}px`, width: `${s}px`, height: `${s}px`, fill });
     host.append(p);
     const angle = ((i + Math.random() * 0.6) / count) * 2 * Math.PI;
     const far = reach * (0.75 + Math.random() * 0.5);

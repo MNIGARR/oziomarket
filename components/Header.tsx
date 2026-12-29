@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useRef, useState } from "react";
 import { logOut, openLogin, useAccount } from "@/lib/accountStore";
 import { useCart } from "@/lib/cartStore";
@@ -15,12 +15,13 @@ import CategoryIcon from "./CategoryIcon";
 import Icon from "./Icon";
 import Login from "./Login";
 import NoticeWatch from "./NoticeWatch";
+import PlaceDialog, { useFirstAsk } from "./PlaceDialog";
 import Radio from "./Radio";
 import SearchForm from "./SearchForm";
 import SmartLink from "./SmartLink";
 import ThemeToggle from "./ThemeToggle";
 
-type Dropdown = "categories" | "city" | "user" | null;
+type Dropdown = "categories" | "user" | null;
 
 /** /axtar?q=... səhifəsində sözü axtarış xanasında saxlayır */
 function UrlSearch() {
@@ -32,9 +33,12 @@ export default function Header() {
   const ref = useRef<HTMLElement>(null);
   const [dropdown, setDropdown] = useState<Dropdown>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [city, setCity] = useState(cities[0]);
+  /** Ünvan pəncərəsi açıqdır */
+  const [asking, setAsking] = useState(false);
 
-  const count = countOf(useCart().lines);
+  const cart = useCart();
+  const place = cart.addresses.find((a) => a.id === cart.address);
+  const count = countOf(cart.lines);
   const badge = useRoll<HTMLSpanElement>(count);
   const { user } = useAccount();
   const { unread } = useNotices();
@@ -45,6 +49,7 @@ export default function Header() {
     setDropdown(null);
     setMenuOpen(false);
   }, []);
+  useFirstAsk(usePathname() === "/" && cart.ready && !cart.user && !place, () => setAsking(true));
   useDismiss(ref, dropdown !== null || menuOpen, closeAll);
 
   const toggle = (name: Dropdown) => setDropdown((d) => (d === name ? null : name));
@@ -58,37 +63,11 @@ export default function Header() {
       </Link>
 
       <div className={menuOpen ? "menu is-open" : "menu"} id="menu">
-        <div className="dropdown location">
-          <button
-            className="loc-btn"
-            type="button"
-            aria-expanded={dropdown === "city"}
-            aria-controls="city-list"
-            onClick={() => toggle("city")}
-          >
-            <Icon name="pin" />
-            <span>{city}, Azərbaycan</span>
-            <Icon name="down" className="caret" />
-          </button>
-          {dropdown === "city" && (
-            <ul className="dropdown-panel" id="city-list">
-              {cities.map((c) => (
-                <li key={c}>
-                  <button
-                    type="button"
-                    aria-current={c === city || undefined}
-                    onClick={() => {
-                      setCity(c);
-                      setDropdown(null);
-                    }}
-                  >
-                    {c}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <button className="loc-btn" type="button" aria-haspopup="dialog" onClick={() => { closeAll(); setAsking(true); }}>
+          <Icon name="pin" />
+          <span>{place?.city ?? cities[0]}, {place?.street ?? "Azərbaycan"}</span>
+          <Icon name="down" className="caret" />
+        </button>
 
         <div className="dropdown">
           <button
@@ -170,6 +149,7 @@ export default function Header() {
       </div>
 
       <Login />
+      {asking && <PlaceDialog onClose={() => setAsking(false)} />}
       <NoticeWatch />
     </header>
   );

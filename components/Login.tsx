@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { closeLogin, logIn, newCode, openLogin, useLoginAsk } from "@/lib/accountStore";
-import { signUp } from "@/lib/cartStore";
+import { keepGuestAddress, signUp, useCart } from "@/lib/cartStore";
 import { keepGuestFavorites } from "@/lib/favStore";
 import { phoneOf } from "@/lib/order";
 import Dialog from "./Dialog";
@@ -24,7 +24,9 @@ function LoginDialog({ next, onHello }: { next?: string; onHello: (name: string)
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [typed, setTyped] = useState("");
-  const [me, setMe] = useState({ name: "", age: "", street: "" });
+  // Qonaq ünvanını artıq yazıbsa, qeydiyyatda hazır gəlir
+  const { addresses, address } = useCart();
+  const [me, setMe] = useState({ name: "", age: "", street: addresses.find((a) => a.id === address)?.street ?? "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Hər addımda ilk xana (sonuncuda düymə) fokus alır
@@ -54,6 +56,7 @@ function LoginDialog({ next, onHello }: { next?: string; onHello: (name: string)
     const user = logIn(phone);
     if (!user) return go("melumat");
     keepGuestFavorites();
+    keepGuestAddress();
     onHello(user.name);
     leave(next);
   };

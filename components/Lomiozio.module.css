@@ -22,7 +22,21 @@
 .water { position: absolute; z-index: 1; left: 30.84%; top: 18.3%; width: 154.62%; height: 71.9%; max-width: none; pointer-events: none; }
 /* Yığılanda düşən limonlar */
 .lemons img { position: absolute; width: 9.6%; height: auto; transform: translate(-50%, -50%); animation: fall 1.15s calc(var(--i) * 80ms) both; }
-.sapling { position: absolute; left: 6%; bottom: 7%; width: auto; height: 33%; filter: drop-shadow(12px -1px 7px rgb(74 38 10 / .4)); animation: pop .6s cubic-bezier(.3, 1.5, .5, 1); transform-origin: 50% 100%; }
+/* Alınmış fidan (Sapling.tsx): saxsı dibçək yerində qalır, fidan əllə aparılır */
+.sapling { position: absolute; z-index: 1; left: 6%; bottom: 7%; height: 33%; aspect-ratio: 300 / 516; cursor: grab; touch-action: none; user-select: none; -webkit-touch-callout: none; animation: pop .6s cubic-bezier(.3, 1.5, .5, 1); transform-origin: 50% 100%; }
+.sapling:is([data-hand="held"], [data-hand="over"]) { cursor: grabbing; }
+.sapling[data-hand="rest"], .sapling:not([data-hand="rest"]) .clay { filter: drop-shadow(12px -1px 7px rgb(74 38 10 / .4)); }
+.sapling img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.clay { transition: opacity .4s .25s; }
+.sapling[data-hand="planting"] { pointer-events: none; }
+.sapling[data-hand="planting"] .clay { opacity: 0; }
+.tree { transform-origin: 50% 61.8%; transition: translate .35s cubic-bezier(.3, 1.2, .5, 1), clip-path .3s; }
+.sapling[data-hand="rest"] .tree { animation: sway 4s 1.5s ease-in-out infinite; }
+.sapling:is([data-hand="held"], [data-hand="over"]) .tree { transition-duration: .09s; transition-timing-function: ease-out; }
+/* Fidan əldə olanda dibçəyin ağzı göstərilir */
+.target { position: absolute; left: 23%; top: 62.6%; width: 54.2%; height: 10%; border: 3px dashed #fff; border-radius: 50%; opacity: 0; transition: opacity .2s, background .2s; pointer-events: none; }
+.scene:has([data-hand="held"], [data-hand="over"]) .target { opacity: 1; }
+.scene:has([data-hand="over"]) .target { border-style: solid; background: rgb(255 255 255 / .3); }
 .note { position: absolute; left: 0; right: 0; top: 16px; display: flex; justify-content: center; pointer-events: none; }
 .note span { padding: .5rem 1.2rem; border-radius: 99px; background: #fff; color: #9c1249; font-size: 1.125rem; font-weight: 700; box-shadow: 0 6px 18px rgb(0 0 0 / .2); animation: say 2.8s both; }
 
@@ -53,6 +67,7 @@
 .rules li::marker { color: var(--pink-text); }
 
 @keyframes pop { from { transform: scale(.95, .92); } }
+@keyframes sway { 0%, 40%, 100% { rotate: 0deg; } 10%, 30% { rotate: 2.5deg; } 20% { rotate: -2.5deg; } }
 @keyframes fall { 0% { animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 55% { top: 87%; animation-timing-function: ease-out; } 68% { top: 82%; animation-timing-function: ease-in; } 80% { top: 87%; opacity: 1; } 100% { top: 87%; opacity: 0; } }
 @keyframes say { 0% { transform: translateY(14px); opacity: 0; } 10%, 80% { transform: none; opacity: 1; } to { opacity: 0; } }
 
@@ -69,4 +84,4 @@
   .card p { max-width: 9em; }
 }
 @media (max-width: 420px) { .shop li { grid-template-columns: 52px minmax(0, 1fr) auto; gap: .7rem; } .pic { width: 52px; height: 52px; } .pic img { max-width: 42px; max-height: 42px; } }
-@media (prefers-reduced-motion: reduce) { .pop, .sapling, .lemons img, .note span { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .pop, .sapling, .tree, .lemons img, .note span { animation: none !important; } .tree, .clay { transition: none !important; } }

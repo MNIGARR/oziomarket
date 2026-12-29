@@ -8,6 +8,7 @@ import { BONUS_RATE, EXTRA, LEMONS, LEMON_BONUS, PER_MANAT, PRICE, REGROW, RIPE,
 import { buySapling, giveCare, harvest, orderDelivered, plant, resetGarden, useGarden } from "@/lib/lomiozioStore";
 import { startWatering } from "@/lib/watering";
 import css from "./Lomiozio.module.css";
+import Sapling, { type SaplingHandle } from "./Sapling";
 import ui from "./ui.module.css";
 
 const art = (name: string) => `/lomiozio/${name}.webp`;
@@ -57,7 +58,7 @@ const rules = [
 
 function headline(g: Garden): [string, string] {
   if (g.tree === "none") return ["Dibçəyiniz boşdur", "Bonusla limon fidanı alın və dibçəyə əkin."];
-  if (g.tree === "bought") return ["Fidanınız hazırdır", "İndi onu dibçəyə əkin."];
+  if (g.tree === "bought") return ["Fidanınız hazırdır", "Fidanı tutub dibçəyə aparın və ya düyməni basın."];
   if (isRipe(g)) return [stageOf(g), `${lemonsOf(g)} limon yığıb ${lemonsOf(g) * LEMON_BONUS} bonus qazanın.`];
   return [stageOf(g), `Limonların yetişməsinə ${progressOf(g).left} gübrə qalıb. Hazırda ${lemonsOf(g)} limon gözlənilir.`];
 }
@@ -83,6 +84,8 @@ export default function Lomiozio() {
   const g = water && !done ? { ...water.before, bonus: live.bonus } : live;
   const [note, setNote] = useState({ n: 0, text: "" });
   const [fallen, setFallen] = useState(0);
+  const pot = useRef<HTMLDivElement>(null);
+  const sapling = useRef<SaplingHandle>(null);
   const say = (text: string) => setNote(({ n }) => ({ n: n + 1, text }));
 
   const image = artOf(g);
@@ -116,14 +119,15 @@ export default function Lomiozio() {
     <>
       <div className={css.garden}>
         <div className={css.scene}>
-          <div className={css.plant}>
+          <div ref={pot} className={css.plant}>
             <div key={`${image}-${note.n}`} className={css.pop}>
               <img src={art(image)} width={700} height={1080} alt={g.tree !== "planted" ? "Boş dibçək" : isRipe(g) ? "Dibçəkdə limonları yetişmiş ağac" : `Dibçəkdə: ${stageOf(g).toLocaleLowerCase("az")}`} />
             </div>
+            {g.tree === "bought" && <span className={css.target} />}
             {water && <Watering onGrow={() => { setDone(true); say(water.note); }} onEnd={() => { setWater(null); busy.current = false; }} />}
             {fallen > 0 && <Falling count={fallen} onEnd={() => setFallen(0)} />}
           </div>
-          {g.tree === "bought" && <img className={css.sapling} src={art("sapling")} alt="Əkilməyi gözləyən limon fidanı" />}
+          {g.tree === "bought" && <Sapling ref={sapling} pot={pot} onPlant={() => { plant(); say("Fidan əkildi!"); }} onMiss={() => say("Fidanı dibçəyin üstündə buraxın")} />}
           <p className={css.note} role="status">{note.text && <span key={note.n}>{note.text}</span>}</p>
         </div>
 
@@ -137,7 +141,7 @@ export default function Lomiozio() {
                 {Array.from({ length: all }, (_, i) => <i key={i} data-on={i < passed || undefined} />)}
               </span>
             )}
-            {g.tree === "bought" && <button type="button" className={`${ui.btn} ${css.main}`} onClick={() => { plant(); say("Fidan əkildi!"); }}>Dibçəyə ək</button>}
+            {g.tree === "bought" && <button type="button" className={`${ui.btn} ${css.main}`} onClick={() => sapling.current?.plant()}>Dibçəyə ək</button>}
             {isRipe(g) && <button type="button" className={`${ui.btn} ${css.main}`} onClick={pick}>Limonları yığ</button>}
             {g.tree === "none" && (
               <ul className={css.shop}>

@@ -16,7 +16,7 @@ export default function Hero() {
         />
       </picture>
       <HeroBand />
-      <img className="hero-plant" src="/images/hero-plant.webp" width={184} height={322} alt="" />
+      <img className="hero-plant" src="/images/hero-plant.webp" width={184} height={258} alt="" />
 
       <div className="hero-text">
         <h1>

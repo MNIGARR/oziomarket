@@ -1,6 +1,7 @@
 .dialog { margin: auto; padding: 0; width: min(460px, 100vw - 32px); max-height: min(90dvh, 860px); overflow: auto; border: 0; border-radius: 26px; background: var(--bar); color: var(--ink); }
 .dialog[data-wide] { width: min(560px, 100vw - 32px); }
 .dialog[data-wide="table"] { width: min(760px, 100vw - 32px); }
+.dialog[data-wide="place"] { width: min(680px, 100vw - 32px); }
 /* Uzun məzmun sürüşür, amma zolağı görünmür */
 .dialog, .dialog * { scrollbar-width: none; }
 .dialog h2 { font-size: 21px; font-weight: 700; line-height: 1.25; }
@@ -22,7 +23,7 @@
 .close:hover { background: var(--surface-hover); }
 
 @media (max-width: 560px) {
-  .dialog, .dialog[data-wide], .dialog[data-wide="table"] { width: 100vw; max-width: none; max-height: 92dvh; margin: auto 0 0; border-radius: 26px 26px 0 0; }
+  .dialog, .dialog[data-wide], .dialog[data-wide="table"], .dialog[data-wide="place"] { width: 100vw; max-width: none; max-height: 92dvh; margin: auto 0 0; border-radius: 26px 26px 0 0; }
   .dialog[open] { animation: slide .34s cubic-bezier(.2, .8, .3, 1); }
 }
 @media (prefers-reduced-motion: reduce) { .dialog[open], .dialog[open]::backdrop { animation: none; } }

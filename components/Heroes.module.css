@@ -1,5 +1,5 @@
 /* Lövhənin fonu qalaktikadır: nüvəsi heyətin arxasında qalsın deyə şəkil ölçüsünü dəyişmir və sağdan sayılır. Şəkillərin fonu qaradır, screen onu görünməz edir */
-.head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.5rem; overflow: clip; padding: 0 2.4rem; border-radius: 26px; background: url("/heroes/qalaktika.webp") right -225px top -118px / 1000px 422px no-repeat, linear-gradient(100deg, #2a0f33, #5c0d3a 60%, #8a0f43); background-blend-mode: screen; color: #fff; position: relative; isolation: isolate; }
+.head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.5rem; overflow: clip; padding: 0 2.4rem; border-radius: 26px; background: url("/heroes/qalaktika.webp") right -225px top -118px / 1000px 422px no-repeat, linear-gradient(100deg, #3d0716, #7a0a2c 60%, #a80f3c); background-blend-mode: screen; color: #fff; position: relative; isolation: isolate; }
 /* Ulduzlar iki qatdır, növbə ilə sönüb-yanır */
 .head::before, .head::after { content: ""; position: absolute; inset: 0; z-index: -1; background: url("/heroes/ulduzlar.webp") 0 0 / 600px 400px; mix-blend-mode: screen; pointer-events: none; animation: twinkle 3.5s ease-in-out infinite alternate; }
 .head::after { background-position: 310px 170px; background-size: 720px 480px; animation-duration: 5s; animation-delay: -5s; }
@@ -28,8 +28,8 @@
   color: #fff4ce; font-size: clamp(38px, 6vw, 76px); font-weight: 900;
   text-shadow: 0 0 18px #ff558a; border: 2px solid #edbd7c; border-radius: 9%;
   background: radial-gradient(circle at center, #b41b64, transparent 57%),
-    repeating-conic-gradient(#ffffff08 0 8deg, transparent 8deg 18deg), #390f36;
-  box-shadow: inset 0 0 0 5px #390f36, inset 0 0 0 6px #ffdfab88;
+    repeating-conic-gradient(#ffffff08 0 8deg, transparent 8deg 18deg), #3d0a1c;
+  box-shadow: inset 0 0 0 5px #3d0a1c, inset 0 0 0 6px #ffdfab88;
 }
 .item > div { display: flex; flex-direction: column; gap: .6rem; }
 .item > .face { align-self: start; }
@@ -61,7 +61,7 @@
 .face b { position: absolute; left: 34.5%; right: 11%; top: 82%; height: 11.5%; display: grid; place-items: center; font-size: 7.9cqw; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; color: #fff; }
 
 /* Sandığın açılması */
-.stage { position: relative; display: grid; justify-items: center; overflow: hidden; height: min(660px, 88dvh); background: radial-gradient(circle at 50% 46%, #a3246d, #3a1140 62%, #1f0a26); color: #fff; }
+.stage { position: relative; display: grid; justify-items: center; overflow: hidden; height: min(660px, 88dvh); background: radial-gradient(circle at 50% 46%, #b01a4c, #4a0a20 62%, #22060f); color: #fff; }
 .rays { position: absolute; left: 50%; top: 40%; width: 900px; aspect-ratio: 1; margin: -450px; opacity: 0; background: repeating-conic-gradient(rgb(255 255 255 / .13) 0 9deg, transparent 9deg 22.5deg); mask: radial-gradient(closest-side, #000, transparent 75%); }
 .chest { position: absolute; left: 50%; bottom: 23%; width: min(300px, 74%); translate: -50% 0; }
 .stage:not([data-open]) .chest .art { animation: call 1.8s ease-in-out infinite; }
