@@ -21,8 +21,6 @@ export type Item = {
   text: string;
   image: string;
   out?: boolean;
-  /** Məcburi seçimlər mətnlə: "Ölçü: 25 sm, 30 sm" */
-  options?: string;
   /** Seçimlər: ölçü, sous, əlavələr */
   groups?: Group[];
   /** Müştərinin özü yığdığı məhsul: şəkli seçimlərdən qurulur (components/FoodStack.tsx) */
@@ -30,9 +28,6 @@ export type Item = {
   customizable?: Build;
   recipe?: string;
 };
-
-const optionsText = (groups: Group[]) =>
-  groups.filter((g) => g.required).map((g) => `${g.name.replace("?", "")}: ${g.choices.map((c) => c.name).join(", ")}`).join(" · ");
 
 export const sectionsOf = (venue: string) => Object.keys(menus[venue]);
 
@@ -52,7 +47,6 @@ export const menuOf = (v: Venue): Item[] =>
         was: more?.was,
         out: more?.out,
         from: groups.some((g) => g.required && g.choices.some((c) => c.price > 0)) || undefined,
-        options: optionsText(groups) || undefined,
         groups: groups.length ? groups : undefined,
         base: more?.base,
         build: more?.build,

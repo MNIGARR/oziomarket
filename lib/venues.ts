@@ -5,7 +5,7 @@
 export type Kind = "restoran" | "magaza";
 /** image: seçiləndə məhsulun şəklini əvəz edir (başqa ölçü, başqa say). pic: seçimin öz kiçik şəkli, public/qatlar/kicik/{pic}.webp */
 export type Choice = { id: string; name: string; price: number; image?: string; pic?: string; /** Bu seçim resept qatını çıxarır (lib/without.ts), label isə inqrediyentin öz adıdır */ without?: string; label?: string; /** Pizzanın diametri: şəkildə pizza bu ölçüdə görünür */ cm?: number };
-/** many: bir neçə seçim olar, max: ən çox neçəsi. required: seçmədən səbətə atmaq olmur. */
+/** many: bir neçə seçim olar, max: tərkibdən əlavəsiz ən çox neçəsi çıxarılır (lib/order.ts, hasFilling). required: seçmədən səbətə atmaq olmur. */
 export type Group = { id: string; name: string; many?: boolean; max?: number; required?: boolean; choices: Choice[] };
 export type Product = { id: string; venue: string; section: string; name: string; unit: string; price: number; was?: number; text: string; image: string; out?: boolean; groups: Group[] };
 export type Venue = {

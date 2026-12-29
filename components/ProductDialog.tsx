@@ -2,14 +2,13 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { customMeal } from "@/lib/customMeal";
 import { picOf } from "@/lib/builder";
 import { addLine } from "@/lib/cartStore";
 import type { Item } from "@/lib/catalog";
 import { flyToBasket } from "@/lib/fly";
 import { calm } from "@/lib/fx";
 import { money } from "@/lib/format";
-import { MAX_QTY, choicesOf, choicesValid, imageOf, unitPrice, venueIdOf } from "@/lib/order";
+import { MAX_QTY, choicesOf, choicesValid, hasFilling, imageOf, unitPrice, venueIdOf } from "@/lib/order";
 import { venueOf, type Choice, type Group } from "@/lib/venues";
 import Dialog from "./Dialog";
 import FavButton from "./FavButton";
@@ -23,11 +22,6 @@ import ui from "./ui.module.css";
 const TableView = dynamic(() => import("./TableView"), { ssr: false });
 
 export default function ProductDialog({ item: p, onClose }: { item: Item; onClose: () => void }) {
-  const [custom, setCustom] = useState(false);
-  return <ProductForm key={String(custom)} item={custom ? customMeal(p) : p} original={p} toggle={() => setCustom(!custom)} onClose={onClose} />;
-}
-
-function ProductForm({ item: p, original, toggle, onClose }: { item: Item; original: Item; toggle: () => void; onClose: () => void }) {
   const groups = p.groups ?? [];
   const [replay, setReplay] = useState(0);
   const [step, setStep] = useState(0);
@@ -65,13 +59,17 @@ function ProductForm({ item: p, original, toggle, onClose }: { item: Item; origi
     else panel.scrollIntoView({ block: "start", behavior });
   };
 
+  const after = (now: string[], g: Group, choice: Choice) => {
+    if (!g.many) return [...now.filter((c) => !g.choices.some((x) => x.id === c)), choice.id];
+    if (now.includes(choice.id)) return now.filter((c) => c !== choice.id);
+    // Eyni inqrediyent həm çıxarılıb, həm də əlavə olunmasın
+    const against = groups.flatMap((x) => x.choices).filter((x) => (choice.without ? !x.without && x.pic === choice.pic : x.without && x.pic === choice.pic));
+    return [...now.filter((c) => !against.some((x) => x.id === c)), choice.id];
+  };
   const pick = (g: Group, choice: Choice) =>
     setChosen((now) => {
-      if (!g.many) return [...now.filter((c) => !g.choices.some((x) => x.id === c)), choice.id];
-      if (now.includes(choice.id)) return now.filter((c) => c !== choice.id);
-      // Eyni inqrediyent həm çıxarılıb, həm də əlavə olunmasın
-      const against = groups.flatMap((x) => x.choices).filter((x) => (choice.without ? !x.without && x.pic === choice.pic : x.without && x.pic === choice.pic));
-      return [...now.filter((c) => !against.some((x) => x.id === c)), choice.id];
+      const next = after(now, g, choice);
+      return hasFilling(p, next) ? next : now;
     });
   const price = unitPrice(p, chosen);
   /** Məhsulun ölçüsü seçimdirsə ("25 sm", "30 sm"), qiymətin yanında seçilmişi yazılır */
@@ -86,40 +84,34 @@ function ProductForm({ item: p, original, toggle, onClose }: { item: Item; origi
 
   const about = (
     <>
-      <div className="fav-title"><h2>{p.name}</h2><FavButton kind="items" id={original.id} name={p.name} /></div>
+      <div className="fav-title"><h2>{p.name}</h2><FavButton kind="items" id={p.id} name={p.name} /></div>
       <p className={css.price}><b>{p.build && !chosen.length ? `${money(p.price)}-dan` : money(price)}</b>{p.was && <s>{money(p.was + price - p.price)}</s>}<span>{size?.name ?? p.unit}</span></p>
       {p.recipe && <button type="button" className={css.replay} onClick={() => { setOpen(false); setReplay(n => n + 1); }}>↻ Yenidən göstər</button>}
       {scene?.fold && missing < 0 && <button type="button" className={css.mode} data-fold onClick={() => setOpen(!open)}>
         {!open ? "İçinə bax" : scene.fold.whole ? "Bük" : "Bağla"}
       </button>}
       {food && <button type="button" className={css.mode} data-table onClick={() => setTable(true)}>Masamda göstər</button>}
-      {original.customizable && <button type="button" className={css.mode} onClick={toggle}>
-        {p.build ? "← Hazır reseptə qayıt" : "Sıfırdan yığ →"}
-      </button>}
       <p>{p.text}</p>
       <p className={css.from}>{venueOf(venueIdOf(p))?.name}</p>
     </>
   );
-  const options = groups.map((g) => {
-    const removed = g.choices.filter((c) => c.without && chosen.includes(c.id)).length;
-    return (
-      <fieldset key={g.id} className={g.choices.some((c) => c.pic) ? css.tiles : undefined}>
-        <legend>{g.name}{g.many && <small>{g.choices[0].without ? "çıxarmaq üçün toxunun" : "istəyə görə"}</small>}</legend>
-        {g.choices.map((c) => {
-          // Çıxarma qrupunda işarə inqrediyentin burgerdə olduğunu göstərir
-          const on = chosen.includes(c.id) !== !!c.without;
-          return (
-            <label key={c.id} data-off={(c.without && !on) || undefined}>
-              <input type={g.many ? "checkbox" : "radio"} name={g.id} checked={on} disabled={!!c.without && on && removed === g.max} onChange={() => pick(g, c)} />
-              {c.pic && <img src={picOf(c.pic)} alt="" width={200} height={200} loading="lazy" />}
-              <span>{c.label ?? c.name}</span>
-              {c.price > 0 && <small>+{money(c.price)}</small>}
-            </label>
-          );
-        })}
-      </fieldset>
-    );
-  });
+  const options = groups.map((g) => (
+    <fieldset key={g.id} className={g.choices.some((c) => c.pic) ? css.tiles : undefined}>
+      <legend>{g.name}{g.many && <small>{g.choices[0].without ? "çıxarmaq üçün toxunun" : "istəyə görə"}</small>}</legend>
+      {g.choices.map((c) => {
+        // Çıxarma qrupunda işarə inqrediyentin burgerdə olduğunu göstərir
+        const on = chosen.includes(c.id) !== !!c.without;
+        return (
+          <label key={c.id} data-off={(c.without && !on) || undefined}>
+            <input type={g.many ? "checkbox" : "radio"} name={g.id} checked={on} disabled={!!g.many && on && !hasFilling(p, after(chosen, g, c))} onChange={() => pick(g, c)} />
+            {c.pic && <img src={picOf(c.pic)} alt="" width={200} height={200} loading="lazy" />}
+            <span>{c.label ?? c.name}</span>
+            {c.price > 0 && <small>+{money(c.price)}</small>}
+          </label>
+        );
+      })}
+    </fieldset>
+  ));
   const need = missing < 0 ? "" : groups[missing].name;
   const bar = (
     <div className={css.bar}>

@@ -12,9 +12,8 @@
 .place[data-on] :is(p, b) { color: var(--pink-text); }
 .place[data-on] i { background: var(--pink); color: #fff; }
 .place div { display: flex; gap: .7rem; }
-.place button, .cities button { min-height: 50px; padding: .5rem 1.15rem; border-radius: 16px; background: color-mix(in srgb, var(--pink) 20%, var(--bar)); color: var(--pink-text); font-weight: 700; transition: background .2s; }
-:global([data-theme="light"]) :is(.place, .cities) button { background: var(--surface); }
-:is(.place, .cities) button:hover, :global([data-theme="light"]) :is(.place, .cities) button:hover { background: var(--surface-hover); }
+.place button, .cities button { min-height: 50px; padding: .5rem 1.15rem; border-radius: 16px; background: var(--surface); color: var(--pink-text); font-weight: 700; transition: background .2s; }
+:is(.place, .cities) button:hover { background: var(--surface-hover); }
 
 .row { display: flex; align-items: center; gap: 1.2rem; width: 100%; min-height: 80px; padding: .6rem var(--gap); border-top: 1px solid var(--line); font-size: 17px; font-weight: 700; line-height: 1.35; text-align: left; }
 .row:hover { background: var(--surface); }

@@ -8,7 +8,8 @@ import type { Item } from "@/lib/catalog";
 import { flyToBasket } from "@/lib/fly";
 import { money } from "@/lib/format";
 import { calm } from "@/lib/fx";
-import { countOf } from "@/lib/order";
+import { countOf, venueIdOf } from "@/lib/order";
+import { venueOf } from "@/lib/venues";
 import FavButton from "./FavButton";
 import { Stepper } from "./Form";
 import ProductDialog from "./ProductDialog";
@@ -19,6 +20,8 @@ export default function ProductCard({ item: p, children }: { item: Item; childre
   const mine = useCart().lines.filter((l) => l.item.id === p.id || l.item.id === p.id + customSuffix);
   const qty = countOf(mine);
   const plain = !p.customizable && !p.groups?.length;
+  /** Mağazada çəki və həcm seçimi həll edir, yeməkdə isə pəncərədə yazılır */
+  const sized = p.unit.endsWith("nəfərlik") || (p.unit !== "1 ədəd" && venueOf(venueIdOf(p))?.kind === "magaza");
   const box = useRef<HTMLDivElement>(null);
 
   const add = () => {
@@ -38,12 +41,11 @@ export default function ProductCard({ item: p, children }: { item: Item; childre
       <h3><button type="button" className="p-open" onClick={() => setOpen(true)}>{p.name}</button></h3>
       {children}
       <p className="p-text">{p.text}</p>
-      {p.options && <p className="p-options">{p.options}</p>}
       <div className="p-foot">
         <p className="p-price">
           {p.out ? <b>Bitib</b> : <b>{money(p.price)}{p.from && "-dan"}</b>}
           {p.was && !p.out && <s><span className="sr">Əvvəlki qiymət: </span>{money(p.was)}</s>}
-          <span>{p.unit}</span>
+          {sized && <span>{p.unit}</span>}
         </p>
         {!p.out && (
           <div className="p-add" ref={box}>

@@ -13,43 +13,27 @@
 }
 
 :root {
-  color-scheme: dark;
-  /* Səthlər: fon → panel → kart → üzərinə gələndə */
-  --bg: #150d11;
-  --bar: #1c1217;
-  --surface: #261920;
-  --surface-hover: #35232c;
-  --line: #46323c;
-  /* Mətn */
-  --ink: #f9f0f3;
-  --muted: #c0abb4;
-  /* Loqonun rəngi: düymə və fonlar üçün. Tünd fonda mətn və ikon üçün --pink-text */
-  --pink: #cc1053;
-  --pink-hover: #e01b62;
-  --pink-text: #ff6f9c;
-  --ring: 0 0 0 3px rgb(255 111 156 / .45);
-  --shadow: 0 calc(3 * var(--u)) calc(14 * var(--u)) rgb(0 0 0 / .35);
-  --shade: rgb(0 0 0 / .5);
-  /* Dizayn 1600px enində çəkilib: 1u = dizaynda 1px. 1440px-ə qədər ekranla miqyaslanır. */
-  --u: calc(min(100cqw, 1440px) / 1600);
-  /* Kənar boşluq. Məzmun bütün eni tutur: böyük ekranda ölçülər böyümür, sıraya daha çox kart düşür */
-  --edge: calc(42 * var(--u));
-}
-/* Açıq tema: yalnız rənglər dəyişir */
-[data-theme="light"] {
   color-scheme: light;
+  /* Səthlər: fon → panel → kart → üzərinə gələndə */
   --bg: #fffaf8;
   --bar: #fff;
   --surface: #faecee;
   --surface-hover: #f4dce2;
   --line: #e6cad2;
+  /* Mətn */
   --ink: #2a151d;
   --muted: #6d525d;
+  /* Loqonun rəngi: düymə və fonlar üçün. Mətn və ikon üçün --pink-text */
+  --pink: #cc1053;
   --pink-hover: #b00c46;
   --pink-text: #bd0c4b;
   --ring: 0 0 0 3px rgb(204 16 83 / .25);
   --shadow: 0 calc(3 * var(--u)) calc(14 * var(--u)) rgb(90 20 45 / .12);
   --shade: rgb(90 20 45 / .2);
+  /* Dizayn 1600px enində çəkilib: 1u = dizaynda 1px. 1440px-ə qədər ekranla miqyaslanır. */
+  --u: calc(min(100cqw, 1440px) / 1600);
+  /* Kənar boşluq. Məzmun bütün eni tutur: böyük ekranda ölçülər böyümür, sıraya daha çox kart düşür */
+  --edge: calc(42 * var(--u));
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -147,8 +131,8 @@ img { display: block; }
 .badge {
   position: absolute; top: calc(-4 * var(--u)); right: calc(3 * var(--u)); min-width: max(17px, calc(21 * var(--u))); height: max(17px, calc(21 * var(--u)));
   display: grid; place-items: center; border-radius: 99px; background: #fff; color: var(--pink); font-size: max(11px, calc(13 * var(--u))); font-weight: 700;
+  box-shadow: 0 0 0 1.5px var(--pink);
 }
-[data-theme="light"] .badge { box-shadow: 0 0 0 1.5px var(--pink); }
 .burger { display: none; }
 
 /* ---------- Hero ---------- */

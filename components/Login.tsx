@@ -3,10 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { closeLogin, logIn, newCode, openLogin, useLoginAsk } from "@/lib/accountStore";
+import { closeLogin, currentUser, logIn, newCode, openLogin, useLoginAsk } from "@/lib/accountStore";
 import { keepGuestAddress, signUp, useCart } from "@/lib/cartStore";
+import { shouldAsk } from "@/lib/courierStore";
 import { keepGuestFavorites } from "@/lib/favStore";
 import { phoneOf } from "@/lib/order";
+import CourierOffer from "./CourierOffer";
 import Dialog from "./Dialog";
 import { Field } from "./Form";
 import Icon from "./Icon";
@@ -16,8 +18,8 @@ import ui from "./ui.module.css";
 
 type Step = "nomre" | "kod" | "melumat" | "hazir";
 
-/** Nömrə → kod → (hesab yoxdursa) məlumatlar. Giriş və qeydiyyat eyni yolla başlayır. */
-function LoginDialog({ next, onHello }: { next?: string; onHello: (name: string) => void }) {
+/** Nömrə → kod → (hesab yoxdursa) məlumatlar. Giriş və qeydiyyat eyni yolla başlayır. onIn: daxil olub pəncərə bağlananda, fresh yeni hesabdır */
+function LoginDialog({ next, onIn }: { next?: string; onIn: (name: string, fresh: boolean) => void }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("nomre");
   const [joining, setJoining] = useState(false);
@@ -35,6 +37,8 @@ function LoginDialog({ next, onHello }: { next?: string; onHello: (name: string)
   const go = (to: Step) => { setErrors({}); setStep(to); };
   const leave = (href?: string) => {
     closeLogin();
+    const user = currentUser();
+    if (user) onIn(user.name, step === "hazir");
     if (href) router.push(href);
   };
 
@@ -57,7 +61,6 @@ function LoginDialog({ next, onHello }: { next?: string; onHello: (name: string)
     if (!user) return go("melumat");
     keepGuestFavorites();
     keepGuestAddress();
-    onHello(user.name);
     leave(next);
   };
   const finish = () => {
@@ -136,7 +139,7 @@ function LoginDialog({ next, onHello }: { next?: string; onHello: (name: string)
             <span className={css.done}><Icon name="check" /></span>
             <h2>Qeydiyyat uğurla tamamlandı</h2>
             <p>Xoş gəldiniz, {me.name.trim()}! Verdiyiniz sifarişlər “Sifarişlərim” bölməsində görünəcək.</p>
-            <button type="button" id="hesab-hazir" className={ui.btn} onClick={() => leave(next)}>{next ? "Sifarişə davam et" : "Davam et"}</button>
+            <button type="button" id="hesab-hazir" className={ui.btn} onClick={() => leave(next)}>{next === "/odenis" ? "Sifarişə davam et" : "Davam et"}</button>
           </>
         )}
       </form>
@@ -148,14 +151,22 @@ function LoginDialog({ next, onHello }: { next?: string; onHello: (name: string)
 export default function Login() {
   const ask = useLoginAsk();
   const [hello, setHello] = useState("");
+  /** Kuryerlik təklifi göstərilən istifadəçinin adı */
+  const [offer, setOffer] = useState("");
   useEffect(() => {
     if (!hello) return;
     const timer = setTimeout(() => setHello(""), 4000);
     return () => clearTimeout(timer);
   }, [hello]);
+  const greet = (name: string, fresh: boolean) => {
+    // Sifarişi yarımçıq qoyub gələnə təklif mane olmasın, növbəti girişdə görəcək
+    if (!ask?.next && location.pathname !== "/kuryer" && shouldAsk()) setOffer(name);
+    else if (!fresh) setHello(name);
+  };
   return (
     <>
-      {ask && <LoginDialog next={ask.next} onHello={setHello} />}
+      {ask && <LoginDialog next={ask.next} onIn={greet} />}
+      {offer && <CourierOffer name={offer} onClose={() => setOffer("")} />}
       {hello && createPortal(<Toast title="Daxil oldunuz">Xoş gəldiniz, <b>{hello}</b>!</Toast>, document.body)}
     </>
   );

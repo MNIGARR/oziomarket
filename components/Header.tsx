@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useRef, useState } from "react";
 import { logOut, openLogin, useAccount } from "@/lib/accountStore";
 import { useCart } from "@/lib/cartStore";
+import { useCourier } from "@/lib/courierStore";
 import { categories, cities } from "@/lib/data";
 import { useFavorites } from "@/lib/favStore";
 import { countOf, labelIcon, labelOf } from "@/lib/order";
@@ -39,6 +40,7 @@ export default function Header() {
   const count = countOf(cart.lines);
   const badge = useRoll<HTMLSpanElement>(count);
   const { user } = useAccount();
+  const { courier } = useCourier();
   const liked = useFavorites();
   const likes = liked.venues.length + liked.items.length;
 
@@ -122,6 +124,7 @@ export default function Header() {
               <p><b>{user.name}</b>{user.phone}</p>
               <Link href="/sifarisler" onClick={closeAll}><Icon name="bag" />Sifarişlərim</Link>
               <Link href="/hediyye" onClick={closeAll}><Icon name="heart" />Hədiyyə göndər</Link>
+              <Link href="/kuryer" onClick={closeAll}><Icon name="moped" />{courier ? `Kuryer rejimi: ${courier.on ? "aktiv" : "söndürülüb"}` : "Kuryer ol"}</Link>
               <button type="button" onClick={() => { closeAll(); logOut(); }}><Icon name="lock" />Hesabdan çıx</button>
             </div>
           )}

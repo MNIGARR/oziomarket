@@ -7,6 +7,7 @@ import OpenStatus from "@/components/OpenStatus";
 import VenueMenu from "@/components/VenueMenu";
 import { menuOf, sectionsOf } from "@/lib/catalog";
 import { hoursText, money, rateText } from "@/lib/format";
+import { categoriesOf } from "@/lib/sections";
 import { cover, venueOf, venues } from "@/lib/venues";
 
 export const dynamicParams = false;
@@ -28,7 +29,9 @@ export default async function Page({ params }: PageProps<"/mekan/[id]">) {
         <Icon name="arrow" />{food ? "Bütün restoranlar" : "Bütün mağazalar"}
       </Link>
       <header className="m-head">
-        <Image className="m-cover" src={cover(v, true)} alt="" width={1280} height={400} preload style={{ background: v.color }} />
+        <div className="m-cover">
+          <Image src={cover(v, true)} alt="" width={1280} height={400} preload style={{ background: v.color }} />
+        </div>
         <div className="m-about">
           {v.logo && !v.banner && <Image className="v-logo" src={`/brands/${v.id}.webp`} alt="" width={320} height={200} />}
           <div className="m-name">
@@ -47,7 +50,7 @@ export default async function Page({ params }: PageProps<"/mekan/[id]">) {
         </div>
       </header>
       {v.id === "gul" && <p className="m-gift">Gülləri tək-tək seçib öz buketinizi yığmaq istəyirsiniz? <Link href="/hediyye">Buket yığ</Link></p>}
-      <VenueMenu venue={v.id} sections={sectionsOf(v.id)} items={menuOf(v)} />
+      <VenueMenu venue={v.id} categories={categoriesOf(v.id, sectionsOf(v.id))} items={menuOf(v)} />
     </main>
   );
 }

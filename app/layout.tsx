@@ -16,16 +16,12 @@ export const metadata: Metadata = {
     "Alış-veriş, yemək, orqanik məhsullar, sürətli çatdırılma və reseptlər — hamısı bir ünvanda, sevdiklərinizlə birlikdə!",
 };
 
-export const viewport: Viewport = { themeColor: "#1c1217" };
-
-/* Seçilmiş temanı səhifə çəkilməmişdən əvvəl tətbiq edir ki, rəng "sıçramasın" */
-const themeScript = `try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="az" data-theme="dark" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="az" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: introScript }} />
       </head>
       <body>
@@ -34,7 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <div className="page">
           <Header />
           {children}
-          <footer className="footer"><Link href="/sekiller">Şəkillərin müəllifləri</Link></footer>
+          <footer className="footer"><Link href="/kuryer">Kuryer ol</Link><Link href="/sekiller">Şəkillərin müəllifləri</Link></footer>
         </div>
       </body>
     </html>

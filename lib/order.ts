@@ -26,11 +26,18 @@ export const choicesOf = (item: Item, ids: string[]): Choice[] =>
 /** Seçilmiş ölçünün öz şəkli varsa, o, yoxsa məhsulun şəkli */
 export const imageOf = (item: Item, ids: string[]) => choicesOf(item, ids).find((c) => c.image)?.image ?? item.image;
 
+/** Məhsulun içi boş qalmır: hər əlavə inqrediyent tərkibdən birini də çıxarmağa imkan verir (lib/without.ts) */
+export function hasFilling(item: Item, ids: string[]) {
+  const groups = item.groups ?? [];
+  const added = groups.filter((g) => g.many).flatMap((g) => g.choices).filter((c) => c.pic && !c.without && ids.includes(c.id)).length;
+  return groups.every((g) => g.max === undefined || g.choices.filter((c) => ids.includes(c.id)).length <= g.max + added);
+}
+
 /** Məcburi qrupda bir seçim olmalıdır, tək seçimli qrupda isə birdən çox ola bilməz */
 export function choicesValid(item: Item, ids: string[]) {
-  return choicesOf(item, ids).length === ids.length && (item.groups ?? []).every((g) => {
+  return choicesOf(item, ids).length === ids.length && hasFilling(item, ids) && (item.groups ?? []).every((g) => {
     const n = g.choices.filter((c) => ids.includes(c.id)).length;
-    return n <= (g.many ? g.max ?? g.choices.length : 1) && (!g.required || n > 0);
+    return (g.many || n <= 1) && (!g.required || n > 0);
   });
 }
 

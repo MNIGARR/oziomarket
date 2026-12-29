@@ -27,8 +27,7 @@
 
 /* Alçaq ekranda mənzərə kiçilir ki, pəncərə sürüşməsin */
 .scene { display: block; width: 100%; height: clamp(130px, 90dvh - 400px, 330px); margin-top: 1.6rem; }
-.cloud { fill: #ffd9e4; }
-:global([data-theme="light"]) .cloud { fill: #ffe3ea; }
+.cloud { fill: #ffe3ea; }
 
 @media (max-width: 560px) {
   .form { padding: 4rem 1rem 0; }

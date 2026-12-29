@@ -1,0 +1,102 @@
+/* Kuryer səhifəsi: tanıtım, qeydiyyat və kuryer rejimi */
+.hero { position: relative; isolation: isolate; overflow: hidden; display: grid; align-items: center; min-height: clamp(300px, 34cqw, 440px); border-radius: 26px; background: #2a1030; color: #fff; }
+.hero img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 60% 70%; }
+.hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(28 10 26 / .92), rgb(28 10 26 / .7) 34%, transparent 60%); }
+.hero > div { max-width: 480px; padding: 2rem clamp(1.2rem, 4cqw, 3.6rem); }
+.hero > div h1 { font-size: clamp(32px, 4cqw, 52px); line-height: 1.08; }
+.hero p { margin: .8rem 0 1.4rem; font-size: 1.125rem; line-height: 1.45; }
+
+.block { margin-top: 2rem; }
+.work { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem 2rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.work :global(.icon) { width: 32px; height: 32px; color: var(--pink-text); }
+.work h3 { margin: .5rem 0 .25rem; font-size: 18px; font-weight: 700; }
+.work p { max-width: 42ch; color: var(--muted); line-height: 1.45; }
+
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; margin-top: 2rem; }
+.stack { display: grid; gap: 1.2rem; line-height: 1.45; }
+.cols > section { scroll-margin-top: calc(var(--header-h, 116px) + 16px); }
+.note { color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+.sum { font-size: 18px; }
+.sum b { display: block; font-size: clamp(34px, 4cqw, 46px); font-weight: 800; line-height: 1.15; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+.vehicles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.vehicles legend { margin-bottom: .45rem; padding: 0; font-weight: 600; }
+.vehicles label { position: relative; }
+.vehicles input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.vehicles span { display: grid; justify-items: center; gap: .3rem; padding: .7rem .2rem; border: 1px solid var(--line); border-radius: 16px; font-size: 15px; font-weight: 600; }
+.vehicles :global(.icon) { width: 28px; height: 28px; }
+.vehicles input:hover + span { background: var(--surface-hover); }
+.vehicles input:checked + span { border-color: var(--pink); background: var(--pink); color: #fff; }
+.vehicles input:focus-visible + span { outline: 3px solid var(--pink-text); outline-offset: 2px; }
+
+.range { display: grid; grid-template-columns: 1fr auto; }
+.range label { font-weight: 600; }
+.range output { font-weight: 700; font-variant-numeric: tabular-nums; }
+.range input { grid-column: span 2; width: 100%; height: 36px; margin: 0; accent-color: var(--pink); cursor: pointer; }
+
+.needs { display: grid; gap: .5rem; }
+.needs li { display: flex; gap: .6rem; }
+.needs :global(.icon) { color: var(--pink-text); }
+.me { display: flex; align-items: center; gap: .8rem; }
+.me :global(.icon) { width: 28px; height: 28px; color: var(--pink-text); }
+.me b { display: block; }
+.check { display: flex; align-items: center; gap: .7rem; min-height: 44px; font-weight: 600; cursor: pointer; }
+.check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--pink); }
+
+/* Kuryer rejimi */
+.own > * { max-width: 860px; }
+.mode { display: flex; align-items: center; gap: 1rem; margin-top: 1.2rem; padding: 1.2rem 1.5rem; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.mode[data-on] { border-color: var(--pink); }
+.mode > :global(.icon) { width: 36px; height: 36px; color: var(--muted); }
+.mode[data-on] > :global(.icon) { color: var(--pink-text); }
+.mode p { flex: 1; min-width: 0; color: var(--muted); line-height: 1.4; }
+.mode b { display: block; color: var(--ink); font-size: 19px; }
+.mode button { flex: none; width: 68px; height: 44px; padding: 4px 0; }
+.mode button i { display: block; height: 36px; padding: 4px; border-radius: 99px; background: var(--muted); transition: background .2s; }
+.mode button i::after { content: ""; display: block; width: 28px; height: 28px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.mode button[aria-checked="true"] i { background: var(--pink); }
+.mode button[aria-checked="true"] i::after { transform: translateX(32px); }
+
+.stats { display: flex; flex-wrap: wrap; gap: 1rem 3.5rem; margin: 1.5rem 0; }
+.stats dt { color: var(--muted); }
+.stats dd { margin: 0; color: var(--muted); }
+.stats dt + dd { color: var(--ink); font-size: 32px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+
+.job { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.1rem 2rem; border-color: var(--pink); }
+.job h2 { grid-column: 1 / -1; }
+.route { display: grid; gap: .9rem; margin: 0; padding: 0; list-style: none; }
+.route li { display: flex; align-items: center; gap: .8rem; }
+.route :global(.icon) { width: 28px; height: 28px; color: var(--muted); }
+.route [data-now] :global(.icon) { color: var(--pink-text); }
+.route small { display: block; color: var(--muted); font-size: 14px; }
+.pay { color: var(--muted); text-align: right; }
+.pay b { display: block; color: var(--ink); font-size: 32px; font-weight: 800; line-height: 1.2; }
+.buttons { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .6rem; }
+.wait { display: flex; align-items: center; gap: .8rem; min-height: 120px; padding: 1.2rem 1.5rem; border: 1px dashed var(--line); border-radius: 20px; font-size: 18px; }
+.wait :global(.icon) { color: var(--pink-text); }
+
+.done { margin: .6rem 0 1.2rem; }
+.done li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 0; border-bottom: 1px solid var(--line); line-height: 1.4; }
+.done li > b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.done span b { display: block; }
+.done small { display: block; color: var(--muted); font-size: 14px; }
+
+/* Girişdən sonrakı təklif */
+.offerPic { width: 100%; height: 190px; object-fit: cover; object-position: 60% 80%; }
+.offer { display: grid; gap: .7rem; padding: 1.3rem 1.5rem 1.6rem; line-height: 1.45; }
+.offer > p:first-child { color: var(--muted); }
+.offer > div { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .5rem; }
+.offer button { flex: 1; white-space: nowrap; }
+
+@media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  /* Kuryer görünsün deyə mətn şəklin altındadır */
+  .hero { min-height: 0; background: #1c0a1a; }
+  .hero img { position: static; height: 250px; object-position: 58% 50%; }
+  .hero::after { inset: 0 0 auto; z-index: 0; height: 250px; background: linear-gradient(transparent 72%, #1c0a1a); }
+  .hero > div { padding: .4rem 1.2rem 1.5rem; }
+  .work { grid-template-columns: minmax(0, 1fr); }
+  .vehicles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mode { padding: 1rem; }
+  .buttons > button { flex: 1; }
+}

@@ -537,8 +537,6 @@ export function createMapScene(canvas: HTMLCanvasElement, { marks, area, ride, o
     draw();
   });
   const eyes = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
-  const theme = new MutationObserver(paint);
-  theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
   paint();
   layout();
   side();
@@ -577,7 +575,6 @@ export function createMapScene(canvas: HTMLCanvasElement, { marks, area, ride, o
       cancelAnimationFrame(frame);
       watch.disconnect();
       eyes.disconnect();
-      theme.disconnect();
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
       for (const type of ["pointerup", "pointercancel"] as const) canvas.removeEventListener(type, drop);

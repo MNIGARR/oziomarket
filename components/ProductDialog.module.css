@@ -18,18 +18,19 @@
 @media (max-height: 640px) { .stage { position: static; } }
 
 /* Şəkilli seçimlər */
-.body .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: .6rem; }
+.body .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: .5rem; }
 .tiles legend { margin-bottom: .6rem; }
-.body .tiles label { position: relative; display: flex; flex-direction: column; justify-content: flex-start; gap: .15rem; min-height: 0; padding: .5rem .4rem .6rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); font-size: 14px; line-height: 1.25; text-align: center; transition: background .15s, border-color .15s; }
+.body .tiles label { position: relative; display: flex; flex-direction: column; justify-content: flex-start; gap: .1rem; min-height: 0; padding: .35rem .25rem .45rem; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); font-size: 12.5px; line-height: 1.2; text-align: center; transition: background .15s, border-color .15s; }
 .body .tiles label:hover { background: var(--surface-hover); color: inherit; }
-.tiles img { width: 72px; height: 72px; object-fit: contain; }
-.body .tiles small { color: var(--muted); font-variant-numeric: tabular-nums; }
-.body .tiles input { position: absolute; right: 7px; top: 7px; width: 18px; height: 18px; margin: 0; }
+.tiles img { width: 48px; height: 48px; object-fit: contain; }
+.body .tiles label > span { max-width: 100%; overflow-wrap: anywhere; }
+.body .tiles label > small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.body .tiles input { position: absolute; right: 4px; top: 4px; width: 16px; height: 16px; margin: 0; }
 .body .tiles label:has(:checked) { border-color: var(--pink-text); box-shadow: inset 0 0 0 1px var(--pink-text); }
 .body .tiles label:has(:focus-visible) { outline: 3px solid var(--pink-text); outline-offset: 2px; }
 .body .tiles input:focus-visible { outline: none; }
 /* Əlavənin işarəsi: "+" əlavə edir, "−" çıxarır */
-.body .tiles input[type="checkbox"] { appearance: none; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(currentColor 0 0) center / 10px 2px no-repeat, linear-gradient(currentColor 0 0) center / 2px 10px no-repeat, var(--surface-hover); color: var(--ink); cursor: pointer; }
+.body .tiles input[type="checkbox"] { appearance: none; width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(currentColor 0 0) center / 10px 2px no-repeat, linear-gradient(currentColor 0 0) center / 2px 10px no-repeat, var(--surface-hover); color: var(--ink); cursor: pointer; }
 .body .tiles input[type="checkbox"]:checked { background: linear-gradient(currentColor 0 0) center / 10px 2px no-repeat, var(--pink); color: #fff; }
 
 /* Çıxarılmış inqrediyent solğunlaşır */
@@ -70,8 +71,8 @@
   .parts { display: flex; flex-direction: column; min-height: 0; contain: size; border-left: 1px solid var(--line); }
   .parts h3 { display: flex; flex: none; align-items: center; height: 69px; margin: 0; padding: 0 4.5rem 0 1.5rem; border-bottom: 1px solid var(--line); font-size: 19px; font-weight: 700; }
   .parts .body { flex: 1; min-height: 0; overflow: auto; }
-  .parts .body .tiles { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-  .parts .tiles img { width: 88px; height: 88px; }
+  .parts .body .tiles { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+  .parts .tiles img { width: 56px; height: 56px; }
   .parts .bar { position: static; }
   .tabs { display: none; }
   .steps { display: block; height: auto; margin: 0; padding: 0; overflow: visible; }
