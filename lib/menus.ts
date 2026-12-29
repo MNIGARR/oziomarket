@@ -563,8 +563,8 @@ export const menus: Record<string, Menu> = {
       ["acili-rolls", "Acılı toyuq ruletləri", "1 porsiya", 7.9, "Toyuq, pendir, acı bibər."],
       ["cheddar-rolls", "Çedar ruletləri", "1 porsiya", 7.5, "Çedar içlikli."],
       ["kartof", "Kartof dilimləri", "1 porsiya", 4.9, "Sobada bişmiş, ədviyyatlı."],
-      ["kalzone-pepperoni", "Kalzone, pepperoni və italyan sosisi", "1 ədəd", 10.9, "Bağlı pizza, pizza sousu ilə.", { customizable: "pizza", recipe: "qab klassik pomidor-sousu mozzarella pepperoni sosis bagli" }],
-      ["kalzone-toyuq", "Kalzone, qril toyuğu və göbələk", "1 ədəd", 10.9, "Bağlı pizza, pizza sousu ilə.", { customizable: "pizza", recipe: "qab klassik pomidor-sousu mozzarella toyuq gobelek bagli" }],
+      ["kalzone-pepperoni", "Kalzone, pepperoni və italyan sosisi", "1 ədəd", 10.9, "Bağlı pizza, pizza sousu ilə.", { customizable: "pizza", recipe: "kalzone pomidor-sousu mozzarella pepperoni sosis" }],
+      ["kalzone-toyuq", "Kalzone, qril toyuğu və göbələk", "1 ədəd", 10.9, "Bağlı pizza, pizza sousu ilə.", { customizable: "pizza", recipe: "kalzone pomidor-sousu mozzarella toyuq gobelek" }],
     ],
     "Pasta və salat": [
       ["pasta-super-papa", "Super Papa pasta", "1 porsiya", 10.9, "Pepperoni, göbələk, bibər, pomidor sousu."],
@@ -625,7 +625,7 @@ export const menus: Record<string, Menu> = {
       ownPizza,
       ["cikaqo", "Dərin formada pizza", "25 sm", 15.5, "Qalın xəmir, üstündə pomidor sousu.", { customizable: "pizza", recipe: "klassik mozzarella pomidor-sousu", groups: [pizzaSize, pizzaExtra] }],
       ["gobelekli-pizza", "Göbələk və zeytun", "25 sm", 14.2, "Hinduşka, göbələk, ənginar, zeytun.", { customizable: "pizza", recipe: "klassik pomidor-sousu mozzarella hinduska gobelek enginar zeytun", was: 16.5, groups: [pizzaSize, pizzaExtra] }],
-      ["kalzone", "Kalzone", "1 ədəd", 11.5, "Bağlı pizza, içi pendir və pomidor.", { customizable: "pizza", recipe: "qab klassik pomidor-sousu mozzarella pomidor bagli" }],
+      ["kalzone", "Kalzone", "1 ədəd", 11.5, "Bağlı pizza, içi pendir və pomidor.", { customizable: "pizza", recipe: "kalzone pomidor-sousu mozzarella pomidor" }],
     ],
     "Yanında": [
       ["lazanya", "Lazanya", "350 q", 10.9, "Mal əti qiyməsi, beşamel."],
@@ -1007,7 +1007,7 @@ export const menus: Record<string, Menu> = {
       ["pizza-meksikana", "Meksikana", "kiçik", 11.5, "Qiymə, pomidor, xalapenyo. Acılı.", { customizable: "pizza", recipe: "klassik pomidor-sousu mozzarella qiyme pomidor xalapenyo", groups: [shPizza, pizzaExtra] }],
       ["pizza-sezar", "Sezar", "kiçik", 11.5, "Toyuq, kahı, Sezar sousu.", { customizable: "pizza", recipe: "klassik ranc mozzarella toyuq reyhan", groups: [shPizza, pizzaExtra] }],
       ["pizza-n1", "Şaurma №1", "kiçik", 11.9, "Şaurma əti, pomidor, turşu xiyar.", { customizable: "pizza", recipe: "klassik pomidor-sousu mozzarella tiftik pomidor xiyar", groups: [shPizza, pizzaExtra] }],
-      ["pizza-kalsone", "Kalsone", "kiçik", 10.9, "Bağlı pizza, içi pendirli.", { customizable: "pizza", recipe: "qab klassik pomidor-sousu mozzarella bagli", groups: [shPizza] }],
+      ["pizza-kalsone", "Kalsone", "kiçik", 10.9, "Bağlı pizza, içi pendirli.", { customizable: "pizza", recipe: "kalzone pomidor-sousu mozzarella", groups: [shPizza] }],
       ["pizza-yunan", "Yunan", "kiçik", 11.5, "Ət, ağ pendir, pomidor, zeytun.", { customizable: "pizza", recipe: "klassik pomidor-sousu mozzarella qiyme ag-pendir pomidor zeytun", groups: [shPizza, pizzaExtra] }],
       ["pizza-quatro", "Quatro", "kiçik", 11.9, "Ət, göbələk, pomidor, bibər.", { customizable: "pizza", recipe: "klassik pomidor-sousu mozzarella qiyme gobelek pomidor bibor", groups: [shPizza, pizzaExtra] }],
       ["pizza-pika", "Pika", "kiçik", 11.5, "Üstü kartof fri və souslu.", { customizable: "pizza", recipe: "klassik ranc mozzarella fri", groups: [shPizza, pizzaExtra] }],

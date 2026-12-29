@@ -20,6 +20,10 @@ const UP = Math.cos(Math.PI / 6) * CM;
 /** İçliyin mərkəzi (0, 0, 0) kadrda haradadır */
 const O = { x: FRAME.w / 2, y: FRAME.h / 2 + 2.08 * CM };
 
+/** Yeməyin fondakı pizza taxtasının üstündəki ölçüsü: lavaş çörəkdən enlidir */
+const FIT = { wrap: 0.78, loaf: 0.9 };
+/** Lavaşın bükülmə kadrları adi kadrdan nə qədər hündürdür, artığı yuxarıdadır (scripts/blender/doner_render.py, TALL) */
+const TALL = 60 / 560;
 /** Qapağın kadrları bu qədər geniş çəkilib (scripts/blender/doner_render.py, LID) */
 const LID = 1.4;
 
@@ -77,14 +81,14 @@ function scene(bread: string | undefined, fillings: string[], closed: boolean, z
     return l;
   });
   const fit = (l: Layer) => around(l, b.zoom * zoom, b.dy);
-  const common = { ...FRAME, base: "/qatlar/doner/fon.webp", wrap: true };
+  const common = { ...FRAME, base: "/qatlar/doner/fon.webp", wrap: true, zoom: b.loaf ? FIT.loaf : FIT.wrap };
   if (!bread) return { ...common, layers: pile.map(fit) };
 
   const cell = { key: "", src: "", x: 0, y: 0, ...FRAME };
   const sheet = { closed, sheet: `/qatlar/doner/${bread}-kadr.webp`, cols: data.cols };
   if (!b.loaf) return {
     ...common, layers: [fit(layer(`${bread}-acq`, bread)), ...pile.map(fit)],
-    fold: { ...sheet, frames: folds[bread], at: fit(cell), whole: true, done: [layer(`${bread}-son`, `${bread}-son`), ...mouth.filter((m) => names.includes(m)).map((m) => layer(`uc-${m}`, `uc-${m}`))].map(fit) },
+    fold: { ...sheet, frames: folds[bread], at: fit({ ...cell, y: -TALL * FRAME.w, h: FRAME.h + TALL * FRAME.w }), whole: true, done: [layer(`${bread}-son`, `${bread}-son`), ...mouth.filter((m) => names.includes(m)).map((m) => layer(`uc-${m}`, `uc-${m}`))].map(fit) },
   };
 
   // Qapaq içliyin üstünə söykənir: içlik hündürdürsə, çörək daha aralı qalır

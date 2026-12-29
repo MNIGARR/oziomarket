@@ -1,41 +1,54 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { CENTER, type Layer, type Scene } from "@/lib/builder";
 import { load } from "./loadImage";
-import { cutOf, drizzled, duration, gap, heapsOf, isExtra, isLoose, only, pour, type Poured } from "./pizzaMotion";
+import { cutOf, drizzled, duration, gap, halved, heapsOf, HINGE, isExtra, isLoose, only, pour, ROOM, type Poured } from "./pizzaMotion";
 import WrapStack from "./WrapStack";
 import css from "./FoodStack.module.css";
 
-/** Qatın şəkli. Pizzanın üstlüyü tikələrə bölünür: düşəndə (moves) və ya yalnız bir rübə səpiləndə lazımdır. below: altındakı qatlar. */
+/** Qatın şəkli. Pizzanın üstlüyü tikələrə bölünür: düşəndə (moves) və ya yalnız bir rübə, kalzonenin ön yarısına səpiləndə lazımdır. below: altındakı qatlar. */
 async function place(l: Layer, moves: boolean, below: Layer[]): Promise<Poured> {
   if (l.drizzle) return { ...l, img: drizzled(l) };
   const img = await load(l.src);
   if (isExtra(l, below)) return { ...l, img: heapsOf(l, img), extra: true };
-  if (!isLoose(l) || (!moves && l.quarter === undefined)) return { ...l, img };
+  if (!isLoose(l)) return { ...l, img: l.half ? halved(l, img) : img };
+  if (!moves && l.quarter === undefined && !l.half) return { ...l, img };
   await new Promise((done) => setTimeout(done)); // bir neçə qat ardıcıl bölünəndə səhifə donmasın
   const cut = cutOf(l, img);
+  if (l.half) return { ...l, ...only(l, cut, (_, y) => y >= HINGE + ROOM) };
   if (l.quarter === undefined) return { ...l, img, cut };
   return { ...l, ...only(l, cut, (x, y) => +(x >= CENTER.x) + 2 * +(y >= CENTER.y) === l.quarter) };
 }
 
 type Seen = { y: number; alpha: number };
 
+/** Kalzonenin qatlanması və sonda bağlı şəklə keçid, ms */
+const FOLD = 1000, SEAL = 180;
+/** t: 0 açıq, 1 qatlanıb. seal: bağlı şəklin görünməsi, 0–1. */
+type Folding = { t: number; seal: number; sheet?: HTMLImageElement; done: Poured[] };
+
 /** Canvas-ın eni, piksellə */
 const RES = 1120;
 
-function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Poured[], at: Map<string, Seen>, zoom: number, clip?: HTMLImageElement, shade?: HTMLImageElement) {
+function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Poured[], at: Map<string, Seen>, zoom: number, { t, seal, sheet, done }: Folding, clip?: HTMLImageElement, shade?: HTMLImageElement) {
   const k = RES / scene.w;
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.clearRect(0, 0, scene.w, scene.h);
   ctx.save();
   ctx.translate(CENTER.x * (1 - zoom), CENTER.y * (1 - zoom));
   ctx.scale(zoom, zoom);
-  const cover = at.get("bagli-1")?.alpha ?? 0;
-  layers.forEach((l, i) => {
+  const f = scene.fold, now = t * t * (3 - 2 * t);
+  if (f?.near) {
+    const k = 1 + (f.near.k - 1) * now;
+    ctx.translate(CENTER.x * (1 - k), CENTER.y * (1 - k) + f.near.dy * now);
+    ctx.scale(k, k);
+  }
+  if (seal < 1) layers.forEach((l, i) => {
+    // Açıq xəmir bütövdür, qatlananda yerində ön yarısı qalır, arxa yarısını kadrlar göstərir
+    if (f && i === (t ? 0 : 1)) return;
     const { y, alpha } = at.get(l.key)!;
-    const filling = l.key !== "bagli-1" && l.key !== "qab-1";
-    if (!alpha || (cover === 1 && filling)) return;
+    if (!alpha) return;
     const draw = (dx: number) => {
       ctx.save();
       ctx.translate(l.x + dx + (l.flip ? l.w : 0), y);
@@ -43,7 +56,7 @@ function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Poured[], at
       ctx.drawImage(l.img, 0, 0, l.w, l.h);
       ctx.restore();
     };
-    ctx.globalAlpha = filling ? alpha * (1 - cover) : alpha;
+    ctx.globalAlpha = alpha;
     // Qatın altdakılara kölgəsi: yalnız artıq çəkilmiş yeməyin üstünə düşür
     if (scene.shadow && i > 0) {
       ctx.save();
@@ -61,6 +74,15 @@ function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Poured[], at
       pour(ctx, alpha, l);
     } else draw(0);
   });
+  ctx.globalAlpha = 1;
+  if (f && t && seal < 1 && sheet) {
+    const n = Math.min(f.frames.length - 1, Math.floor(now * f.frames.length)), w = sheet.naturalWidth / f.cols, h = (w * f.at.h) / f.at.w;
+    ctx.drawImage(sheet, (n % f.cols) * w, Math.floor(n / f.cols) * h, w, h, f.at.x, f.at.y, f.at.w, f.at.h);
+  }
+  if (seal) {
+    ctx.globalAlpha = seal;
+    done.forEach((l) => ctx.drawImage(l.img, l.x, l.y, l.w, l.h));
+  }
   // Masadakı kölgə yeməyin altına ən sonda çəkilir ki, qatların öz kölgəsi ona düşməsin. Birinci qat masaya çatanda tündləşir.
   if (shade && layers.length) {
     ctx.globalCompositeOperation = "destination-over";
@@ -77,17 +99,21 @@ function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Poured[], at
   }
 }
 
-/** Seçilmiş inqrediyentlərlə yemək. still: animasiyasız kiçik şəkil. */
-export default function FoodStack(props: { scene: Scene; still?: boolean }) {
+type Props = { scene: Scene; still?: boolean; onClosed?: () => void };
+
+/** Seçilmiş inqrediyentlərlə yemək. still: animasiyasız kiçik şəkil. onClosed: roll bükülüb, dönər və ya kalzone bağlanıb qurtaranda. */
+export default function FoodStack(props: Props) {
   return props.scene.wrap ? <WrapStack {...props} /> : <PileStack {...props} />;
 }
 
 /** Burger və ya pizza: qatlar üst-üstə düşür */
-function PileStack({ scene, still }: { scene: Scene; still?: boolean }) {
+function PileStack({ scene, still, onClosed }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const shown = useRef(new Map<string, Seen>());
   const drawn = useRef(false);
   const zoomed = useRef(1);
+  const folded = useRef(0);
+  const closed = useEffectEvent(() => onClosed?.());
   const key = JSON.stringify(scene);
 
   useEffect(() => {
@@ -95,7 +121,13 @@ function PileStack({ scene, still }: { scene: Scene; still?: boolean }) {
     let frame = 0;
     const now: Scene = JSON.parse(key);
     const calm = still || (!drawn.current && !now.assemble) || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    Promise.all([Promise.all(now.layers.map((l, i) => place(l, !calm, now.layers.slice(0, i)))), now.clip ? load(now.clip) : undefined, now.ground?.[0] ? load(now.ground[0].src) : undefined]).then(([ready, clip, shade]) => {
+    const target = now.fold?.closed ? 1 : 0;
+    // Bağlı kalzonenin kiçik şəklində içlik görünmür
+    const layers = still && target ? [] : now.layers;
+    Promise.all([
+      Promise.all(layers.map((l, i) => place(l, !calm, layers.slice(0, i)))), now.clip ? load(now.clip) : undefined, now.ground?.[0] ? load(now.ground[0].src) : undefined,
+      now.fold && !still ? load(now.fold.sheet) : undefined, Promise.all(now.fold?.done.map((l) => place(l, false, [])) ?? []),
+    ]).then(([ready, clip, shade, sheet, done]) => {
       const ctx = canvas.current?.getContext("2d");
       if (off || !ctx) return;
       const old = shown.current;
@@ -104,15 +136,16 @@ function PileStack({ scene, still }: { scene: Scene; still?: boolean }) {
       // Ölçü dəyişəndə pizza yerində böyüyüb kiçilir
       const size = now.zoom ?? 1;
       const oldSize = calm || !drawn.current ? size : zoomed.current;
-      let offset = 0, last = 0;
+      let offset = 0;
       const delays = ready.map((layer) => {
         if (!now.assemble || drawn.current || calm) return 0;
-        // Kalzone içliyin hamısı düşəndən sonra bağlanır
-        const delay = layer.key === "bagli-1" ? last : offset;
+        const delay = offset;
         offset += gap(layer);
-        last = Math.max(last, delay + duration(layer));
         return delay;
       });
+      const fold0 = calm || !drawn.current ? target : folded.current;
+      // Hələ düşən içlik varsa, xəmir bir az gözləyir
+      const lead = fold0 < target && ready.some((l) => from.get(l.key)!.alpha < 1) ? 450 : 0;
       const start = performance.now();
       const step = (time: number) => {
         const grow = Math.min(1, Math.max(0, time - start) / 420);
@@ -132,8 +165,14 @@ function PileStack({ scene, still }: { scene: Scene; still?: boolean }) {
           pending ||= t < 1 && (f.alpha < 1 || f.y !== l.y);
           return [l.key, { y: f.y + (l.y - f.y) * k, alpha: f.alpha + (1 - f.alpha) * k }];
         }));
-        paint(ctx, now, ready, shown.current, zoomed.current, clip, shade);
+        const e = Math.max(0, time - start - lead);
+        const t = target ? Math.min(1, fold0 + e / FOLD) : Math.max(0, fold0 - e / FOLD);
+        const seal = !target || t < 1 ? 0 : fold0 === 1 ? 1 : Math.min(1, (e - (1 - fold0) * FOLD) / SEAL);
+        folded.current = t;
+        pending ||= t !== target || (!!target && seal < 1);
+        paint(ctx, now, ready, shown.current, zoomed.current, { t, seal, sheet, done }, clip, shade);
         if (pending) frame = requestAnimationFrame(step);
+        else if (target) closed();
       };
       drawn.current = true;
       step(start);

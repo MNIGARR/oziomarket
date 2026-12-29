@@ -7,8 +7,8 @@ import Ornament from "./Ornament";
 const groups: { title: string; links: [name: string, href: string][] }[] = [
   {
     title: "Alış-veriş",
-    // "/#..." bölmələrinin hələ öz səhifəsi yoxdur
-    links: [...services.filter((s) => !s.href.startsWith("/#")).map((s): [string, string] => [s.name, s.href]), ["Hədiyyə göndər", "/hediyye"]],
+    // "/#..." bölmələrinin hələ öz səhifəsi yoxdur. Kuryer aşağıda, "ozio" sütunundadır.
+    links: [...services.filter((s) => !s.href.startsWith("/#") && s.id !== "kuryer").map((s): [string, string] => [s.name, s.href]), ["Hədiyyə göndər", "/hediyye"]],
   },
   {
     title: "Hesabım",

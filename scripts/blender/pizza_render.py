@@ -5,6 +5,7 @@ import sys
 import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from baza import *
+from taxta import THICK, serving, table
 import pizza
 
 args = sys.argv[sys.argv.index("--") + 1:]
@@ -25,6 +26,10 @@ def studio():
     camera(ELEV, (0, 0, 0.6), dist=105, lens=100 if ELEV < 40 else 74)
 
 
+FIT = 0.9     # pizzanın taxtanın üstündəki ölçüsü, lib/builder.ts-dəki PIZZA_FIT ilə eynidir: 35 sm-lik də taxtaya sığır
+TOP = -0.06   # taxtanın üstü, pizza bunun üstündədir
+
+
 if mode == "build":
     for n in names:
         t = time.time()
@@ -32,19 +37,17 @@ if mode == "build":
         cached(pizza.LAYERS, n, cache)
         print("QURULDU", n, round(time.time() - t, 1), flush=True)
 elif mode in ("fon", "kolge", "kart"):
-    # fon: boş taxta. kolge: xəmirin taxtaya kölgəsi, şəffaf şəkil; ayrıca olmasa, xəmir seçilməmiş tünd ləkə görünür.
+    # fon: stolun üstündə boş pizza taxtası. kolge: xəmirin taxtaya kölgəsi, şəffaf şəkil; ayrıca olmasa, xəmir seçilməmiş tünd ləkə görünür.
     # kart: hazır pizza ilə birlikdə, menyu şəkli
     reset(128)
     for n in {"fon": [], "kolge": ["klassik"]}.get(mode, names):
-        cached(pizza.LAYERS, n, cache).visible_camera = mode == "kart"
-    nx, ny = 1100, 700
-    x, y = np.meshgrid(np.linspace(-75, 75, nx), np.linspace(-50, 130, ny), indexing="ij")
-    plank = np.floor((y + 200) / 13)
-    seam = smooth(0.12, 0.02, np.abs(((y + 200) / 13) % 1 - 0.5) * -1 + 0.5) * 0.5
-    grain = fbm(np.stack([x * 0.035 + plank * 9, y * 0.8, plank * 3.7], -1), 5, 5) + 0.5 * perlin(np.stack([x * 0.012 + plank * 5, y * 0.25, plank], -1), 8)
-    c = mix(lin(246, 226, 194), lin(236, 208, 166), smooth(-0.5, 0.9, grain))
-    c = mix(c, lin(200, 160, 112), seam)
-    board = mesh("taxta", np.stack([x, y, x * 0 - 0.06], -1), faces(nx, ny), np.concatenate([c, np.full(c.shape[:2] + (1,), 0.42)], -1), material("taxta", spec=0.4, bumps=[(0.6, 0.04, 0.1)]))
+        ob = cached(pizza.LAYERS, n, cache)
+        ob.visible_camera = mode == "kart"
+        if mode == "kart":
+            ob.scale = (FIT,) * 3
+    if mode != "kolge":
+        serving(TOP)
+    board = table(TOP if mode == "kolge" else TOP - THICK)
     board.is_shadow_catcher = mode == "kolge"
     studio()
     shoot(os.path.join(out, mode + ".png"), *((960, 720) if mode == "kart" else (1200, 800)))

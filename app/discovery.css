@@ -37,10 +37,7 @@
 .rail .p-card { height: 100%; content-visibility: visible; }
 .is-featured .p-card { box-shadow: none; }
 
-.all-more { display: block; width: fit-content; margin: 24px auto 0; padding: 13px 28px; border-radius: 99px; background: var(--surface); color: var(--pink-text); font-weight: 600; transition: background .2s; }
-.all-more:hover { background: var(--surface-hover); }
-
-/* Hər sırada 5 kart var (Discovery.tsx, MAX): geniş ekranda hamısı birdən görünür */
+/* Hər sırada ən çoxu 10 kart var (Discovery.tsx, MAX) */
 @media (min-width: 1480px) { .rail-list[data-size="wide"] { --n: 5; } }
 @media (max-width: 1239px) {
   .discovery { --gutter: 24px; --gap: 16px; gap: 32px; padding-block: 32px 36px; }

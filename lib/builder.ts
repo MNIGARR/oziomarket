@@ -1,9 +1,10 @@
+import kalzone from "./kalzone.json";
 import baseLayers from "./qatlar.json";
 import menuLayers from "./menuLayers.json";
 import { isSliders, sliderFillings } from "./without";
 import { wrapBuild, wrapRecipe } from "./wraps";
 
-const files = { ...baseLayers, ...menuLayers };
+const files = { ...baseLayers, ...menuLayers, ...kalzone.files };
 
 /** "Özünüz yığın" məhsulunun növü. Qatlar Blender modellərindən render olunub: scripts/blender, scripts/qatlar.mjs */
 export type Build = "burger" | "pizza" | "roll" | "doner";
@@ -17,11 +18,11 @@ const CM = 1120 / 18.6;
 /** Burgerin altı kadrda haradadır */
 const GROUND = FRAME.h - 2.1 * CM;
 
-export type Layer = { key: string; src: string; x: number; y: number; w: number; h: number; quarter?: number; flip?: boolean; /** Pizzanın üstünə zolaqla tökülən sous, şəkilsiz (components/pizzaMotion.ts) */ drizzle?: { color: string; turn: number } };
+export type Layer = { key: string; src: string; x: number; y: number; w: number; h: number; quarter?: number; /** Kalzonenin içliyi: yalnız xəmirin ön yarısına qoyulur */ half?: boolean; flip?: boolean; /** Pizzanın üstünə zolaqla tökülən sous, şəkilsiz (components/pizzaMotion.ts) */ drizzle?: { color: string; turn: number } };
 /** Çəkiləcək şəkil: arxa fon və üstündəki qatlar. w, h: koordinatların ölçüsü. clip: qatlar yalnız bu maskanın içində görünür. ground: yeməyin masaya kölgəsi, yeməklə birgə kiçilir. zoom: yeməyin kölgəsi ilə birgə ölçüsü, fon dəyişmir. names: burgerin qatları aşağıdan yuxarı, 3D görünüşü bunlardan yığılır (lib/tableFood.ts). */
 export type Scene = { w: number; h: number; base: string; layers: Layer[]; assemble?: boolean; shadow?: boolean; clip?: string; ground?: Layer[]; zoom?: number; wrap?: boolean; fold?: Fold; names?: string[] };
 /**
- * Lavaşın bükülməsi, çörəyin bağlanması (components/WrapStack.tsx). Birinci qat açıq çörəkdir, bağlananda onun yerinə kadrlar çəkilir.
+ * Lavaşın bükülməsi, çörəyin bağlanması (components/WrapStack.tsx), kalzonenin qatlanması (components/FoodStack.tsx). Birinci qat açıq çörəkdir, bağlananda onun yerinə kadrlar çəkilir.
  * frames: [içliyin altındakı xana, üstündəki xana]. sheet: bütün xanalar bir şəkildə. at: xananın kadrdakı yeri.
  * near: bağlananda kamera k dəfə yaxınlaşır, dy: şəklin sürüşməsi. edges: hər kadrda qapağın orta xətti [x1, y1, x2, y2], qapaq içliyin önündə olanda içlik ondan yuxarıda görünmür.
  * done: bağlı görünüş. whole: done bütün yeməyi əvəz edir (bükülmüş roll), yoxsa yalnız qapaqdır.
@@ -31,6 +32,8 @@ export type Fold = { closed: boolean; sheet: string; cols: number; frames: (numb
 export const CENTER = { x: 560, y: 375 };
 /** Blender modelindəki pizzanın diametri, sm */
 export const PIZZA_CM = 30;
+/** Fondakı pizza taxtasının üstündə 30 sm-lik pizzanın ölçüsü: 35 sm-lik də taxtaya sığır. scripts/blender/pizza_render.py-dakı FIT ilə eynidir. */
+const PIZZA_FIT = 0.9;
 
 /** Burger qatının üstündəkini neçə sm qaldırdığı. scripts/blender/burger.py-dakı LAYERS ilə eynidir. */
 export const lift: Record<string, number> = {
@@ -111,15 +114,14 @@ function place(build: Pile, names: string[]): Stack {
   });
   // Çox hündür burger kadra sığana qədər kiçilir, altı yerində qalır
   if (!layers.length) return { layers, ground: [] };
-  // Kalzone qabdadır, xəmirin taxtaya kölgəsi ona aid deyil
-  if (build === "pizza") return { layers, ground: names[0] === "qab" ? [] : [shade(build)] };
+  if (build === "pizza") return { layers, ground: [shade(build)] };
   const top = Math.min(...layers.map((l) => l.y));
   const k = Math.min(1, (GROUND - 28) / (GROUND - top));
   const stack = { layers, ground: [shade(build)], names };
   return k === 1 ? stack : shrink(stack, k);
 }
 
-const sceneFor = (build: Pile, stack: Stack): Scene => ({ ...FRAME, base: `/qatlar/${build}/fon.webp`, ...stack, shadow: build === "burger" });
+const sceneFor = (build: Pile, stack: Stack): Scene => ({ ...FRAME, base: `/qatlar/${build}/fon.webp`, ...stack, shadow: build === "burger", zoom: build === "pizza" ? PIZZA_FIT : undefined });
 /** sauces: "Əlavə sous" qrupunda seçilənlər */
 export function buildScene(build: Build, pics: string[], sauces: string[], finished = true, open = false): Scene {
   if (build === "roll" || build === "doner") return wrapBuild(build, [...pics, ...sauces], finished && !open);
@@ -135,13 +137,28 @@ export const picOf = (pic: string) => `/qatlar/kicik/${pic}.webp`;
 /** Uşaq və cunior burgerləri kiçikdir */
 export const isSmall = (id: string) => /(-cunior|\.kids-hamburger)$/.test(id);
 
-/** Menyudakı hazır reseptdə qatların sırası və təkrarı vacibdir. pics: ölçü, çörək və ət seçimi. added: əlavələr və əlavə souslar. without: müştərinin çıxardığı qatlar. open: roll bükülməmiş, dönər bağlanmamış görünür. */
+/** Kalzone: içlik açıq xəmirin ön yarısına yığılır, arxa yarısı üstünə qatlanır. Şəkillər: scripts/blender/kalzone.py. Kölgə onların öz içindədir. */
+function calzoneScene(fillings: string[], sauces: Layer[], closed: boolean): Scene {
+  const [open, front, ...inside] = place("pizza", ["kalzone-acq", "kalzone-alt", ...fillings]).layers;
+  const [x, y, w, h] = kalzone.at;
+  return {
+    ...sceneFor("pizza", { layers: [open, front, ...[...inside, ...sauces].map((l) => ({ ...l, half: true }))], ground: [] }),
+    assemble: true,
+    fold: {
+      closed, sheet: "/qatlar/pizza/kalzone-kadr.webp", cols: kalzone.cols, frames: Array.from({ length: kalzone.frames }, (_, i) => [null, i]), at: { key: "", src: "", x, y, w, h },
+      near: { k: 1.06, dy: -72 }, whole: true, done: place("pizza", ["bagli"]).layers, // bağlı kalzone ön yarıdadır, taxtanın ortasına çəkilir
+    },
+  };
+}
+
+/** Menyudakı hazır reseptdə qatların sırası və təkrarı vacibdir. pics: ölçü, çörək və ət seçimi. added: əlavələr və əlavə souslar. without: müştərinin çıxardığı qatlar. open: roll bükülməmiş, dönər və kalzone bağlanmamış görünür. */
 export function recipeScene(build: Build, recipe: string, pics: string[], added: string[], id: string, without: string[] = [], open = false): Scene {
   if (build === "roll" || build === "doner") return wrapRecipe(recipe, pics, added, id, without, !open);
   const extra = build === "burger" ? added.map(burgerLayer) : added.filter((pic) => !(pic in drizzles)).map((pic) => pizzaLayer.get(pic)!);
   const names = recipe.split(" ");
+  if (names[0] === "kalzone") return calzoneScene([...names.slice(1).filter((name) => !without.includes(name)), ...extra], pour(added), !open);
   const last = names.at(-1)!;
-  const closed = last.startsWith("qapaq-") || last === "bagli" || (build === "burger" && names[0] === "toyuq");
+  const closed = last.startsWith("qapaq-") || (build === "burger" && names[0] === "toyuq");
   // Burgerdə birinci və sonuncu qat çörəkdir və ya onu əvəz edir: içlik kimi çıxarılmır
   const left = (list: string[]) => list.filter((name, i) => (build === "burger" && (i === 0 || i === list.length - 1)) || !without.includes(name));
   const full = (list: string[]) => left(list).toSpliced(left(list).length - Number(closed), 0, ...extra);
@@ -156,8 +173,7 @@ export function recipeScene(build: Build, recipe: string, pics: string[], added:
     stack = place(build, full(names));
     if (id.endsWith(".papa-miks")) names.slice(3, 7).forEach((name, i) => stack.layers.filter((l) => l.key === `${name}-1`).forEach((l) => { l.quarter = i; })); // dörd dadın hər biri öz rübündə
     if (isSmall(id)) stack = shrink(stack, 0.8);
-    // Kalzonenin içindəki sous bağlı xəmirin altında qalır
-    if (build === "pizza") stack.layers.splice(stack.layers.length - Number(closed), 0, ...pour(added));
+    if (build === "pizza") stack.layers.push(...pour(added));
   }
   return { ...sceneFor(build, stack), assemble: true };
 }

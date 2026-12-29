@@ -81,8 +81,8 @@ function pizzaWording(layer: string, text: string): [label: string, name: string
 
 const words = { burger: wording, pizza: pizzaWording, roll: wrapWording, doner: wrapWording };
 
-/** Pizzanın əsası: qab, xəmir və kalzonenin üstü */
-const doughs = ["qab", "klassik", "nazik", "kruassan", "bagli"];
+/** Pizzanın və kalzonenin xəmiri */
+const doughs = ["klassik", "nazik", "kruassan", "kalzone"];
 
 /**
  * Hazır burgerin və pizzanın qrupları: resepti olan hər məhsuldan inqrediyent çıxarmaq olur.

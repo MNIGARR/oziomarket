@@ -176,7 +176,7 @@ img { display: block; }
 /* ---------- Xidmət kartları ---------- */
 .services {
   position: relative; z-index: 3; padding: calc(12 * var(--u)) var(--edge) 0;
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(14 * var(--u));
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(14 * var(--u));
 }
 .card {
   position: relative; overflow: hidden; isolation: isolate; height: calc(190 * var(--u)); padding: calc(20 * var(--u)) calc(22 * var(--u));
@@ -209,17 +209,23 @@ img { display: block; }
 .card-marketplace { --from: #a30337; --to: #dc0445; --photo: 333 / 180; }
 .card-restoranlar { --from: #c24000; --to: #ee6a04; --photo: 299 / 180; }
 .card-organic { --from: #3a5600; --to: #5f8104; --photo: 280 / 180; }
+.card-kuryer { --from: #123f8a; --to: #2468c8; --photo: 280 / 180; }
 .card-recipes { --from: #0b5563; --to: #12788a; --photo: 274 / 180; }
 
 /* ---------- Kateqoriyalar + banner ---------- */
 .middle { display: grid; grid-template-columns: 1005fr 498fr; gap: calc(18 * var(--u)); padding: calc(19 * var(--u)) var(--edge) 0; }
 .categories { min-width: 0; }
-.section-head { display: flex; align-items: center; justify-content: space-between; height: calc(30 * var(--u)); padding-right: calc(12 * var(--u)); }
+.section-head { display: flex; align-items: center; justify-content: space-between; height: calc(36 * var(--u)); }
 .section-head h2 { font-size: calc(26 * var(--u)); font-weight: 700; letter-spacing: -.02em; }
-.section-head a { display: flex; align-items: center; gap: .4em; white-space: nowrap; color: var(--pink-text); font-size: max(13px, calc(17 * var(--u))); font-weight: 600; }
-.section-head a .icon { width: 1.15em; height: 1.15em; transition: transform .2s; }
-.section-head a:hover .icon { transform: translateX(4px); }
-.tiles { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: calc(10 * var(--u)); margin-top: calc(12 * var(--u)); }
+.section-head .rail-arrows button { width: calc(36 * var(--u)); height: calc(36 * var(--u)); }
+/* Sıraya --n lövhə sığır: sonuncunun yarısı görünür ki, sıranın sürüşdüyü bilinsin. İç boşluq kölgə və qalxma üçündür */
+.tiles {
+  --n: 7.5; --gap: calc(10 * var(--u)); --pad: 6px; position: relative; display: grid; grid-auto-flow: column; gap: var(--gap);
+  grid-auto-columns: calc((100% - 6.5 * var(--gap)) / var(--n));
+  margin: calc(12 * var(--u) - var(--pad)) calc(-1 * var(--pad)) calc(-1 * var(--pad)); padding: var(--pad); scroll-padding-inline: var(--pad);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
+}
+.tiles li { min-width: 0; scroll-snap-align: start; }
 .tile {
   height: calc(102 * var(--u)); padding: calc(8 * var(--u)) calc(7 * var(--u)) calc(7 * var(--u)); display: flex; flex-direction: column; align-items: center;
   border-radius: calc(22 * var(--u)); background: var(--card); box-shadow: var(--card-edge); text-align: center;
@@ -303,11 +309,15 @@ img { display: block; }
   .perks .icon { width: 26px; height: 26px; }
 
   .services { padding: 20px 24px 0; grid-template-columns: 1fr 1fr; }
+  /* Beş kart iki sütunda: sonuncu bütün eni tutur */
+  .services .card:last-child { grid-column: 1 / -1; }
   .card { height: 194px; }
   .card h2 { font-size: 27px; }
 
   .middle { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 28px 24px 0; }
-  .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+  .section-head { height: 40px; }
+  .section-head .rail-arrows button { width: 40px; height: 40px; }
+  .tiles { --n: 6.5; --gap: 14px; --pad: 24px; grid-auto-columns: calc((100% - 5.5 * var(--gap)) / var(--n)); margin-block: 4px 0; padding-block: 8px 10px; }
   .tile { height: 112px; }
   .banner { height: auto; min-height: 200px; }
   .banner p { padding-top: 40px; font-size: 26px; line-height: 30px; }
@@ -361,11 +371,7 @@ img { display: block; }
   .middle { padding: 28px 16px 0; }
   .section-head { height: auto; padding: 0; gap: 12px; }
   .section-head h2 { font-size: 21px; }
-  .section-head a { font-size: 14px; }
-  .tiles {
-    display: flex; gap: 10px; margin: 6px -16px 0; padding: 8px 16px 18px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-left: 16px;
-  }
-  .tiles li { flex: 0 0 104px; scroll-snap-align: start; }
+  .tiles { --gap: 10px; --pad: 16px; grid-auto-columns: 104px; margin-top: 6px; padding-block: 8px 18px; }
   .banner { min-height: 170px; }
   .banner > img { object-position: 28% bottom; }
   .banner p { padding: 26px 0 0 20px; font-size: 22px; line-height: 27px; }

@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type PointerEvent, type Ref } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties, type PointerEvent, type Ref, type RefObject } from "react";
 import { money } from "@/lib/format";
 import { DEMO } from "@/lib/heroes";
-import { BONUS_RATE, EXTRA, LEMONS, LEMON_BONUS, PER_MANAT, PRICE, REGROW, RIPE, artOf, bonusMoney, careProblem, isRipe, lemonsOf, progressOf, saplingProblem, stageOf, type Care, type Garden } from "@/lib/lomiozio";
-import { buySapling, giveCare, harvest, orderDelivered, plant, resetGarden, useGarden, waterTree } from "@/lib/lomiozioStore";
+import { BONUS_RATE, BOOST, EXTRA, LEMONS, LIM_BONUS, PER_MANAT, PRICE, REGROW, RIPE, WATERS, artOf, bonusMoney, careProblem, isRipe, isThirsty, lemonsOf, progressOf, saplingProblem, stageOf, type Care, type Garden } from "@/lib/lomiozio";
+import { clearBackdrop, setBackdrop, useBackdrop } from "@/lib/lomiozioFon";
+import { buySapling, giveCare, harvest, nextDay, orderDelivered, plant, resetGarden, spendLim, useGarden, waterTree } from "@/lib/lomiozioStore";
 import { pouring } from "@/lib/pouring";
 import { wateringCan, type WateringCan } from "@/lib/watering";
+import Icon from "./Icon";
 import css from "./Lomiozio.module.css";
 import Sapling, { type SaplingHandle } from "./Sapling";
 import ui from "./ui.module.css";
@@ -17,13 +19,32 @@ const DEMO_ORDER = 30;
 
 /** Limonların ripe10.webp-dəki yeri, şəklin faizi ilə: soldan, yuxarıdan. Yetişmiş limonlar şəklin özündədir, bunlar yalnız düşəndə görünür. */
 const spots = [[25.1, 23.7], [39.8, 16], [61.4, 17.6], [76.4, 25.1], [49.2, 26.6], [32, 35.4], [65.3, 34.6], [46.8, 40.5], [78, 35.8], [18.8, 31.8]];
-const Falling = ({ count, onEnd }: { count: number; onEnd: () => void }) => (
-  <span className={css.lemons}>
-    {spots.slice(0, count).map(([x, y], i) => (
-      <img key={i} src={art("lemon")} alt="" style={{ left: `${x}%`, top: `${y}%`, "--i": i } as CSSProperties} onAnimationEnd={i === count - 1 ? onEnd : undefined} />
-    ))}
-  </span>
-);
+/** Limonlar taxtaya düşür, oradan lim sayğacına (purse) uçur. onLand hər limon üçün bir dəfə çağırılır. */
+function Falling({ count, purse, onLand }: { count: number; purse: RefObject<HTMLElement | null>; onLand: () => void }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const land = useRef(onLand);
+  useEffect(() => { land.current = onLand; });
+  useEffect(() => {
+    const tree = box.current!.getBoundingClientRect(), to = purse.current!.querySelector("img")!.getBoundingClientRect();
+    const flights = [...box.current!.children].map((lemon, i) => {
+      const r = lemon.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const at = (dx: number, dy: number, size = 1) => `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(${size})`;
+      const ground = tree.top + tree.height * 0.87 - y;
+      const flight = lemon.animate([
+        { transform: at(0, 0), easing: "cubic-bezier(.5, 0, .9, .6)" },
+        { transform: at(0, ground), offset: 0.3, easing: "ease-out" },
+        { transform: at(0, ground - tree.height * 0.05), offset: 0.38, easing: "ease-in" },
+        { transform: at(0, ground), offset: 0.46 },
+        { transform: at(0, ground), offset: 0.52, easing: "cubic-bezier(.5, 0, .3, 1)" },
+        { transform: at(to.left + to.width / 2 - x, to.top + to.height / 2 - y, to.width / r.width) },
+      ], { duration: 1900, delay: i * 90, fill: "both" });
+      flight.onfinish = () => land.current();
+      return flight;
+    });
+    return () => flights.forEach((f) => f.cancel());
+  }, [purse]);
+  return <span ref={box} className={css.lemons}>{spots.slice(0, count).map(([x, y], i) => <img key={i} src={art("lemon")} alt="" style={{ left: `${x}%`, top: `${y}%` }} />)}</span>;
+}
 
 /** Yüklənmiş şəkillər yaddaşda qalır ki, animasiya klikdən sonra gözləməsin */
 const images = new Map<string, HTMLImageElement>();
@@ -53,8 +74,9 @@ type CanHandle = { pour: () => void; stop: () => void };
 /**
  * Susəpən (lib/watering.ts): tutub dibçəyə tərəf çəkəndə qalxıb su tökür, buraxanda yerinə qayıdır. Toxunanda, klaviatura və ya düymə ilə (ref.pour) özü sulayır.
  * dry: torpağa tökülən gübrə və ya vitamin (lib/pouring.ts). Şəkillər açılmasa, sulama animasiyasız olur.
+ * own: arxada müştərinin şəklidir. thirsty: ağac bu gün sulanmayıb.
  */
-function Can({ dry, onWater, onReady, ref }: { dry: Care | null; onWater: () => void; onReady: () => void; ref: Ref<CanHandle> }) {
+function Can({ dry, own, thirsty, onWater, onReady, ref }: { dry: Care | null; own: boolean; thirsty: boolean; onWater: () => void; onReady: () => void; ref: Ref<CanHandle> }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [can, setCan] = useState<WateringCan | null>(null);
   const [used, setUsed] = useState(false);
@@ -72,6 +94,9 @@ function Can({ dry, onWater, onReady, ref }: { dry: Care | null; onWater: () => 
     }, () => {});
     return () => { gone = true; made?.stop(); };
   }, []);
+
+  // Fon dəyişən kadrda susəpən itib qayıtmasın deyə, ekrana çıxmazdan əvvəl
+  useLayoutEffect(() => { can?.backdrop(own); }, [can, own]);
 
   /** Səhifə açılanda torpaqda olan gübrə yenidən tökülmür */
   const opened = useRef(false);
@@ -120,7 +145,7 @@ function Can({ dry, onWater, onReady, ref }: { dry: Care | null; onWater: () => 
       <canvas ref={canvas} className={css.water} aria-hidden="true" />
       {can && (
         <button type="button" className={css.can} aria-label="Susəpənlə sula" onPointerDown={down} onPointerMove={move} onPointerUp={(e) => up(e, true)} onPointerCancel={(e) => up(e, false)} onClick={(e) => { if (!e.detail) pour(); }}>
-          {(dry || !used) && !away && <span aria-hidden="true" data-dry={!!dry || undefined}>{dry ? "Dibçəyə çəkin" : "Tutub sulayın"}</span>}
+          {(dry || thirsty || !used) && !away && <span aria-hidden="true" data-dry={!!dry || undefined}>{dry ? "Dibçəyə çəkin" : "Tutub sulayın"}</span>}
         </button>
       )}
     </>
@@ -128,27 +153,36 @@ function Can({ dry, onWater, onReady, ref }: { dry: Care | null; onWater: () => 
 }
 
 const cares: { id: Care; name: string; text: string }[] = [
-  { id: "gubre", name: "Gübrə", text: "Ağacı bir pillə böyüdür." },
-  { id: "vitamin", name: "Vitamin", text: "Məhsula bir limon əlavə edir." },
+  { id: "gubre", name: "Gübrə", text: `Böyüməni ${BOOST.gubre} sulama qədər sürətləndirir.` },
+  { id: "vitamin", name: "Vitamin", text: `Böyüməni ${BOOST.vitamin} sulama qədər sürətləndirir və bir limon əlavə edir.` },
 ];
 /** Sulayandan sonra çıxan yazı */
-const effect = { gubre: "Ağac böyüdü!", vitamin: "+1 limon" };
+function watered(g: Garden) {
+  if (g.tree !== "planted") return "Torpaq sulandı!";
+  if (isRipe(g)) return "Ağac sulandı!";
+  const { care, moved, grew } = waterTree();
+  if (!moved) return "Ağac bu gün artıq sulanıb";
+  if (care === "vitamin") return grew ? "+1 limon, ağac böyüdü!" : "+1 limon";
+  return grew ? "Ağac böyüdü!" : "Ağac sulandı, böyüyür!";
+}
 
 const rules = [
   `Çatdırılan sifarişdə xərclədiyiniz hər manata ${PER_MANAT} bonus verilir.`,
   "Fidan əkiləndən sonra hər çatdırılan sifariş bir gübrə və bir vitamin almağa imkan verir.",
-  "Gübrə və vitamin ağacı sulayandan sonra təsir edir. Sulamaq üçün susəpəni tutub dibçəyə tərəf çəkin. Su pulsuzdur, ağacı istədiyiniz vaxt sulaya bilərsiniz.",
-  `${RIPE} gübrədən sonra ${LEMONS} limon yetişir. Vitaminlə ${LEMONS + EXTRA} limona qədər yığmaq olar.`,
-  `Hər limon ${LEMON_BONUS} bonusdur. Limonlar yığılandan sonra ağac yenidən məhsul verir: bunun üçün ${RIPE - REGROW} gübrə kifayətdir.`,
+  "Ağac sulandıqca böyüyür. Sulamaq üçün susəpəni tutub dibçəyə tərəf çəkin. Su pulsuzdur, amma böyüməyə gündə bir sulama sayılır.",
+  `Gübrə və vitamin böyüməni sürətləndirir: gübrə ${BOOST.gubre} sulamanı, vitamin ${BOOST.vitamin} sulamanı əvəz edir. Onlar ağacı sulayandan sonra təsir edir.`,
+  `${RIPE * WATERS} sulamadan sonra ${LEMONS} limon yetişir. Vitaminlə ${LEMONS + EXTRA} limona qədər yığmaq olar.`,
+  `Yığılan hər limon 1 lim kimi saxlanır. 1 lim ${LIM_BONUS} bonusdur, istədiyiniz vaxt bonusa çevirə bilərsiniz.`,
+  `Limonlar yığılandan sonra ağac yenidən məhsul verir: bunun üçün ${(RIPE - REGROW) * WATERS} sulama kifayətdir.`,
   `${BONUS_RATE} bonus 1 manatdır. Bonusu səbətdə endirim kimi də işlədə bilərsiniz.`,
 ];
 
 function headline(g: Garden): [string, string] {
   if (g.tree === "none") return ["Dibçəyiniz boşdur", "Bonusla limon fidanı alın və dibçəyə əkin."];
   if (g.tree === "bought") return ["Fidanınız hazırdır", "Fidanı tutub dibçəyə aparın və ya düyməni basın."];
-  if (g.dry) return ["İndi ağacı sulayın", `${g.dry === "gubre" ? "Gübrə torpaqdadır, ağac sulayandan sonra böyüyəcək." : "Vitamin torpaqdadır, limon sulayandan sonra əlavə olunacaq."} Susəpəni dibçəyə tərəf çəkin və ya düyməni basın.`];
-  if (isRipe(g)) return [stageOf(g), `${lemonsOf(g)} limon yığıb ${lemonsOf(g) * LEMON_BONUS} bonus qazanın.`];
-  return [stageOf(g), `Limonların yetişməsinə ${progressOf(g).left} gübrə qalıb. Hazırda ${lemonsOf(g)} limon gözlənilir.`];
+  if (g.dry) return ["İndi ağacı sulayın", `${g.dry === "gubre" ? "Gübrə torpaqdadır, ağac sulayandan sonra böyüyəcək." : "Vitamin torpaqdadır, sulayandan sonra təsir edəcək."} Susəpəni dibçəyə tərəf çəkin və ya düyməni basın.`];
+  if (isRipe(g)) return [stageOf(g), `${lemonsOf(g)} limon yığıb ${lemonsOf(g)} lim qazanın.`];
+  return [stageOf(g), `Limonların yetişməsinə ${progressOf(g).left} sulama qalıb, ${lemonsOf(g)} limon gözlənilir. ${isThirsty(g) ? "Ağac bu gün hələ sulanmayıb." : "Ağac bu gün sulanıb, sabah yenidən sulayın."}`];
 }
 
 function Buy({ image, name, text, price, problem, onBuy }: { image: string; name: string; text: string; price: number; problem: string | null; onBuy: () => void }) {
@@ -161,10 +195,32 @@ function Buy({ image, name, text, price, problem, onBuy }: { image: string; name
   );
 }
 
+/** Müştəri dibçəyin arxasına öz şəklini qoyur. Kamera düyməsi yalnız telefon və planşetdə görünür: Android-də şəkil seçimi kameranı təklif etməyə bilər. */
+function Backdrop({ photo, say }: { photo: string; say: (text: string) => void }) {
+  const pick = async (file?: File) => {
+    if (!file) return;
+    say("Şəkil hazırlanır…");
+    await load("taxta").decode().catch(() => {});
+    const result = await setBackdrop(file);
+    say({ saved: "Fon dəyişdi!", unsaved: "Fon dəyişdi, amma yadda saxlanmadı", failed: "Bu şəkil açılmadı. JPG və ya PNG seçin." }[result]);
+  };
+  const file = { type: "file", accept: "image/*", className: "sr", onChange: (e: ChangeEvent<HTMLInputElement>) => { pick(e.target.files?.[0]); e.target.value = ""; } };
+  return (
+    <>
+      <label><input {...file} aria-label="Fonu dəyiş" /><Icon name="pencil" /><span>Fonu dəyiş</span></label>
+      <label className={css.camera}><input {...file} capture="environment" aria-label="Kamera ilə şəkil çək" /><Icon name="camera" /><span>Şəkil çək</span></label>
+      {photo && <button type="button" onClick={clearBackdrop} aria-label="Şəkli sil"><Icon name="close" /><span>Şəkli sil</span></button>}
+    </>
+  );
+}
+
 export default function Lomiozio() {
   const g = useGarden();
+  const { photo } = useBackdrop();
   const [note, setNote] = useState({ n: 0, text: "" });
-  const [fallen, setFallen] = useState(0);
+  /** Yığılan limonlar: neçəsi düşdü, neçəsi hələ sayğaca çatmayıb */
+  const [fallen, setFallen] = useState({ count: 0, air: 0 });
+  const purse = useRef<HTMLParagraphElement>(null);
   const pot = useRef<HTMLDivElement>(null);
   const sapling = useRef<SaplingHandle>(null);
   const can = useRef<CanHandle>(null);
@@ -183,43 +239,52 @@ export default function Lomiozio() {
 
   const [title, text] = headline(g);
   const { all, done: passed } = progressOf(g);
-  const water = () => {
-    const care = waterTree();
-    say(care ? effect[care] : g.tree === "planted" ? "Ağac sulandı!" : "Torpaq sulandı!");
-  };
+  const thirsty = isThirsty(g);
   const pick = () => {
     const n = harvest();
     if (!n) return;
-    say(`${n} limon yığıldı: +${n * LEMON_BONUS} bonus`);
-    if (!still()) setFallen(n);
+    say(`${n} limon yığıldı: +${n} lim`);
+    if (!still()) setFallen({ count: n, air: n });
+  };
+  const land = () => {
+    setFallen(({ count, air }) => ({ count, air: air - 1 }));
+    purse.current?.animate([{ scale: 1.15 }, { scale: 1 }], 220);
   };
 
   return (
     <>
       <div className={css.garden}>
-        <div className={css.scene}>
+        <div className={css.scene} data-photo={!!photo || undefined}>
+          {photo && <img className={css.photo} src={photo} alt="" />}
           <div ref={pot} className={css.plant}>
             <Plant image={image} beat={note.n} alt={g.tree !== "planted" ? "Boş dibçək" : isRipe(g) ? "Dibçəkdə limonları yetişmiş ağac" : `Dibçəkdə: ${stageOf(g).toLocaleLowerCase("az")}`} />
             {g.tree === "bought" && <span className={css.target} />}
-            <Can ref={can} dry={g.dry} onWater={water} onReady={() => say("İndi ağacı sulayın")} />
-            {fallen > 0 && <Falling count={fallen} onEnd={() => setFallen(0)} />}
+            <Can ref={can} dry={g.dry} own={!!photo} thirsty={thirsty} onWater={() => say(watered(g))} onReady={() => say("İndi ağacı sulayın")} />
+            {fallen.air > 0 && <Falling count={fallen.count} purse={purse} onLand={land} />}
           </div>
           {g.tree === "bought" && <Sapling ref={sapling} pot={pot} onPlant={() => { plant(); say("Fidan əkildi!"); }} onMiss={() => say("Fidanı dibçəyin üstündə buraxın")} />}
+          <div className={css.bar}>
+            <Backdrop photo={photo} say={say} />
+            <p ref={purse} className={css.lim}><img src={art("lemon")} alt="" /><b>{g.lim - fallen.air}</b> lim</p>
+          </div>
           <p className={css.note} role="status">{note.text && <span key={note.n}>{note.text}</span>}</p>
         </div>
 
         <div className={css.side}>
-          <p className={css.bonus}><span>Bonusunuz{g.bonus > 0 && <small>Səbətdə {money(bonusMoney(g.bonus))} endirim</small>}</span><b>{g.bonus}</b></p>
+          <div className={css.bonus}>
+            <p>Bonusunuz{g.bonus > 0 && <small>Səbətdə {money(bonusMoney(g.bonus))} endirim</small>}</p><b>{g.bonus}</b>
+            {g.lim > 0 && !fallen.air && <button type="button" onClick={() => { say(`+${g.lim * LIM_BONUS} bonus`); spendLim(); }}>{g.lim} limi {g.lim * LIM_BONUS} bonusa çevir</button>}
+          </div>
           <section className={ui.panel}>
             <h2>{title}</h2>
             <p className={css.text}>{text}</p>
             {g.tree === "planted" && (
-              <span className={css.meter} role="img" aria-label={`Keçilən pillə: ${passed}, cəmi: ${all}`}>
-                {Array.from({ length: all }, (_, i) => <i key={i} data-on={i < passed || undefined} />)}
+              <span className={css.meter} role="img" aria-label={`Keçilən pillə: ${Math.floor(passed)}, cəmi: ${all}`}>
+                {Array.from({ length: all }, (_, i) => <i key={i} style={{ "--k": Math.min(1, Math.max(0, passed - i)) } as CSSProperties} />)}
               </span>
             )}
             {g.tree === "bought" && <button type="button" className={`${ui.btn} ${css.main}`} onClick={() => sapling.current?.plant()}>Dibçəyə ək</button>}
-            {g.dry && <button type="button" className={`${ui.btn} ${css.main}`} onClick={() => can.current?.pour()}>Ağacı sula</button>}
+            {(g.dry || thirsty) && <button type="button" className={`${ui.btn} ${css.main}`} onClick={() => can.current?.pour()}>Ağacı sula</button>}
             {isRipe(g) && <button type="button" className={`${ui.btn} ${css.main}`} onClick={pick}>Limonları yığ</button>}
             {g.tree === "none" && (
               <ul className={css.shop}>
@@ -239,7 +304,8 @@ export default function Lomiozio() {
             <div className={css.demo}>
               <p><b>Nümunə rejimi.</b> Sifariş vermədən ağacın necə böyüdüyünə baxa bilərsiniz.</p>
               <button type="button" className={ui.ghost} onClick={() => orderDelivered(DEMO_ORDER)}>{DEMO_ORDER} manatlıq sifariş əlavə et</button>
-              <button type="button" className={ui.link} onClick={() => { resetGarden(); can.current?.stop(); setNote({ n: 0, text: "" }); }}>Yenidən başla</button>
+              {planted && !isRipe(g) && !thirsty && <button type="button" className={ui.ghost} onClick={nextDay}>Növbəti günə keç</button>}
+              <button type="button" className={ui.link} onClick={() => { resetGarden(); can.current?.stop(); setFallen({ count: 0, air: 0 }); setNote({ n: 0, text: "" }); }}>Yenidən başla</button>
             </div>
           )}
         </div>

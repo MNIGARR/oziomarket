@@ -1,5 +1,5 @@
-import { EXTRA, LEMON_BONUS, NEW, PER_MANAT, PRICE, REGROW, RIPE, careProblem, isRipe, lemonsOf, saplingProblem, type Care, type Garden } from "./lomiozio";
-import { persist, whole } from "./persist";
+import { BOOST, EXTRA, LIM_BONUS, NEW, PER_MANAT, PRICE, REGROW, RIPE, WATERS, careProblem, isRipe, isThirsty, lemonsOf, saplingProblem, today, type Care, type Garden } from "./lomiozio";
+import { persist, str, whole } from "./persist";
 
 /**
  * Server hələ yoxdur: bonus və ağac bu brauzerdə saxlanır.
@@ -9,10 +9,13 @@ const { get, set, use } = persist<Garden>("ozio-lomiozio", NEW, (saved) => ({
   bonus: whole(saved.bonus),
   tree: saved.tree === "bought" || saved.tree === "planted" ? saved.tree : "none",
   grown: Math.min(RIPE, whole(saved.grown)),
+  drops: whole(saved.grown) < RIPE ? Math.min(WATERS - 1, whole(saved.drops)) : 0,
+  watered: str(saved.watered),
   fed: Math.min(EXTRA, whole(saved.fed)),
   gubre: whole(saved.gubre),
   vitamin: whole(saved.vitamin),
   dry: saved.tree === "planted" && whole(saved.grown) < RIPE && (saved.dry === "gubre" || saved.dry === "vitamin") ? saved.dry : null,
+  lim: whole(saved.lim),
   harvests: whole(saved.harvests),
 }));
 
@@ -46,20 +49,35 @@ export function giveCare(care: Care) {
   return true;
 }
 
-/** Ağac sulandı. Torpaqda gübrə və ya vitamin vardısa, işə düşür və qaytarılır */
+/**
+ * Ağac sulandı: günün ilk sulaması və torpaqdakı gübrə və ya vitamin onu böyüdür.
+ * care: işə düşən qulluq. moved: böyüməyə sayıldı. grew: yeni pilləyə keçdi.
+ */
 export function waterTree() {
-  const g = get();
-  if (g.dry) set({ dry: null, ...(g.dry === "gubre" ? { grown: g.grown + 1 } : { fed: g.fed + 1 }) });
-  return g.dry;
+  const g = get(), thirsty = isThirsty(g), care = g.dry;
+  const gain = (thirsty ? 1 : 0) + (care ? BOOST[care] : 0);
+  if (!gain) return { care, moved: false, grew: false };
+  const total = Math.min(RIPE * WATERS, g.grown * WATERS + g.drops + gain), grown = Math.floor(total / WATERS);
+  set({ grown, drops: total % WATERS, dry: null, fed: g.fed + (care === "vitamin" ? 1 : 0), ...(thirsty && { watered: today() }) });
+  return { care, moved: true, grew: grown > g.grown };
 }
 
-/** Yığılan limonların sayını qaytarır */
+/** Limonlar lim kimi saxlanır. Yığılanların sayını qaytarır */
 export function harvest() {
   const g = get();
   if (!isRipe(g)) return 0;
   const lemons = lemonsOf(g);
-  set({ bonus: g.bonus + lemons * LEMON_BONUS, grown: REGROW, fed: 0, harvests: g.harvests + 1 });
+  set({ lim: g.lim + lemons, grown: REGROW, drops: 0, fed: 0, harvests: g.harvests + 1 });
   return lemons;
 }
+
+/** Bütün lim bonusa çevrilir */
+export function spendLim() {
+  const g = get();
+  set({ lim: 0, bonus: g.bonus + g.lim * LIM_BONUS });
+}
+
+/** Nümunə rejimi: ağacı gözləmədən yenidən sulamaq olur */
+export const nextDay = () => set({ watered: "" });
 
 export const resetGarden = () => set(NEW);

@@ -103,35 +103,23 @@ for row in [
 ]:
     render("pizza", *row)
 
-# Additional sauces and a folded, crimped calzone.
+# Additional sauces.
 for name, rgb in [("sari", (235, 166, 47)), ("baffalo", (210, 70, 21)),
-                  ("cili", (192, 42, 16)), ("avokado", (137, 177, 51)),
-                  ("bagli", (218, 139, 61))]:
+                  ("cili", (192, 42, 16)), ("avokado", (137, 177, 51))]:
     reset(6)
     bpy.context.scene.cycles.device = "CPU"
     bpy.context.scene.cycles.use_denoising = False
     mat = surface(name, rgb)
     burger = name == "avokado"
-    if name == "bagli":
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=150, ring_count=72)
-        dough = bpy.context.object
-        dough.data.materials.append(mat)
-        for v in dough.data.vertices:
-            x, y, z = v.co
-            v.co = (14*x, 9*y + 5*x*x, 2.45 + z*2.4 + .12*math.cos(24*x)*math.sin(17*y))
-        for i in range(41):
-            a = math.pi * i / 40
-            piece("box", (1.6, 1.8, .8), (14*math.cos(a), 5*math.cos(a)**2-9*math.sin(a), 1.65), a+.55, mat)
-    else:
-        bpy.ops.mesh.primitive_cylinder_add(vertices=200, radius=1, depth=.2)
-        ob = bpy.context.object
-        ob.data.materials.append(mat)
-        for v in ob.data.vertices:
-            a = math.atan2(v.co.y, v.co.x)
-            r = (5.65 if burger else 12.85) + .13*math.cos(13*a) + .1*math.sin(23*a)
-            v.co.x *= r
-            v.co.y *= r
-            v.co.z += .11 if burger else .9
+    bpy.ops.mesh.primitive_cylinder_add(vertices=200, radius=1, depth=.2)
+    ob = bpy.context.object
+    ob.data.materials.append(mat)
+    for v in ob.data.vertices:
+        a = math.atan2(v.co.y, v.co.x)
+        r = (5.65 if burger else 12.85) + .13*math.cos(13*a) + .1*math.sin(23*a)
+        v.co.x *= r
+        v.co.y *= r
+        v.co.z += .11 if burger else .9
     light((-34, -46, 62), (0, 0, 1), (46, 46), 5.6)
     light((52, -40, 22), (0, 0, 1), (40, 50), 2.1)
     if burger:
@@ -139,23 +127,6 @@ for name, rgb in [("sari", (235, 166, 47)), ("baffalo", (210, 70, 21)),
     else:
         camera(31, (0, 0, .6), dist=105, lens=100)
     shoot(os.path.join(out, "burger" if burger else "pizza", name + ".png"), 1120, 747)
-
-# A plate covers the round pizza shadow below the folded dough.
-reset(5)
-bpy.context.scene.cycles.device = "CPU"
-bpy.context.scene.cycles.use_denoising = False
-light((-40, -40, 65), (0, 0, 1), (50, 50), 5.6)
-light((40, 50, 65), (0, 0, 1), (40, 50), 3)
-camera(31, (0, 0, .6), dist=105, lens=100)
-bpy.ops.mesh.primitive_cylinder_add(vertices=160, radius=16.8, depth=.52)
-plate = bpy.context.object
-plate.data.materials.append(plain("ceramic", lin(240, 235, 220)))
-bevel = plate.modifiers.new("rim", "BEVEL")
-bevel.width = .25
-bevel.segments = 5
-bpy.ops.mesh.primitive_torus_add(major_radius=16.3, minor_radius=.32, location=(0, 0, .45))
-bpy.context.object.data.materials.append(plain("rim", lin(239, 236, 221)))
-shoot(os.path.join(out, "pizza", "qab.png"), 1120, 747)
 
 # A fillet used as the lid needs direct light without the bun's occlusion.
 import burger as burger_model

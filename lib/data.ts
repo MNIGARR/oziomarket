@@ -13,6 +13,7 @@ export const services: Service[] = [
   { id: "marketplace", href: "/marketplace", name: "Mağazalar", cardIcon: "cartfill", description: "Ərzaq, elektronika, geyim, ev və daha çox" },
   { id: "restoranlar", href: "/restoranlar", name: "Restoranlar", cardIcon: "fork", description: "KFC, McDonald's, dönər, pizza və digər restoranlar" },
   { id: "organic", href: "/#organic", name: "Orqanik", cardIcon: "leaf", description: "Təbii və ekoloji təmiz məhsullar" },
+  { id: "kuryer", href: "/kuryer", name: "Kuryer", cardIcon: "moped", description: "Kuryer olmaq, kuryerin işi, qazancı və qeydiyyat" },
   { id: "recipes", href: "/reseptler", name: "Reseptlər", cardIcon: "chef", description: "Viral reseptlər və reseptə uyğun məhsul sifarişi" },
 ];
 

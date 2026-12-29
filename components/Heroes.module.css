@@ -13,8 +13,11 @@
 /* Ana səhifədə qonşu bölmələrlə eyni kənar boşluq */
 .home { padding: calc(30 * var(--u)) var(--edge) 0; }
 .crew { display: flex; align-items: center; padding: 1.4rem 0; }
-.crew .face { width: clamp(120px, 12cqw, 176px); rotate: var(--tilt); }
-.crew .face + .face { margin-left: -1.5rem; }
+.crew .face { width: clamp(104px, 12cqw, 176px); rotate: var(--tilt); }
+/* Ana səhifədə lövhə dardır, kartlar başlığa dəyməsin */
+@media (min-width: 761px) { .head[data-home] .crew .face { width: clamp(104px, 10.8cqw, 160px); } }
+/* Qonşu kart adın üstünü örtməsin */
+.crew .face + .face { margin-left: -.35rem; }
 .crew .face:nth-child(1) { --tilt: -7deg; translate: 0 8px; }
 .crew .face:nth-child(2) { --tilt: -2deg; }
 .crew .face:nth-child(3) { --tilt: 3deg; }
@@ -23,14 +26,11 @@
 /* Siyahı: solda kart, sağda onun şərti və üstünlüyü */
 .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); gap: 16px; margin-top: 16px; }
 .item { --surface: var(--card); --surface-hover: var(--card-btn); --line: var(--card-line); min-width: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 1.3rem; padding: 1.1rem; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
-.unknown {
-  display: grid; place-items: center; align-self: center; aspect-ratio: 406 / 496;
-  color: #fff4ce; font-size: clamp(38px, 6vw, 76px); font-weight: 900;
-  text-shadow: 0 0 18px #ff558a; border: 2px solid #edbd7c; border-radius: 9%;
-  background: radial-gradient(circle at center, #b41b64, transparent 57%),
-    repeating-conic-gradient(#ffffff08 0 8deg, transparent 8deg 18deg), #3d0a1c;
-  box-shadow: inset 0 0 0 5px #3d0a1c, inset 0 0 0 6px #ffdfab88;
-}
+/* Açılmamış kart: boz, üstündə qıfıl */
+.locked { position: relative; display: block; align-self: start; }
+.locked .face { filter: grayscale(1) contrast(.8); opacity: .6; }
+.locked i { position: absolute; left: 50%; top: 45%; translate: -50% -50%; display: grid; place-items: center; width: 40%; aspect-ratio: 1; border-radius: 50%; background: #4b484a; color: #fff; box-shadow: 0 0 0 4px rgb(255 255 255 / .85), 0 6px 18px rgb(0 0 0 / .3); }
+.locked svg { width: 54%; height: 54%; }
 .item > div { display: flex; flex-direction: column; gap: .6rem; }
 .item > .face { align-self: start; }
 .item .gain { font-size: 17px; font-weight: 700; line-height: 1.35; color: var(--pink-text); text-wrap: pretty; }
@@ -58,7 +58,7 @@
 /* Kartın üzü: çərçivə şəklin içindədir, adın yeri faizlə lövhəyə düşür */
 .face { position: relative; display: block; width: 100%; container-type: inline-size; }
 .face img { width: 100%; height: auto; }
-.face b { position: absolute; left: 34.5%; right: 11%; top: 82%; height: 11.5%; display: grid; place-items: center; font-size: 7.9cqw; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; color: #fff; }
+.face b { position: absolute; left: 28.5%; right: 7%; top: 80.7%; height: 17%; display: grid; place-items: center; font-size: 9.2cqw; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; color: #4a0a20; }
 
 /* Sandığın açılması */
 .stage { position: relative; display: grid; justify-items: center; overflow: hidden; height: min(660px, 88dvh); background: radial-gradient(circle at 50% 46%, #b01a4c, #4a0a20 62%, #22060f); color: #fff; }
@@ -78,7 +78,7 @@
 .spin { position: relative; transform-style: preserve-3d; animation: spin 2.2s .95s ease-in-out both; }
 .spin > * { backface-visibility: hidden; }
 .spin .face { transform: rotateY(180deg); }
-.back { position: absolute; inset: 0; display: grid; place-items: center; clip-path: polygon(0 7.5%, 7% 1.5%, 93% 1.5%, 100% 7.5%, 100% 93.5%, 93% 99.5%, 7% 99.5%, 0 93.5%); background: radial-gradient(circle, #e01a6f, #8a0c43); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .5), inset 0 0 0 12px rgb(255 255 255 / .1); }
+.back { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 13.2% / 10.3%; background: radial-gradient(circle, #e01a6f, #8a0c43); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .5), inset 0 0 0 12px rgb(255 255 255 / .1); }
 .back svg { width: 64%; aspect-ratio: 1432 / 638; fill: #fff; }
 .won { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 1.4rem 1.4rem; text-align: center; }
 .won > * { animation: up .4s both; }
@@ -118,7 +118,7 @@
   .head { grid-template-columns: 1fr; gap: 0; padding: 0 1.4rem; background-position: 50% 30px, 0 0; background-size: 720px 304px, auto; }
   .head > div { padding: 1.6rem 0 .8rem; }
   .crew { justify-content: center; padding: .6rem 0 1.6rem; }
-  .crew .face { width: 27%; }
+  .crew .face { width: 25.5%; }
   .item { grid-template-columns: 130px minmax(0, 1fr); gap: 1rem; padding: .9rem; }
   .strip { grid-template-columns: 60px minmax(0, 1fr); padding: .8rem 1.1rem 1rem; }
   .strip > :is(a, button) { grid-column: 1 / -1; }
@@ -145,7 +145,7 @@
 .spark:nth-child(3n) { width: 7px; border-radius: 50%; clip-path: none; }
 @media (prefers-reduced-motion: no-preference) {
   .stage .rise { filter: drop-shadow(0 0 17px var(--aura)); }
-  .spin .face::after { content: ""; position: absolute; inset: 2% 1%; border-radius: 9%; pointer-events: none; background: linear-gradient(112deg, transparent 40%, #fff4 46%, #fffd 50%, transparent 58%) 100% 0 / 350% 100%; animation: glint .86s 2.72s both; }
+  .spin .face::after { content: ""; position: absolute; inset: 0; border-radius: 13.2% / 10.3%; pointer-events: none; background: linear-gradient(112deg, transparent 40%, #fff4 46%, #fffd 50%, transparent 58%) 100% 0 / 350% 100%; animation: glint .86s 2.72s both; }
 }
 @keyframes glint { to { background-position: 0 0; } }
 @keyframes pillar {
@@ -164,6 +164,7 @@
   background: url("/heroes/samuray.webp") 0 0 / 300% 200% no-repeat;
   clip-path: polygon(0 7%, 9% 0, 91% 0, 100% 7%, 100% 93%, 91% 100%, 9% 100%, 0 93%);
 }
+.spin:has(.samurai) .back { border-radius: 0; clip-path: polygon(0 7%, 9% 0, 91% 0, 100% 7%, 100% 93%, 91% 100%, 9% 100%, 0 93%); }
 .stage[data-hero="samuray"] { --aura: #ff378b; }
 .slash { position: absolute; inset: 0; width: 100%; overflow: visible; pointer-events: none; opacity: 0; filter: drop-shadow(0 0 4px #ff308c) drop-shadow(0 0 10px #ff0075); }
 .again { color: white; font-weight: 700; padding: .75rem; margin-right: .5rem; }

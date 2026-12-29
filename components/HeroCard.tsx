@@ -6,7 +6,7 @@ export const Face = ({ hero: h }: { hero: Hero }) => h.id === "samuray" ? (
   <span className={`${css.face} ${css.samurai}`} role="img" aria-label={h.name} />
 ) : (
   <span className={css.face}>
-    <img src={`/heroes/${h.id}.webp`} alt="" width={406} height={496} />
+    <img src={`/heroes/${h.id}.webp`} alt="" width={410} height={522} />
     <b>{h.name}</b>
   </span>
 );

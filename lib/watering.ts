@@ -83,6 +83,8 @@ export function wateringCan(canvas: HTMLCanvasElement, sheet: HTMLImageElement, 
   const jets: Drop[][] = holes.map(() => []);
   let bits: Drop[] = [], rings: { at: [number, number]; age: number }[] = [];
   let wet = 0, owed = 0, puddle = [52, -6];
+  /** Fonda susəpən yoxdur (arxada müştərinin şəklidir): yerində duranda da kətanda çəkilir */
+  let bare = false;
 
   /** Susəpənin yeri və kadrı */
   let at = spot(0), f = 0;
@@ -229,7 +231,7 @@ export function wateringCan(canvas: HTMLCanvasElement, sheet: HTMLImageElement, 
   const draw = () => {
     c.setTransform(scale, 0, 0, scale, -VIEW[0] * scale, -VIEW[1] * scale);
     c.clearRect(VIEW[0], VIEW[1], VIEW[2], VIEW[3]);
-    c.drawImage(gap, data.gap[0], data.gap[1]);
+    if (!bare) c.drawImage(gap, data.gap[0], data.gap[1]);
 
     if (wet > 0) {
       const [x, y] = project([puddle[0], puddle[1], SOIL]);
@@ -272,10 +274,11 @@ export function wateringCan(canvas: HTMLCanvasElement, sheet: HTMLImageElement, 
     pack?.pack(c, packT);
   };
 
-  /** Heç nə tərpənmir: kətan təmizlənir, fonda yerində duran susəpən görünür. Torpaqda dənə varsa, son kadr qalır. */
+  /** Heç nə tərpənmir: kətan təmizlənir, fonda yerində duran susəpən görünür. Torpaqda dənə varsa və ya fonda susəpən yoxdursa, son kadr qalır. */
   const rest = () => {
     id = before = 0;
     if (pack) return;
+    if (bare) return draw();
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, canvas.width, canvas.height);
   };
@@ -313,6 +316,11 @@ export function wateringCan(canvas: HTMLCanvasElement, sheet: HTMLImageElement, 
   };
 
   const can = {
+    backdrop(own: boolean) {
+      if (bare === own) return;
+      bare = own;
+      run();
+    },
     /** Gübrə və ya vitamin tökülür. settled: artıq torpaqdadır (səhifə yenidən açılıb) */
     sprinkle(next: Pack, settled: boolean) {
       [pack, packT, soaked, told] = [next, settled ? next.end : 0, 0, false];

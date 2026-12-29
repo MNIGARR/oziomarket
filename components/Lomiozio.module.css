@@ -18,6 +18,23 @@
 /* Dar ekranda susəpən görünsün deyə, səhnə bir az sola sürüşür. Fidan gözləyəndə yer ona lazımdır. */
 .scene { --shift: clamp(0px, var(--h) * .565 - 50cqw, var(--h) * .15); }
 .scene:has(.sapling) { --shift: 0px; }
+/* Müştərinin öz şəkli dənizin və şəhərin yerinə qoyulur, taxta qabaqda qalır (scripts/taxta.mjs) */
+.scene[data-photo]::before { background-image: url("/lomiozio/taxta.webp"); }
+.photo { position: absolute; z-index: -2; left: 0; top: 0; width: 100%; height: 82%; object-fit: cover; }
+/* Solda fon düymələri, sağda yığılmış lim */
+.bar { position: absolute; z-index: 3; inset: 14px 14px auto; display: flex; gap: 8px; pointer-events: none; }
+.bar > * { position: relative; display: flex; align-items: center; gap: .45rem; min-height: 44px; padding: 0 1.05rem; border-radius: 99px; background: #fff; color: #9c1249; font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 12px rgb(0 0 0 / .18); }
+.bar > :is(label, button) { cursor: pointer; pointer-events: auto; transition: background .2s; }
+.bar > :is(label, button):hover { background: #ffe9f1; }
+.bar > label:has(:focus-visible) { outline: 3px solid #9c1249; outline-offset: 2px; }
+.bar > .camera { display: none; }
+@media (pointer: coarse) { .bar > .camera { display: flex; } }
+/* Dar səhnədə hamısı bir sətrə sığsın deyə, düymələrin ikonu qalır */
+@container (max-width: 540px) { .bar :is(.camera, button) span, .scene[data-photo] .bar label span { display: none; } .bar > :is(label, button) { padding: 0 .8rem; } }
+@container (max-width: 345px) { .bar label span { display: none; } }
+.bar > .lim { gap: .3rem; margin-left: auto; padding: 0 1rem 0 .7rem; color: #3b2500; }
+.lim img { width: 26px; height: auto; }
+.lim b { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .scene::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35), inset 0 -60px 60px -50px rgb(70 30 5 / .35); pointer-events: none; }
 .plant { position: relative; height: 90%; aspect-ratio: 700 / 1080; translate: calc(var(--shift) * -1); transition: translate .6s; }
 .pop { position: absolute; inset: 0; transform-origin: 50% 91%; }
@@ -31,8 +48,9 @@
 .scene:has(.sapling) .can span { display: none; }
 /* Torpaqda gübrə su gözləyir: yazı dibçəyə tərəf çağırır */
 .can span[data-dry] { background: #9c1249; color: #fff; animation: pull 1.4s ease-in-out infinite; }
-/* Yığılanda düşən limonlar */
-.lemons img { position: absolute; width: 9.6%; height: auto; transform: translate(-50%, -50%); animation: fall 1.15s calc(var(--i) * 80ms) both; }
+/* Yığılanda düşən, sonra lim sayğacına uçan limonlar (Falling) */
+.lemons { position: absolute; z-index: 3; inset: 0; pointer-events: none; }
+.lemons img { position: absolute; width: 9.6%; height: auto; transform: translate(-50%, -50%); }
 /* Alınmış fidan (Sapling.tsx): saxsı dibçək yerində qalır, fidan əllə aparılır */
 .sapling { position: absolute; z-index: 1; left: 6%; bottom: 7%; height: 33%; aspect-ratio: 300 / 516; cursor: grab; touch-action: none; user-select: none; -webkit-touch-callout: none; animation: pop .6s cubic-bezier(.3, 1.5, .5, 1); transform-origin: 50% 100%; }
 .sapling:is([data-hand="held"], [data-hand="over"]) { cursor: grabbing; }
@@ -48,17 +66,18 @@
 .target { position: absolute; left: 23%; top: 62.6%; width: 54.2%; height: 10%; border: 3px dashed #fff; border-radius: 50%; opacity: 0; transition: opacity .2s, background .2s; pointer-events: none; }
 .scene:has([data-hand="held"], [data-hand="over"]) .target { opacity: 1; }
 .scene:has([data-hand="over"]) .target { border-style: solid; background: rgb(255 255 255 / .3); }
-.note { position: absolute; left: 0; right: 0; top: 16px; display: flex; justify-content: center; pointer-events: none; }
-.note span { padding: .5rem 1.2rem; border-radius: 99px; background: #fff; color: #9c1249; font-size: 1.125rem; font-weight: 700; box-shadow: 0 6px 18px rgb(0 0 0 / .2); animation: say 2.8s both; }
+.note { position: absolute; z-index: 3; left: 0; right: 0; top: 70px; display: flex; justify-content: center; pointer-events: none; }
+.note span { padding: .5rem 1.2rem; border-radius: 99px; background: #fff; color: #9c1249; font-size: 1.125rem; font-weight: 700; box-shadow: 0 6px 18px rgb(0 0 0 / .2); text-align: center; animation: say 2.8s both; }
 
 .side { display: grid; align-content: start; gap: 16px; min-width: 0; }
-.bonus { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 1.5rem; border-radius: 20px; background: #ffd23d; color: #3b2500; font-size: 1.125rem; font-weight: 600; }
+.bonus { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 1.5rem; border-radius: 20px; background: #ffd23d; color: #3b2500; font-size: 1.125rem; font-weight: 600; }
 .bonus small { display: block; font-size: 14px; font-weight: 500; }
 .bonus b { font-size: 34px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.bonus button { flex: 1 1 100%; min-height: 44px; margin-bottom: .2rem; border-radius: 99px; background: #3b2500; color: #fff; font-size: 1rem; font-weight: 700; }
+.bonus button:hover { background: #5a3a05; }
 .text { margin-top: .35rem; color: var(--muted); line-height: 1.4; text-wrap: pretty; }
 .meter { display: flex; gap: .35rem; margin-top: .9rem; }
-.meter i { flex: 1; height: 8px; border-radius: 99px; background: var(--line); }
-.meter i[data-on] { background: #6fbf3f; }
+.meter i { flex: 1; height: 8px; border-radius: 99px; background: linear-gradient(90deg, #6fbf3f calc(var(--k) * 100%), var(--line) 0); }
 .main { width: 100%; margin-top: 1.1rem; }
 .shop { margin-top: 1rem; }
 .shop li { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; gap: .9rem; padding: .9rem 0; border-top: 1px solid var(--line); }
@@ -80,7 +99,6 @@
 @keyframes pop { from { transform: scale(.95, .92); } }
 @keyframes pull { 50% { translate: -12px 0; } }
 @keyframes sway { 0%, 40%, 100% { rotate: 0deg; } 10%, 30% { rotate: 2.5deg; } 20% { rotate: -2.5deg; } }
-@keyframes fall { 0% { animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 55% { top: 87%; animation-timing-function: ease-out; } 68% { top: 82%; animation-timing-function: ease-in; } 80% { top: 87%; opacity: 1; } 100% { top: 87%; opacity: 0; } }
 @keyframes say { 0% { transform: translateY(14px); opacity: 0; } 10%, 80% { transform: none; opacity: 1; } to { opacity: 0; } }
 
 @media (max-width: 1239px) {
@@ -96,4 +114,4 @@
   .card p { max-width: 9em; }
 }
 @media (max-width: 420px) { .shop li { grid-template-columns: 52px minmax(0, 1fr) auto; gap: .7rem; } .pic { width: 52px; height: 52px; } .pic img { max-width: 42px; max-height: 42px; } }
-@media (prefers-reduced-motion: reduce) { .sapling, .tree, .can span, .lemons img, .note span { animation: none !important; } .tree, .clay, .plant, .scene::before { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sapling, .tree, .can span, .note span { animation: none !important; } .tree, .clay, .plant, .scene::before { transition: none !important; } }

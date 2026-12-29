@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { useStrip } from "@/lib/useStrip";
-import Icon from "./Icon";
+import RailArrows from "./RailArrows";
 
 type Props = { title: string; href?: string; size?: "wide" | "small"; featured?: boolean; children: ReactNode };
 
@@ -17,12 +17,7 @@ export default function Rail({ title, href, size, featured, children }: Props) {
       <div className="rail-head">
         <h2 id={id}>{title}</h2>
         {href && <Link href={href} aria-label={`${title}: hamısına bax`}>Hamısına bax</Link>}
-        {!(at.start && at.end) && (
-          <div className="rail-arrows">
-            <button type="button" onClick={() => move(-1)} disabled={at.start} aria-label={`${title}: geri`}><Icon name="arrow" /></button>
-            <button type="button" onClick={() => move(1)} disabled={at.end} aria-label={`${title}: irəli`}><Icon name="arrow" /></button>
-          </div>
-        )}
+        <RailArrows title={title} at={at} move={move} />
       </div>
       <ul className="rail-list" data-size={size} ref={strip} onScroll={measure}>{children}</ul>
     </section>

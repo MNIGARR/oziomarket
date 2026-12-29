@@ -13,20 +13,22 @@ const sorts: Record<string, { name: string; by: (a: Venue, b: Venue) => number }
   reytinq: { name: "Reytinqi yüksək", by: (a, b) => b.rate - a.rate },
   vaxt: { name: "Ən tez çatan", by: (a, b) => a.time[0] - b.time[0] },
   haqq: { name: "Çatdırılması ucuz", by: (a, b) => a.fee - b.fee },
+  yeni: { name: "Əvvəlcə yenilər", by: (a, b) => Number(!!b.isNew) - Number(!!a.isNew) },
   minimum: { name: "Minimumu az", by: (a, b) => a.min - b.min },
 };
 
-type Props = { kind: Kind; title: string; path: string; tag: string; sales: Record<string, number> };
+/** kind yazılmayanda restoran və mağazalar birlikdə, növ seçimi olmadan göstərilir. order: ilk sıralama */
+type Props = { kind?: Kind; title: string; path: string; tag?: string; order?: string; sales: Record<string, number> };
 
-export default function VenueList({ kind, title, path, tag, sales }: Props) {
-  const [sort, setSort] = useState("tovsiye");
+export default function VenueList({ kind, title, path, tag = "", order = "", sales }: Props) {
+  const [sort, setSort] = useState(Object.hasOwn(sorts, order) ? order : "tovsiye");
   const [onlyOpen, setOnlyOpen] = useState(false);
   const now = useNow();
 
   const chips = [{ id: "", name: "Hamısı" }, ...tags.filter((t) => t.kind === kind)];
   const open = (v: Venue) => !now || isOpen(v, now);
   const found = venues
-    .filter((v) => v.kind === kind && (!tag || v.tags.includes(tag)) && (!onlyOpen || open(v)))
+    .filter((v) => (!kind || v.kind === kind) && (!tag || v.tags.includes(tag)) && (!onlyOpen || open(v)))
     // Bağlı məkanlar həmişə sonda
     .sort((a, b) => Number(open(b)) - Number(open(a)) || sorts[sort].by(a, b));
 
@@ -34,14 +36,14 @@ export default function VenueList({ kind, title, path, tag, sales }: Props) {
     <main className="v-page">
       <h1>{title}</h1>
 
-      <nav className="v-tags" aria-label="Növ">
+      {kind && <nav className="v-tags" aria-label="Növ">
         {chips.map((t) => (
           <Link key={t.id} href={t.id ? `${path}?nov=${t.id}` : path} scroll={false} aria-current={t.id === tag ? "page" : undefined}>
             <Image src={`/icons/${t.id || `hamisi-${kind}`}.webp`} alt="" width={144} height={144} loading="eager" />
             {t.name}
           </Link>
         ))}
-      </nav>
+      </nav>}
 
       <div className="v-tools">
         <span role="status">{found.length} məkan</span>

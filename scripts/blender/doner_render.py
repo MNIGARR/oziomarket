@@ -1,5 +1,5 @@
 """blender -b --factory-startup -P scripts/blender/doner_render.py -- ÇIXIŞ_QOVLUĞU fon|corek|kadr|iclik|kicik|kart [ad ...]
-fon: boş masa. corek: açıq və bağlı lavaş və çörəklər. kadr: bükülmə və bağlanma kadrları. iclik: hər içlik dörd görünüşdə
+fon: stolun üstündə boş pizza taxtası. corek: açıq və bağlı lavaş və çörəklər. kadr: bükülmə və bağlanma kadrları. iclik: hər içlik dörd görünüşdə
 (uzun: lavaşda, corek: uzun çörəkdə, girde: tombikdə, uc: rulonun ağzında). kicik: seçimlərin şəkli. kart: hazır dönər, menyu şəkli. Bütün şəkillər eyni kadrdadır, node scripts/doner.mjs onları kəsib sayta qoyur."""
 import json
 import os
@@ -8,12 +8,14 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from baza import *
 import doner
+import taxta
 
 args = sys.argv[sys.argv.index("--") + 1:]
 out, mode, names = args[0], args[1], args[2:]
 WIDE, ELEV = 33.0, 30
 LID = 1.4  # qapağın kadrları bu qədər genişdir ki, açılanda yuxarıdan kəsilməsin (lib/wraps.ts-də də var)
 FULL, SMALL = (1512, 1008), (560, 374)
+TALL = 60  # lavaşın bükülmə kadrları yuxarıya doğru bu qədər hündürdür: rulon arxaya diyirlənəndə kəsilməsin (scripts/doner.mjs-də də var)
 if os.environ.get("TEZ"):  # yoxlama üçün sürətli qaralama
     FULL, _reset = (756, 504), reset
     reset = lambda n: _reset(16)
@@ -78,32 +80,26 @@ def filling(name, view, seed=0):
     return doner.turned(doner.TROUGH[view], o) if view in doner.TROUGH else o
 
 
-def table_color():
-    nx, ny = 1300, 900
-    x, y = np.meshgrid(np.linspace(-24, 24, nx), np.linspace(-32, 38, ny), indexing="ij")
-    k = np.floor((y + 200) / 7.4)
-    seam = smooth(0.035, 0.0, np.abs(((y + 200) / 7.4) % 1 - 0.5) * -1 + 0.5)
-    q = np.stack([x * 0.05 + k * 9, y * 0.9, k * 3.7], -1)
-    grain = fbm(q, 5, 5) + 0.6 * perlin(np.stack([x * 0.02 + k * 5, y * 0.35, k], -1), 8)
-    fine = fbm(np.stack([x * 0.25, y * 7, k], -1), 3, 9)
-    c = mix(lin(158, 108, 70), lin(112, 72, 44), smooth(-0.5, 0.8, grain + 0.35 * fine))
-    c = mix(c, lin(58, 34, 20), 0.75 * seam)
-    mesh("masa", np.stack([x, y, x * 0 - 0.03 - 0.06 * seam], -1), faces(nx, ny), np.concatenate([c, np.full(c.shape[:2] + (1,), 0.5)], -1), material("masa", spec=0.35, bumps=[(0.8, 0.05, 0.1)]))
+def wooden():
+    """Açıq stol və üstündə pizza taxtası. Saytda yemək taxtaya sığsın deyə kiçilir (lib/wraps.ts, FIT)."""
+    taxta.table(-0.03 - taxta.THICK)
+    taxta.serving(-0.03, R=15.8, at=(0, 2.7))
 
 
 if mode == "fon":
     reset(128)
-    table_color()
+    wooden()
     studio()
     save("fon")
+    save("fon-kart", (1200, 900))  # menyu şəkli üçün hündür kadr
 
 elif mode == "kart":
     # names: çörək, sonra içliklər. Hamısı bir səhnədədir
     kind, *what = names or ["tendir", "kahi", "toyuq-doner", "mayonez", "pomidor", "sogan"]
     view = "girde" if kind == "tombik" else "corek"
     reset(128)
-    studio(0.9 if view == "corek" else 0.66)
-    table() if os.environ.get("TEZ") else table_color()
+    studio(1.06)
+    wooden()
     doner.bottom(kind)
     z = doner.floor(kind)
     for f in what:
@@ -157,13 +153,14 @@ elif mode == "kadr":
                 for part in ("alt", "ust") if split else (None,):
                     reset(40)
                     studio()
+                    bpy.context.scene.camera.data.shift_y = TALL / 2 / SMALL[0]
                     roll(n, part=part, **s)
                     if part == "alt":
                         roll(n, part="ust", **s).visible_camera = False  # qatlanan hissənin masaya kölgəsi
                     if part != "ust":
                         table()
                     cell.append(f"{n}-{i:02d}{'u' if part == 'ust' else ''}")
-                    save(cell[-1], SMALL)
+                    save(cell[-1], (SMALL[0], SMALL[1] + TALL))
                 plan.append(cell if split else [cell[0], None] if i < 8 else [None, cell[0]])
         else:
             degs = [66, 58, 50, 42, 35, 30, 26, 22.5, 19, 15.5, 12]

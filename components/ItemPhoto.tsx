@@ -13,7 +13,7 @@ export function sceneOf(item: Item, chosen: string[], finished = true, open = fa
   // Ölçü hələ seçilməyibsə, qiymətdəki kimi birincisi göstərilir
   const sizes = item.groups?.flatMap((g) => g.choices).filter((c) => c.cm) ?? [];
   const cm = (sizes.find((c) => chosen.includes(c.id)) ?? sizes[0])?.cm;
-  return scene && cm ? { ...scene, zoom: cm / PIZZA_CM } : scene;
+  return scene && cm ? { ...scene, zoom: ((scene.zoom ?? 1) * cm) / PIZZA_CM } : scene;
 }
 
 function foodOf(item: Item, chosen: string[], finished: boolean, open: boolean) {

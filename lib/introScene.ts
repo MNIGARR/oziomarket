@@ -3,7 +3,7 @@
  * izi çəhrayı pərdəni tüstü ilə yarır və səhifə açılır. Pərdənin özü introSmoke.ts-dədir.
  */
 import { makeSmoke } from "./introSmoke";
-import { BODY, DIAL, FRONT, GROUND, HELMET, LOGO, REAR, ROAD } from "./logoShape";
+import { BODY_NO_LINE, DIAL, FRONT, GROUND, HELMET, LOGO, REAR } from "./logoShape";
 
 const PINK = "#cc1053";
 const PINK_RGB: [number, number, number] = [0xcc / 255, 0x10 / 255, 0x53 / 255];
@@ -64,7 +64,7 @@ export function playIntro(canvas: HTMLCanvasElement, { onStart, onOpen, onEnd }:
     queueMicrotask(onEnd);
     return () => {};
   }
-  const body = new Path2D(BODY), dial = new Path2D(DIAL), helmet = new Path2D(HELMET), road = new Path2D(ROAD);
+  const body = new Path2D(BODY_NO_LINE), dial = new Path2D(DIAL), helmet = new Path2D(HELMET);
   const pics = [puffImage(), puffImage(), puffImage(), puffImage()];
   const puffs: Puff[] = [];
   const curtain = makeSmoke(PINK_RGB);
@@ -244,10 +244,6 @@ export function playIntro(canvas: HTMLCanvasElement, { onStart, onOpen, onEnd }:
       g.translate(ox, oy + shake * s);
       g.scale(s, s);
       g.fillStyle = "#fff";
-      g.save();
-      g.globalAlpha = 1 - clamp(go * 3);
-      g.fill(road);
-      g.restore();
       g.translate(pivot, GROUND);
       g.rotate(pitch);
       g.translate(-pivot, -GROUND);

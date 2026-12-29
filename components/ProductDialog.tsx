@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { picOf } from "@/lib/builder";
 import { addLine } from "@/lib/cartStore";
 import type { Item } from "@/lib/catalog";
@@ -21,11 +21,15 @@ import ui from "./ui.module.css";
 /** 3D görünüşün kodu yalnız düymə basılanda yüklənir */
 const TableView = dynamic(() => import("./TableView"), { ssr: false });
 
+/** Ölçü, həcm, say və acılıq seçimləri yan-yana düzülür, qalanları alt-alta */
+const isSize = (g: Group) => !g.many && /^(Ölçü|Həcm|Uzunluq|Ekran|Acılıq|Neçə )/.test(g.name);
+
 export default function ProductDialog({ item: p, onClose }: { item: Item; onClose: () => void }) {
   const groups = p.groups ?? [];
   const [step, setStep] = useState(0);
-  /** Bükülmüş rollun, bağlı dönərin içinə baxmaq */
-  const [open, setOpen] = useState(false);
+  /** Roll, dönər və kalzone açıq görünür, yalnız səbətə atılanda bükülür və ya bağlanır */
+  const [closing, setClosing] = useState<"gedir" | "bitdi">();
+  const stage = useRef<HTMLDivElement>(null);
   /** Yemək 3D-də və müştərinin öz masasında */
   const [table, setTable] = useState(false);
   const [chosen, setChosen] = useState(() => p.build ? [] : groups.filter((g) => g.required).map((g) => g.choices[0].id));
@@ -33,7 +37,7 @@ export default function ProductDialog({ item: p, onClose }: { item: Item; onClos
   const picked = (g: Group) => g.choices.some((c) => chosen.includes(c.id));
   /** Seçilməmiş birinci məcburi qrupun sırası. Hamısı seçiləndə burgerin üst çörəyi qoyulur. */
   const missing = groups.findIndex((g) => g.required && !picked(g));
-  const scene = sceneOf(p, chosen, missing < 0, open);
+  const scene = sceneOf(p, chosen, missing < 0, !closing);
   const food = missing < 0 ? tableOf(p, chosen) : undefined;
 
   // Telefonda qruplar yan-yanadır və sürüşdürülür, geniş ekranda alt-alta görünür (ProductDialog.module.css)
@@ -78,27 +82,37 @@ export default function ProductDialog({ item: p, onClose }: { item: Item; onClos
   const names = groups.filter((g) => p.build || g.id.startsWith("elave")).flatMap((g) => g.choices.map((c) => (/^(bulka|xemir)$/.test(g.id) ? { ...c, name: `${c.name} ${g.name}` } : c))) // "sadə bulka"
     .filter((c) => c.pic && !c.without && !/^(soussuz|pendirsiz)$/.test(c.pic) && chosen.includes(c.id)).map((c) => lower(c.name).replace(/^əlavə /, ""));
   const added = [...new Set(names)].map((name) => { const n = names.filter((x) => x === name).length; return n > 1 ? `${name} ×${n}` : name; });
-  const add = (e: MouseEvent) => {
-    if (!choicesValid(p, chosen)) return;
-    flyToBasket(e.currentTarget.closest("dialog")?.querySelector("canvas, img"), { src: imageOf(p, chosen) });
-    addLine(p, chosen, qty);
+  const leave = () => {
+    flyToBasket(stage.current?.querySelector("canvas, img"), { src: imageOf(p, chosen) });
     onClose();
   };
+  const add = () => {
+    if (closing || !choicesValid(p, chosen)) return;
+    // Məhsul dərhal səbətdədir: pəncərə animasiya bitməmiş bağlansa da itmir
+    addLine(p, chosen, qty);
+    if (!scene?.fold) return leave();
+    stage.current?.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
+    setClosing("gedir");
+  };
+  const finish = useEffectEvent(leave);
+  useEffect(() => {
+    if (!closing) return;
+    // Bağlanan yemək bir an görünür. Şəkillər yüklənməyibsə, pəncərə yenə də bağlanır.
+    const timer = setTimeout(finish, closing === "bitdi" ? 350 : 4500);
+    return () => clearTimeout(timer);
+  }, [closing]);
 
   const about = (
     <>
       <div className="fav-title"><h2>{p.name}</h2><FavButton kind="items" id={p.id} name={p.name} /></div>
       <p className={css.price}><b>{p.build && !chosen.length ? `${money(p.price)}-dan` : money(price)}</b>{p.was && <s>{money(p.was + price - p.price)}</s>}<span>{size?.name ?? p.unit}</span></p>
-      {scene?.fold && missing < 0 && <button type="button" className={css.mode} data-fold onClick={() => setOpen(!open)}>
-        {!open ? "İçinə bax" : scene.fold.whole ? "Bük" : "Bağla"}
-      </button>}
       {food && <button type="button" className={css.mode} data-table onClick={() => setTable(true)}>Masamda göstər</button>}
       <p>{p.text}{added.length > 0 && <b className={css.added}> +{"\u00a0"}{added.join(", ")}</b>}</p>
       <p className={css.from}>{venueOf(venueIdOf(p))?.name}</p>
     </>
   );
   const options = groups.map((g) => (
-    <fieldset key={g.id} className={g.choices.some((c) => c.pic) ? css.tiles : undefined}>
+    <fieldset key={g.id} className={g.choices.some((c) => c.pic) ? css.tiles : isSize(g) ? css.sizes : undefined}>
       <legend>{g.name}{g.many && <small>{g.choices[0].without ? "çıxarmaq üçün toxunun" : "istəyə görə"}</small>}</legend>
       {g.choices.map((c) => {
         // Çıxarma qrupunda işarə inqrediyentin burgerdə olduğunu göstərir
@@ -125,7 +139,7 @@ export default function ProductDialog({ item: p, onClose }: { item: Item; onClos
           {need ? (
             <button type="button" className={ui.ghost} onClick={() => go(missing)}>{need.endsWith("?") ? need : `${need} seçin`}{chosen.length > 0 && <> · {money(price * qty)}</>}</button>
           ) : (
-            <button type="button" className={ui.btn} onClick={add}>Səbətə at <span>{money(price * qty)}</span></button>
+            <button type="button" className={ui.btn} onClick={add}>{closing ? "Səbətə atılır…" : <>Səbətə at <span>{money(price * qty)}</span></>}</button>
           )}
         </>
       )}
@@ -139,12 +153,12 @@ export default function ProductDialog({ item: p, onClose }: { item: Item; onClos
       {table && food && <TableView item={p} chosen={chosen} food={food} />}
       <div className={css.board} data-plain={plain || undefined} style={table ? { display: "none" } : undefined}>
         <div className={css.dish}>
-          <div className={css.stage}>
-            {scene ? <FoodStack scene={scene} /> : <img className={css.photo} src={imageOf(p, chosen)} alt="" width={480} height={360} />}
+          <div className={css.stage} ref={stage}>
+            {scene ? <FoodStack scene={scene} onClosed={() => setClosing("bitdi")} /> : <img className={css.photo} src={imageOf(p, chosen)} alt="" width={480} height={360} />}
           </div>
           {!plain && <div className={css.body}>{about}</div>}
         </div>
-        <div className={css.parts}>
+        <div className={css.parts} inert={!!closing}>
           {!plain && <h3>{scene ? "İnqrediyentlər" : "Seçimlər"}</h3>}
           <div className={css.body}>
             {p.build ? (

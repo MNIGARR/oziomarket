@@ -31,7 +31,7 @@ const SETTLE = 190;
 const nameOf = (l: Layer) => l.key.replace(/-\d+$/, "");
 const isCheese = (l: Layer) => l.src.startsWith("/qatlar/pizza/") && nameOf(l) in cheeses;
 /** Səpilən tikələrdən ibarət qatdır: sous, pendir və xəmir deyil */
-export const isLoose = (l: Layer) => l.src.startsWith("/qatlar/pizza/") && !/^(nazik|klassik|qab|bagli|kruassan)-/.test(l.key) && !sauces[l.key] && !cheeses[nameOf(l)];
+export const isLoose = (l: Layer) => l.src.startsWith("/qatlar/pizza/") && !/^(nazik|klassik|kalzone|bagli|kruassan)-/.test(l.key) && !sauces[l.key] && !cheeses[nameOf(l)];
 
 /** Pendir artıq pendirin və ya üstlüyün üstünə əlavə olunub. below: altındakı qatlar. */
 export const isExtra = (l: Layer, below: Layer[]) => isCheese(l) && below.some((b) => isCheese(b) || isLoose(b));
@@ -46,7 +46,7 @@ export function duration(l: Layer) {
 }
 
 /** Bir neçə qat ardıcıl yığılanda növbətinin nə vaxt başladığı, ms */
-export const gap = (l: Layer) => (l.drizzle ? 800 : sauces[l.key] ? 1050 : isLoose(l) ? (styles[nameOf(l)] ?? usual).over + 40 : duration(l) === 320 ? 225 : 1150);
+export const gap = (l: Layer) => (l.key === "kalzone-acq-1" ? 0 : l.drizzle ? 800 : sauces[l.key] ? 1050 : isLoose(l) ? (styles[nameOf(l)] ?? usual).over + 40 : duration(l) === 320 ? 225 : 1150);
 
 /** Təkrarlanan təsadüfi ədəd, 0–1: hər kadrda eyni tikə eyni yolla düşür */
 const rnd = (i: number, k: number) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -170,6 +170,24 @@ export type Poured = Layer & { img: CanvasImageSource; cut?: Cut; extra?: boolea
 const MID = { x: 560, y: 378, r: 400 };
 /** Pizzanın mərkəzi qatın öz koordinatlarında. Güzgü əksi olan qatda sağdan sayılır. */
 const midOf = (l: Layer) => ({ x: l.flip ? l.x + l.w - MID.x : MID.x - l.x, y: MID.y - l.y });
+/** Kalzonenin bükülmə xətti kadrda və içliyin ondan məsafəsi */
+export const HINGE = 372, ROOM = 24;
+/** Bütün pizzaya səpilən nöqtə kalzonedə ön yarıya sıxılır. dx, dy: mərkəzdən məsafə, qaytardığı yeni dy-dir. */
+const nearer = (dx: number, dy: number) => ROOM + 0.46 * (dy + Math.sqrt(Math.max(0, MID.r ** 2 - dx * dx)) / 2);
+
+/** Sousun və pendirin yalnız ön yarısı, kənarı əyri-üyrüdür */
+export function halved(l: Layer, img: HTMLImageElement) {
+  const c = blank(l.w, l.h), ctx = c.getContext("2d")!, edge = HINGE + (sauces[l.key] ? 4 : 14) - l.y;
+  ctx.drawImage(img, 0, 0, l.w, l.h);
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.fillRect(0, 0, l.w, edge);
+  for (let i = 0; i * 15 < l.w; i++) {
+    const r = 17 + 15 * rnd(i, sauces[l.key] ? 17 : 18);
+    ctx.drawImage(blot("0 0 3", 0.8), i * 15 - r, edge - r * 0.6, r * 2, r * 1.2);
+  }
+  return c;
+}
+
 /** Style.fall bu hündürlük üçündür, piksellə */
 const DROP = 600;
 /** Əl kadrın yuxarı kənarından bu qədər yuxarıdadır */
@@ -194,7 +212,7 @@ function blot(color: string, hard: number) {
 /** t: 0–1, qatın əmələ gəlməsinin gedişi */
 export function pour(ctx: Brush, t: number, l: Poured) {
   ctx.save();
-  if (l.drizzle) drizzle(ctx, t, l.drizzle);
+  if (l.drizzle) drizzle(ctx, t, l.drizzle, l.half);
   else if (sauces[l.key]) ladle(ctx, t, l, sauces[l.key]);
   else {
     ctx.translate(l.x + (l.flip ? l.w : 0), l.y);
@@ -312,7 +330,7 @@ const HEAPS = 19;
 function spot(l: Poured, i: number) {
   const mid = midOf(l), n = l.extra ? HEAPS : SHREDS, k = i % n;
   const r = Math.sqrt((k + 0.5) / n) * MID.r * (l.extra ? 0.86 : 0.95), a = k * 2.39996;
-  const x = mid.x + r * Math.cos(a), y = mid.y + (r * Math.sin(a)) / 2;
+  const x = mid.x + r * Math.cos(a), dy = (r * Math.sin(a)) / 2, y = mid.y + (l.half ? nearer(x - mid.x, dy) : dy);
   if (!l.extra) return { x: x + 22 * (rnd(i, 10) - 0.5), y: y + 12 * (rnd(i, 11) - 0.5) };
   const far = (26 + 26 * rnd(k, 15)) * Math.sqrt(rnd(i, 10)), turn = 2 * Math.PI * rnd(i, 11);
   return { x: x + far * Math.cos(turn), y: y + (far * Math.sin(turn)) / 2 };
@@ -350,7 +368,7 @@ const lay = (ctx: Brush, img: HTMLCanvasElement, dark: number) => {
 const heaps = new Map<string, HTMLCanvasElement>();
 /** Üstlüyün üstündə əriyib qalan pendir: bütöv qat pepperonini və tərəvəzi örtərdi */
 export function heapsOf(l: Layer, img: HTMLImageElement) {
-  const id = l.src + !!l.flip;
+  const id = l.src + !!l.flip + !!l.half;
   let c = heaps.get(id);
   if (!c) {
     heaps.set(id, (c = blank(l.w, l.h)));
@@ -380,13 +398,14 @@ function grate(ctx: Brush, ms: number, l: Poured, colors: string[]) {
 }
 
 /** Əlavə sousun zolağı: pizzanın üstündə o yan-bu yana gedib-gəlir. turn: hər sousun öz istiqaməti var. t: 0–1. */
-function trail(t: number, turn: number) {
+function trail(t: number, turn: number, half?: boolean) {
   const u = 2 * t - 1, a = 0.35 + turn * 1.1, r = MID.r * 0.86;
   const v = Math.cos(t * Math.PI * 11) * Math.sqrt(Math.max(0, 1 - u * u));
-  return [MID.x + r * (u * Math.cos(a) - v * Math.sin(a)), MID.y + (r / 2) * (u * Math.sin(a) + v * Math.cos(a))] as const;
+  const dx = r * (u * Math.cos(a) - v * Math.sin(a)), dy = (r / 2) * (u * Math.sin(a) + v * Math.cos(a));
+  return [MID.x + dx, MID.y + (half ? nearer(dx, dy) : dy)] as const;
 }
 
-function drizzle(ctx: Brush, t: number, { color, turn }: NonNullable<Layer["drizzle"]>) {
+function drizzle(ctx: Brush, t: number, { color, turn }: NonNullable<Layer["drizzle"]>, half?: boolean) {
   const done = clamp(t / 0.94), n = Math.ceil(320 * done);
   if (!n) return;
   const line = (style: string, width: number, dy: number) => {
@@ -394,7 +413,7 @@ function drizzle(ctx: Brush, t: number, { color, turn }: NonNullable<Layer["driz
     ctx.lineWidth = width;
     ctx.beginPath();
     for (let i = 0; i <= n; i++) {
-      const [x, y] = trail((done * i) / n, turn);
+      const [x, y] = trail((done * i) / n, turn, half);
       ctx.lineTo(x, y + dy);
     }
     ctx.stroke();
@@ -405,7 +424,7 @@ function drizzle(ctx: Brush, t: number, { color, turn }: NonNullable<Layer["driz
   line("rgb(255 255 255 / .3)", 2.5, -2.5);
   if (t >= 1) return;
   // Axın yuxarıdan düşür
-  const [x, y] = trail(done, turn);
+  const [x, y] = trail(done, turn, half);
   ctx.globalAlpha = clamp((1 - t) * 12);
   ctx.strokeStyle = color;
   ctx.lineWidth = 10;
@@ -419,13 +438,16 @@ function drizzle(ctx: Brush, t: number, { color, turn }: NonNullable<Layer["driz
 /** Tökülüb qurtarmış sous */
 export function drizzled(l: Layer) {
   const c = blank(l.w, l.h);
-  if (l.drizzle) drizzle(c.getContext("2d")!, 1, l.drizzle);
+  if (l.drizzle) drizzle(c.getContext("2d")!, 1, l.drizzle, l.half);
   return c;
 }
 
 const STEPS = 160;
 /** Sousun axdığı yer: mərkəzdən kənara spiral */
-const coil = (i: number) => ({ x: MID.x + 2.4 * i * Math.cos((i * Math.PI) / 24), y: MID.y + 1.2 * i * Math.sin((i * Math.PI) / 24) });
+const coil = (i: number, half?: boolean) => {
+  const dx = 2.4 * i * Math.cos((i * Math.PI) / 24), dy = 1.2 * i * Math.sin((i * Math.PI) / 24);
+  return { x: MID.x + dx, y: MID.y + (half ? nearer(dx, dy) : dy) };
+};
 
 function ladle(ctx: Brush, t: number, l: Poured, color: string) {
   // Şırnaq əvvəl pizzaya çatır, axır, sonda yuxarıdan qırılıb düşür
@@ -439,7 +461,7 @@ function ladle(ctx: Brush, t: number, l: Poured, color: string) {
     c.clearRect(0, 0, pool.width, pool.height);
     const rest = smooth((t - stop + 0.08) / (1.08 - stop)) * 120;
     for (let i = 0; i <= now; i++) {
-      const { x, y } = coil(i);
+      const { x, y } = coil(i, l.half);
       // Qatı sous düşdüyü yerdən yavaş-yavaş yayılır, kənarı düz olmur
       const old = 1 - (1 - clamp((now - i) / 26 + p * 0.1)) ** 2;
       const r = (76 + 13 * Math.sin(i * 1.7) + 9 * Math.sin(i * 0.53)) * (0.42 + 0.58 * old) + rest;
@@ -455,7 +477,7 @@ function ladle(ctx: Brush, t: number, l: Poured, color: string) {
     ctx.restore();
   }
 
-  const at = coil(now), hand = coil(Math.max(0, now - 4));
+  const at = coil(now, l.half), hand = coil(Math.max(0, now - 4), l.half);
   const low = 1 - clamp(t / hit) ** 2, high = 1 - clamp((t - stop) / 0.09) ** 2;
   if (high <= low) return;
   const side = (s: number, k: number) => {

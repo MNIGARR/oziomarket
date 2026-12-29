@@ -5,6 +5,7 @@ import Discovery from "@/components/Discovery";
 import GiftBand from "@/components/GiftBand";
 import Hero from "@/components/Hero";
 import HeroesHead from "@/components/HeroesHead";
+import IdleAd from "@/components/IdleAd";
 import LomiozioCard from "@/components/LomiozioCard";
 import Services from "@/components/Services";
 import heroes from "@/components/Heroes.module.css";
@@ -26,6 +27,7 @@ export default function Home() {
       <GiftBand />
       <Discovery />
       <Benefits />
+      <IdleAd />
     </main>
   );
 }

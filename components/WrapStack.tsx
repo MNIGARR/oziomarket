@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { CENTER, type Layer, type Scene } from "@/lib/builder";
 import { load } from "./loadImage";
 import css from "./FoodStack.module.css";
@@ -117,7 +117,7 @@ function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Placed[], do
   const [under, over] = f.frames[nth];
   const cell = (n: number) => (dx: number) => {
     if (!sheet) return;
-    const w = sheet.naturalWidth / f.cols, h = (w * scene.h) / scene.w;
+    const w = sheet.naturalWidth / f.cols, h = (w * f.at.h) / f.at.w;
     ctx.drawImage(sheet, (n % f.cols) * w, Math.floor(n / f.cols) * h, w, h, f.at.x + dx, f.at.y, f.at.w, f.at.h);
   };
   if (under !== null) cell(under)(0);
@@ -128,7 +128,7 @@ function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Placed[], do
     if (f.whole) {
       // Qatlanan kənar içliyin önündəki uclarını da yığır: lavaşın ön xəttindən aşağıda heç nə görünmür
       ctx.beginPath();
-      ctx.rect(0, 0, scene.w, f.at.y + f.at.h * (over === null ? 0.665 : 0.603));
+      ctx.rect(0, 0, scene.w, f.at.y + f.at.h - (f.at.w * scene.h * (over === null ? 0.335 : 0.397)) / scene.w);
       ctx.clip();
     }
     layers.slice(1).forEach((l, i) => put(l, i === 0 && !f.whole));
@@ -137,11 +137,12 @@ function paint(ctx: CanvasRenderingContext2D, scene: Scene, layers: Placed[], do
   if (over !== null) (f.whole ? cell(over)(0) : cast(cell(over)));
 }
 
-/** Roll və dönər: içlik yığılır, sonra lavaş bükülür, çörəyin qapağı bağlanır. still: animasiyasız kiçik şəkil. */
-export default function WrapStack({ scene, still }: { scene: Scene; still?: boolean }) {
+/** Roll və dönər: içlik yığılır, sonra lavaş bükülür, çörəyin qapağı bağlanır. still: animasiyasız kiçik şəkil. onClosed: bükülüb və ya bağlanıb qurtaranda. */
+export default function WrapStack({ scene, still, onClosed }: { scene: Scene; still?: boolean; onClosed?: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const shown = useRef(new Map<string, Seen>());
   const last = useRef({ drawn: false, fold: 0, zoom: 1, bread: "" });
+  const closed = useEffectEvent(() => onClosed?.());
   const key = JSON.stringify(scene);
 
   useEffect(() => {
@@ -173,7 +174,7 @@ export default function WrapStack({ scene, still }: { scene: Scene; still?: bool
         return delay;
       });
       const lead = fold0 < target ? Math.max(0, ...layers.map((l, i) => (from[i].alpha < 1 ? delays[i] + duration(l) : 0))) : 0;
-      const length = f?.whole ? 1500 : 850;
+      const length = f?.whole ? 1250 : 850;
       const closedAt = lead + (1 - fold0) * length;
 
       const start = performance.now();
@@ -201,6 +202,7 @@ export default function WrapStack({ scene, still }: { scene: Scene; still?: bool
         last.current = { drawn: true, fold, zoom: size, bread };
         paint(ctx, now, layers, done, sheet, seen, fold, size);
         if (pending) frame = requestAnimationFrame(step);
+        else if (target) closed();
       };
       step(start);
     }, () => {}); // şəbəkə yoxdur: əvvəlki görünüş qalır
@@ -208,7 +210,7 @@ export default function WrapStack({ scene, still }: { scene: Scene; still?: bool
   }, [key, still]);
 
   return (
-    <div className={css.stack} style={still ? undefined : { aspectRatio: scene.w / scene.h }} data-still={still || undefined} data-wide={scene.fold?.whole || undefined}>
+    <div className={css.stack} style={still ? undefined : { aspectRatio: scene.w / scene.h }} data-still={still || undefined} data-wrap data-wide={scene.fold?.whole || undefined}>
       <img src={scene.base} alt="" width={scene.w} height={scene.h} />
       <canvas ref={canvas} width={RES} height={Math.round((RES * scene.h) / scene.w)} aria-hidden="true" />
     </div>

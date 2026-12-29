@@ -7,6 +7,7 @@ import { countOrder, resetHeroes, useCollection } from "@/lib/heroStore";
 import { useNow } from "@/lib/useNow";
 import ChestDialog, { ChestArt } from "./Chest";
 import { Face } from "./HeroCard";
+import Icon from "./Icon";
 import css from "./Heroes.module.css";
 import ui from "./ui.module.css";
 
@@ -42,7 +43,7 @@ function HeroItem({ hero: h, replay }: { hero: Hero; replay: () => void }) {
   const have = mine.cards.filter((id) => id === h.id).length;
   return (
     <li className={css.item}>
-      {obtained ? <Face hero={h} /> : <span className={css.unknown} aria-hidden="true">?</span>}
+      {obtained ? <Face hero={h} /> : <span className={css.locked} aria-hidden="true"><Face hero={h} /><i><Icon name="lock" /></i></span>}
       <div>
         {obtained ? (
           <>
@@ -54,7 +55,7 @@ function HeroItem({ hero: h, replay }: { hero: Hero; replay: () => void }) {
             </dl>
             {have > 0 && <p className={css.have}><b>{have > 1 ? `${have} kartınız var.` : "Kart sizdədir."}</b> Səbətdə özü işləyəcək.</p>}
           </>
-        ) : <h2>Gizli qəhrəman</h2>}
+        ) : <h2>{h.name}</h2>}
         {h.collectible && obtained ? (
           <button type="button" className={ui.ghost} onClick={replay}>Zərbəni yenidən göstər</button>
         ) : <div className={css.foot}>
