@@ -3,15 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { pickAddress, placeOrders, useCart } from "@/lib/cartStore";
+import { pickAddress, placeOrder, useCart } from "@/lib/cartStore";
 import { isOpen, money } from "@/lib/format";
-import { addressText, detailOf, phoneOf, slotsOf, sumOf, type Address } from "@/lib/order";
+import { addressText, phoneOf, slotsOf, timeOf, type Address } from "@/lib/order";
 import { ONLINE, doneUrl, payUrl, pays } from "@/lib/payment";
 import { useNow } from "@/lib/useNow";
 import AddressDialog from "./AddressDialog";
 import { Field, Radios } from "./Form";
 import Icon from "./Icon";
 import { LoginGate } from "./Login";
+import OrderLines from "./OrderLines";
+import TimePicker from "./TimePicker";
 import { BonusBox, CouponBox, Fresh, Sums, useBasket } from "./VenueBasket";
 import css from "./Checkout.module.css";
 import ui from "./ui.module.css";
@@ -26,7 +28,7 @@ const Frame = ({ children }: { children?: ReactNode }) => (
   </main>
 );
 
-/** Seçilmiş bütün məkanlar üçün bir ödəniş. Ünvan, əlaqə və ödəniş ortaqdır, çatdırılma vaxtı hər məkanın özünündür. */
+/** Səbətdə seçilmiş bütün məhsullar bir sifarişdir: bir ünvan, bir çatdırılma vaxtı, bir ödəniş. */
 export default function Checkout() {
   const router = useRouter();
   const now = useNow();
@@ -38,8 +40,8 @@ export default function Checkout() {
   // null: istifadəçi hələ toxunmayıb, hesabdakı məlumat görünür
   const [name, setName] = useState<string | null>(null);
   const [phone, setPhone] = useState<string | null>(null);
-  /** Məkan → "Bu gün, 18:00–18:30". Yoxdursa "indi" */
-  const [slots, setSlots] = useState<Record<string, string>>({});
+  /** "Bu gün, 18:00–18:30". Boşdursa "indi" */
+  const [slot, setSlot] = useState("");
   const [pay, setPay] = useState(pays[0]);
   const [missing, setMissing] = useState(missings[0]);
   const [note, setNote] = useState("");
@@ -62,14 +64,14 @@ export default function Checkout() {
   if (!cart.user) return <Frame><LoginGate text="Sifariş vermək üçün hesabınıza daxil olun." /></Frame>;
 
   const account = cart.user;
-  const times = chosen.map(({ venue }) => {
-    const open = isOpen(venue, now);
-    const nowText = `İndi, ${venue.time.join("–")} dəqiqəyə`;
-    const days = slotsOf(venue, now).map((d) => ({ day: d.day, slots: d.slots.map((s) => `${d.day}, ${s}`) }));
-    // Seçilmiş aralıq keçibsə, seçim sıfırlanır
-    const picking = days.some((d) => d.slots.includes(slots[venue.id])) ? slots[venue.id] : "";
-    return { venue, open, nowText, days, picking, when: picking || (open ? nowText : "") };
-  });
+  const venues = chosen.map((p) => p.venue);
+  const closed = venues.filter((v) => !isOpen(v, now)).map((v) => v.name);
+  const open = !closed.length;
+  const minutes = timeOf(venues).join("–");
+  const days = slotsOf(venues, now).map((d) => ({ day: d.day, slots: d.slots.map((s) => `${d.day}, ${s}`) }));
+  // Seçilmiş aralıq keçibsə, seçim sıfırlanır
+  const picking = days.some((d) => d.slots.includes(slot)) ? slot : "";
+  const when = picking || (open ? `İndi, ${minutes} dəqiqəyə` : "");
 
   const place = cart.addresses.find((a) => a.id === cart.address);
   const theName = (name ?? account.name).trim();
@@ -83,24 +85,24 @@ export default function Checkout() {
     const tel = phoneOf(thePhone);
     const bad: Record<string, string> = {};
     if (!place) bad.unvan = "Çatdırılma ünvanını əlavə edin.";
-    for (const t of times) if (!t.when) bad[`vaxt-${t.venue.id}`] = "Çatdırılma vaxtını seçin.";
+    if (!when) bad.vaxt = "Çatdırılma vaxtını seçin.";
     if (theName.length < 2) bad.ad = "Adınızı yazın.";
     if (!tel) bad.telefon = "Nömrəni belə yazın: 050 123 45 67.";
     setErrors(bad);
     if (!place || !tel || Object.keys(bad).length) {
       const box = form.current?.querySelector<HTMLElement>(`[data-part="${Object.keys(bad)[0]}"]`);
       box?.scrollIntoView({ block: "center" });
-      box?.querySelector<HTMLElement>("input, select, button")?.focus({ preventScroll: true });
+      box?.querySelector<HTMLElement>("input:enabled, button")?.focus({ preventScroll: true });
       return;
     }
-    const nos = placeOrders(chosen.map((p, i) => ({
-      venue: p.venue.id, lines: p.lines, totals: p.totals, coupon: p.coupon, address: addressText(place), to: place.at, asap: !times[i].picking, courierNote: place.note,
-      name: theName, phone: tel, when: times[i].when, pay: covered ? "Bonusla" : pay, paid: online ? "gozleyir" : undefined, missing: missings.includes(missing) ? missing : missings[0], note: note.trim(),
-    })));
-    if (!nos.length) return;
+    const no = placeOrder({
+      venues: venues.map((v) => v.id), lines: chosen.flatMap((p) => p.lines), totals, coupon: active?.coupon ?? "", address: addressText(place), to: place.at, asap: !picking, courierNote: place.note,
+      name: theName, phone: tel, when, pay: covered ? "Bonusla" : pay, paid: online ? "gozleyir" : undefined, missing: missings.includes(missing) ? missing : missings[0], note: note.trim(),
+    });
+    if (!no) return;
     setPlaced(true);
     // replace: "geri" basanda boş ödəniş səhifəsi açılmasın
-    router.replace(online ? payUrl(nos) : doneUrl(nos));
+    router.replace(online ? payUrl(no) : doneUrl(no));
   };
 
   return (
@@ -123,19 +125,11 @@ export default function Checkout() {
             {errors.unvan && !place && <p className={ui.error} role="alert">{errors.unvan}</p>}
           </section>
 
-          <section className={ui.panel}>
+          <section className={ui.panel} data-part="vaxt">
             <h2>Nə vaxt çatdıraq?</h2>
-            {times.map(({ venue: v, open, nowText, days, picking, when }) => (
-              <div key={v.id} className={css.time} data-part={`vaxt-${v.id}`}>
-                <label htmlFor={`vaxt-${v.id}`}>{v.name}</label>
-                {!open && <p className={css.hint}>{v.name} indi bağlıdır, uyğun vaxtı seçin.</p>}
-                <select id={`vaxt-${v.id}`} className={ui.select} value={picking} onChange={(e) => setSlots({ ...slots, [v.id]: e.target.value })}>
-                  <option value="" disabled={!open}>{open ? nowText : "Vaxt seçin"}</option>
-                  {days.map((d) => <optgroup key={d.day} label={d.day}>{d.slots.map((s) => <option key={s}>{s}</option>)}</optgroup>)}
-                </select>
-                {errors[`vaxt-${v.id}`] && !when && <p className={ui.error} role="alert">{errors[`vaxt-${v.id}`]}</p>}
-              </div>
-            ))}
+            {!open && <p className={css.hint}>İndi bağlıdır: {closed.join(", ")}. Uyğun vaxtı seçin.</p>}
+            <TimePicker open={open} minutes={minutes} days={days} value={picking} onChange={setSlot} />
+            {errors.vaxt && !when && <p className={ui.error} role="alert">{errors.vaxt}</p>}
           </section>
 
           <section className={ui.panel}>
@@ -148,7 +142,7 @@ export default function Checkout() {
 
           <section className={ui.panel}>
             {covered ? <><h2>Ödəniş</h2><p>Sifarişin bütün məbləği bonusla ödənilir.</p></> : <Radios legend="Ödəniş" name="odenis" options={pays} value={pay} onChange={setPay} />}
-            {online && <p className={css.after}>Növbəti addımda təhlükəsiz ödəniş səhifəsinə keçəcəksiniz. Sifariş ödənişdən sonra qəbul edilir.</p>}
+            {online && <p className={css.after}>Kart məlumatlarını növbəti addımda yazacaqsınız. Sifariş ödənişdən sonra qəbul edilir.</p>}
           </section>
           <section className={ui.panel}><Radios legend="Məhsul olmasa" name="olmasa" options={missings} value={missing} onChange={setMissing} /></section>
           <section className={ui.panel}>
@@ -159,12 +153,7 @@ export default function Checkout() {
 
         <aside className={`${ui.panel} ${css.summary}`} aria-label="Sifarişin hesabı">
           <h2>Sifarişiniz</h2>
-          {chosen.map((p) => (
-            <div key={p.venue.id}>
-              <h3>{p.venue.name}</h3>
-              <ul>{p.lines.map((l) => <li key={l.key}><span>{l.qty} × {l.item.name}{l.choices.length > 0 && <small>{detailOf(l)}</small>}</span><b>{money(sumOf(l))}</b></li>)}</ul>
-            </div>
-          ))}
+          <OrderLines lines={chosen.flatMap((p) => p.lines)} />
           <CouponBox picked={picked} problem={problem} active={active} />
           <BonusBox bonus={bonus} />
           <Sums totals={totals} coupon={active?.coupon} />

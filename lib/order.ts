@@ -2,7 +2,7 @@ import type { Item } from "./catalog";
 import { money } from "./format";
 import { discountable, type Hero } from "./heroes";
 import { bonusFor, bonusMoney } from "./lomiozio";
-import type { Choice, Kind, Venue } from "./venues";
+import { venueOf, type Choice, type Kind, type Venue } from "./venues";
 
 /**
  * Səbətdəki bir sətir. Eyni məhsul fərqli seçimlə ayrı sətir olur.
@@ -106,6 +106,7 @@ export function sumTotals(list: Totals[]): Totals {
     delivery: add((t) => t.delivery),
     deliveryBy: list.find((t) => t.deliveryBy)?.deliveryBy,
     surprise: list.find((t) => t.surprise)?.surprise,
+    cards: list.flatMap((t) => t.cards ?? []),
     bonus: add((t) => t.bonus ?? 0),
     total: add((t) => t.total),
     toMin: 0,
@@ -119,17 +120,21 @@ const baku = (at: number) => new Date(at + 4 * 3600e3);
 const clock = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 const minutesNow = (at: number) => baku(at).getUTCHours() * 60 + baku(at).getUTCMinutes();
 
-/** Çatdırılma üçün yarımsaatlıq aralıqlar: bu gün və sabah */
-export function slotsOf(venue: Venue, at: number): { day: string; slots: string[] }[] {
-  const [open, close] = venue.hours.map((h) => h * 60);
+/** Bir sifarişin çatdırılma müddəti, dəqiqə: ən gec hazır olan məkana görə */
+export const timeOf = (venues: Venue[]): [number, number] => [Math.max(...venues.map((v) => v.time[0])), Math.max(...venues.map((v) => v.time[1]))];
+
+/** Çatdırılma üçün yarımsaatlıq aralıqlar: bu gün və sabah. Bir neçə məkan varsa, hamısının işlədiyi vaxt. */
+export function slotsOf(venues: Venue[], at: number): { day: string; slots: string[] }[] {
+  const open = Math.max(...venues.map((v) => v.hours[0])) * 60, close = Math.min(...venues.map((v) => v.hours[1])) * 60;
+  const ready = timeOf(venues)[1];
   const between = (from: number) => {
     const out: string[] = [];
     for (let t = Math.ceil(from / 30) * 30; t + 30 <= close; t += 30) out.push(`${clock(t)}–${clock(t + 30)}`);
     return out;
   };
   return [
-    { day: "Bu gün", slots: between(Math.max(minutesNow(at), open) + venue.time[1]) },
-    { day: "Sabah", slots: between(open + venue.time[1]) },
+    { day: "Bu gün", slots: between(Math.max(minutesNow(at), open) + ready) },
+    { day: "Sabah", slots: between(open + ready) },
   ].filter((d) => d.slots.length);
 }
 
@@ -159,7 +164,8 @@ export type Order = {
   no: string;
   user?: string;
   at: number;
-  venue: string;
+  /** Məhsulların alındığı məkanlar. Hamısı bir sifarişdir: bir çatdırılma vaxtı, bir hesab, bir status. */
+  venues: string[];
   lines: Line[];
   totals: Totals;
   coupon: string;
@@ -182,10 +188,16 @@ export type Order = {
   status: Status;
 };
 
+export const venuesOf = (o: Order) => o.venues.map((id) => venueOf(id)!);
+/** "McDonald's, Xırt toyuq" */
+export const namesOf = (o: Order) => venuesOf(o).map((v) => v.name).join(", ");
+/** Restoran varsa sifariş "hazırlanır", yalnız mağazadandırsa "yığılır" */
+export const kindOf = (o: Order): Kind => (venuesOf(o).some((v) => v.kind === "restoran") ? "restoran" : "magaza");
+
 /** Ödənişi gözlənilən sifariş */
 export const unpaid = (o: Order) => o.paid === "gozleyir" && o.status !== "legv";
 /** Sifarişin müştəriyə görünən halı */
-export const stateText = (o: Order, kind: Kind) => (unpaid(o) ? "Ödəniş gözlənilir" : statusText(o.status, kind));
+export const stateText = (o: Order) => (unpaid(o) ? "Ödəniş gözlənilir" : statusText(o.status, kindOf(o)));
 
 export const detailOf = (l: Line) => choicesOf(l.item, l.choices).map((c) => c.name).join(", ");
 export const sumOf = (l: Line) => round(unitPrice(l.item, l.choices) * l.qty);

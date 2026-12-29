@@ -92,7 +92,7 @@
 .m-list h2 { margin-bottom: 14px; }
 
 .p-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
-.p-card { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 10px 10px 14px; border-radius: 20px; background: var(--surface); content-visibility: auto; contain-intrinsic-height: auto 290px; }
+.p-card { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 10px 10px 14px; border-radius: 20px; background: var(--surface); content-visibility: auto; contain-intrinsic-height: auto 310px; }
 .p-photo { position: relative; aspect-ratio: 4 / 3; margin-bottom: 5px; overflow: hidden; border-radius: 13px; background: #fff; }
 .p-photo img { width: 100%; height: 100%; object-fit: cover; }
 .p-sale { position: absolute; top: 8px; left: 8px; padding: 3px 9px; border-radius: 99px; background: var(--pink); color: #fff; font-size: 13px; font-weight: 700; }
@@ -103,16 +103,21 @@
 .p-open:focus-visible { outline: 0; }
 .p-open:focus-visible::after { outline: 3px solid var(--pink-text); outline-offset: -3px; }
 .p-card:hover .p-open { color: var(--pink-text); }
-.p-add { position: absolute; z-index: 1; right: 8px; bottom: 8px; border-radius: 99px; box-shadow: 0 2px 8px rgb(0 0 0 / .28); }
+/* Kartın altı: solda qiymət, sağda "+" */
+.p-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 6px; }
+.p-add { position: relative; z-index: 1; flex: none; border-radius: 99px; }
+/* Dar kartda say düyməsi qiymətin yanına sığsın */
+.p-add > div > button { width: 32px; }
+.p-add > div > output { min-width: 1.3rem; }
+@media (max-width: 560px) { .p-price:has(+ .p-add > div) b { font-size: 15.5px; } }
 .p-plus { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-hover); color: var(--ink); font-size: 24px; line-height: 1; transition: background .2s; }
 .p-plus:hover, .p-plus.is-on { background: var(--pink); color: #fff; }
 .p-plus.is-on { font-size: 17px; font-weight: 700; }
 .p-text, .p-options { color: var(--muted); font-size: 13.5px; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .p-options { color: var(--ink); }
 .p-venue { position: relative; z-index: 1; width: fit-content; color: var(--pink-text); font-size: 13.5px; font-weight: 600; }
-.p-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; margin-top: auto; padding-top: 6px; font-size: 13px; color: var(--muted); }
+.p-price { flex: 1; min-width: 0; display: flex; align-items: baseline; align-content: center; flex-wrap: wrap; gap: 2px 8px; min-height: 44px; font-size: 13px; color: var(--muted); }
 .p-price b { color: var(--ink); font-size: 17px; }
-.p-price span:last-child { margin-left: auto; }
 .is-out { opacity: .6; }
 
 .c-lead { max-width: 70ch; margin: 12px 0 24px; line-height: 1.5; }

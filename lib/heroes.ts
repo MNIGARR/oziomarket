@@ -69,7 +69,7 @@ export const discountable = (h: Hero, p: Item) => !p.section.includes("18+") && 
 /* Kolleksiya --------------------------------------------------------------- */
 
 /** Çatdırılmış sifariş */
-export type Entry = { at: number; venue: string };
+export type Entry = { at: number; venues: string[] };
 /**
  * log: çatdırılmış sifarişlər, köhnədən yeniyə. from: qəhrəmanın sayğacı log-un hansı sırasından başlayır.
  * cards: işlədilməmiş kartlar, eyni qəhrəman iki dəfə ola bilər.
@@ -86,12 +86,13 @@ export function progressOf(h: Hero, { log, from }: Collection, now: number): Pro
   let month = "";
   const seen = new Set<Group>();
   for (let i = from[h.id] ?? 0; i < log.length; i++) {
-    const v = venueOf(log[i].venue);
-    if (!v || !h.counts(v)) continue;
+    // Bir neçə məkandan alınsa da, bir sifariş bir dəfə sayılır
+    const mine = log[i].venues.map((id) => venueOf(id)!).filter(h.counts);
+    if (!mine.length) continue;
     const m = monthOf(log[i].at);
     if (h.monthly && m !== month) done = 0;
     month = m;
-    seen.add(groupOf(v));
+    mine.forEach((v) => seen.add(groupOf(v)));
     done = h.each ? seen.size : done + 1;
     if (done === h.need) return { done, left: 0, next: i + 1, missing: [] };
   }

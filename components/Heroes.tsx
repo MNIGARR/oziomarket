@@ -71,7 +71,7 @@ export default function Heroes() {
       {DEMO && ready && (
         <div className={css.demo}>
           <p><b>Nümunə rejimi.</b> Sayılan sifariş: {log.length}. Sifariş vermədən qəhrəmanları göstərə bilərsiniz.</p>
-          {groups.map((g) => <button key={g} type="button" className={ui.ghost} onClick={() => countOrder(samples[g])}>+1 {groupName[g]}</button>)}
+          {groups.map((g) => <button key={g} type="button" className={ui.ghost} onClick={() => countOrder([samples[g]])}>+1 {groupName[g]}</button>)}
           <button type="button" className={ui.link} onClick={resetHeroes}>Kolleksiyanı sıfırla</button>
         </div>
       )}

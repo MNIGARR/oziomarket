@@ -1,6 +1,8 @@
 .dialog { margin: auto; padding: 0; width: min(460px, 100vw - 32px); max-height: min(90dvh, 860px); overflow: auto; border: 0; border-radius: 26px; background: var(--bar); color: var(--ink); }
 .dialog[data-wide] { width: min(560px, 100vw - 32px); }
 .dialog[data-wide="table"] { width: min(760px, 100vw - 32px); }
+/* Uzun məzmun sürüşür, amma zolağı görünmür */
+.dialog, .dialog * { scrollbar-width: none; }
 .dialog h2 { font-size: 21px; font-weight: 700; line-height: 1.25; }
 .dialog::backdrop { background: rgb(0 0 0 / .82); }
 .dialog[open] { animation: enter .34s cubic-bezier(.2, 1.1, .4, 1); }

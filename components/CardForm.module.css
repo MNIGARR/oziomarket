@@ -1,0 +1,7 @@
+.form { display: grid; gap: 1.1rem; }
+.fields { display: grid; gap: 1.1rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.fields input { font-variant-numeric: tabular-nums; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
+.form .pay { width: 100%; min-height: 54px; font-variant-numeric: tabular-nums; }
+.test { padding: .8rem 1.1rem .3rem; border-radius: 14px; background: var(--surface-hover); line-height: 1.4; }
+.test button { margin-right: 1.2rem; }

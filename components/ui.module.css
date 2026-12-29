@@ -22,10 +22,10 @@
 
 /* Formalar */
 .field label, .radios legend { display: block; margin-bottom: .35rem; font-weight: 600; }
-.field input, .area, .select { display: block; width: 100%; min-height: 48px; padding: .6rem 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: inherit; font: inherit; }
+.field input, .area { display: block; width: 100%; min-height: 48px; padding: .6rem 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: inherit; font: inherit; }
 .area { resize: vertical; }
 :is(.field input, .area)::placeholder { color: var(--muted); opacity: 1; }
-:is(.field input, .area, .select):focus-visible { outline: 0; border-color: var(--pink-text); box-shadow: var(--ring); }
+:is(.field input, .area):focus-visible { outline: 0; border-color: var(--pink-text); box-shadow: var(--ring); }
 .field input[aria-invalid] { border-color: var(--pink-text); }
 .field small { display: block; margin-top: .3rem; font-size: 14px; color: var(--muted); }
 .field small[data-error], .error { color: var(--pink-text); font-weight: 600; }

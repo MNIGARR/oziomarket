@@ -1,6 +1,6 @@
 import type { Area, Flat } from "./area";
 import { DEMO } from "./heroes";
-import { steps, unpaid, type Order, type Point } from "./order";
+import { steps, timeOf, unpaid, venuesOf, type Order, type Point } from "./order";
 import { venues, type Venue } from "./venues";
 
 /**
@@ -58,4 +58,4 @@ export function trackOf(path: Flat) {
 }
 
 /** Kuryerin çatmasına qalan dəqiqə */
-export const minutesLeft = (o: Order, v: Venue, now: number) => Math.max(1, Math.ceil((1 - rideOf(o, now)) * (v.time[0] / 2)));
+export const minutesLeft = (o: Order, now: number) => Math.max(1, Math.ceil((1 - rideOf(o, now)) * (timeOf(venuesOf(o))[0] / 2)));

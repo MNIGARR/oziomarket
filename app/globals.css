@@ -176,7 +176,7 @@ img { display: block; }
   position: absolute; left: calc(var(--text) + 2 * var(--u)); top: calc(220 * var(--u)); white-space: nowrap; color: var(--muted);
   font-size: calc(18.5 * var(--u)); line-height: calc(23 * var(--u)); font-weight: 500; letter-spacing: -.01em;
 }
-.suggest { right: 0; max-height: 300px; overflow: auto; }
+.suggest { right: 0; max-height: 300px; overflow: auto; scrollbar-width: none; }
 .suggest .empty { padding: 10px 12px; }
 .perks {
   position: absolute; left: var(--text); top: calc(320 * var(--u)); width: calc(450 * var(--u));

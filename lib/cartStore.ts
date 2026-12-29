@@ -53,8 +53,10 @@ const { get, set, use } = persist<State>(
       coupon: couponOf(str(saved.coupon))?.code ?? "",
       payBonus: saved.payBonus === true,
       orders: list(saved.orders)
-        .filter((o) => str(o.no) && venueOf(o.venue) && [...steps, "legv"].includes(o.status) && Array.isArray(o.totals?.gifts))
-        .map((o) => ({ ...o, user: str(o.user) || undefined, lines: linesFrom(o.lines), to: pointFrom(o.to), asap: o.asap === true, stepAt: whole(o.stepAt) || undefined, paid: o.paid === "gozleyir" || o.paid === "odenilib" ? o.paid : undefined })),
+        // Əvvəllər hər məkan ayrıca sifariş idi və venue sahəsində saxlanırdı
+        .map(({ venue, ...o }): Record<string, any> => ({ ...o, venues: (Array.isArray(o.venues) ? o.venues : [venue]).filter((id: unknown) => venueOf(str(id))) }))
+        .filter((o) => str(o.no) && o.venues.length && [...steps, "legv"].includes(o.status) && Array.isArray(o.totals?.gifts))
+        .map((o) => ({ ...o, user: str(o.user) || undefined, lines: linesFrom(o.lines), to: pointFrom(o.to), asap: o.asap === true, stepAt: whole(o.stepAt) || undefined, paid: o.paid === "gozleyir" || o.paid === "odenilib" ? o.paid : undefined }) as Order),
     };
   },
 );
@@ -156,41 +158,38 @@ export const pickAddress = (address: string) => set({ address });
 
 const nextNo = (old: Order[]) => `OZ-${Math.max(1000, ...old.map((o) => Number(o.no.replace(/\D/g, "")) || 0)) + 1}`;
 
-/** Bir ödənişdə hər məkan üçün ayrıca sifariş yaranır, çünki hər birinin öz kuryeri və statusu var. Nömrələri qaytarır. Giriş edilməyibsə, sifariş yaranmır. */
-export function placeOrders(list: Omit<Order, "no" | "user" | "at" | "status" | "stepAt">[]) {
+/** Bir ödəniş bir sifarişdir, məhsullar bir neçə məkandan olsa da. Nömrəsini qaytarır. Giriş edilməyibsə, sifariş yaranmır. */
+export function placeOrder(order: Omit<Order, "no" | "user" | "at" | "status" | "stepAt">) {
   const user = currentUser()?.phone;
-  if (!user) return [];
+  if (!user) return;
   const s = get();
   const at = Date.now();
-  let orders = s.orders;
-  const made = list.map((order): Order => {
-    const next: Order = { ...order, no: nextNo(orders), user, at, status: "qebul", stepAt: at };
-    orders = [next, ...orders];
-    return next;
-  });
+  const made: Order = { ...order, no: nextNo(s.orders), user, at, status: "qebul", stepAt: at };
   set({
-    orders,
-    lines: s.lines.filter((l) => !list.some((o) => o.venue === venueIdOf(l.item))),
-    coupon: list.some((o) => o.coupon) ? "" : s.coupon,
+    orders: [made, ...s.orders],
+    lines: s.lines.filter((l) => !order.venues.includes(venueIdOf(l.item))),
+    coupon: order.coupon ? "" : s.coupon,
     payBonus: false,
   });
-  spendBonus(made.reduce((n, o) => n + (o.totals.bonus ?? 0), 0));
-  spendCards(made.flatMap((o) => o.totals.cards ?? []));
-  made.forEach(notifyOrder);
-  return made.map((o) => o.no);
+  spendBonus(order.totals.bonus ?? 0);
+  spendCards(order.totals.cards ?? []);
+  notifyOrder(made);
+  return made.no;
 }
 
-const changeUnpaid = (nos: string[], next: Partial<Order>) => {
-  const old = get().orders;
-  const orders = old.map((o) => (nos.includes(o.no) && unpaid(o) ? { ...o, ...next, stepAt: Date.now() } : o));
-  set({ orders });
-  orders.filter((o) => !old.includes(o)).forEach(notifyOrder);
+const changeUnpaid = (no: string, change: Partial<Order>) => {
+  const { orders } = get();
+  const old = orders.find((o) => o.no === no);
+  if (!old || !unpaid(old)) return;
+  const next: Order = { ...old, ...change, stepAt: Date.now() };
+  set({ orders: orders.map((o) => (o === old ? next : o)) });
+  notifyOrder(next);
 };
 
 /** Bank ödənişi təsdiqləyəndə çağırılır. Real qoşulmada təsdiq serverə bankdan gəlməlidir, brauzerə etibar etmək olmaz. */
-export const markPaid = (nos: string[]) => changeUnpaid(nos, { paid: "odenilib" });
+export const markPaid = (no: string) => changeUnpaid(no, { paid: "odenilib" });
 /** Onlayn ödənişdən imtina: sifariş qapıda ödənilir */
-export const payAtDoor = (nos: string[], pay: string) => changeUnpaid(nos, { paid: undefined, pay });
+export const payAtDoor = (no: string, pay: string) => changeUnpaid(no, { paid: undefined, pay });
 
 /** Yalnız çatdırılan sifariş qəhrəmanlara sayılır və Lomiozio üçün bonus verir. Ləğv olunan sifarişdə işlənmiş bonus və kartlar geri qayıdır. */
 export function setStatus(no: string, status: Order["status"], at = Date.now()) {
@@ -207,7 +206,7 @@ export function setStatus(no: string, status: Order["status"], at = Date.now()) 
     returnCards(old.totals.cards ?? []);
   }
   if (status !== "catdirildi") return;
-  countOrder(old.venue, at);
+  countOrder(old.venues, at);
   orderDelivered(old.totals.total);
 }
 

@@ -12,7 +12,7 @@ import { venueOf } from "./venues";
 const EMPTY: Collection = { log: [], from: {}, cards: [] };
 const { get, set, use } = persist<Collection>("ozio-qehremanlar", EMPTY, (saved) => ({
   // Köhnə (46 qəhrəmanlı) kolleksiyanın kartları tanınmır və düşür
-  log: list(saved.log).map((e) => ({ at: whole(e.at), venue: str(e.venue) })),
+  log: list(saved.log).map((e) => ({ at: whole(e.at), venues: (Array.isArray(e.venues) ? e.venues : [e.venue]).filter((id: unknown) => venueOf(str(id))) })),
   from: Object.fromEntries(heroes.map((h) => [h.id, whole(saved.from?.[h.id])])),
   cards: Array.isArray(saved.cards) ? saved.cards.filter((id) => typeof id === "string" && heroOf(id)) : [],
 }));
@@ -42,10 +42,9 @@ export function spendCards(ids: string[]) {
 export const returnCards = (ids: string[]) => set({ cards: [...get().cards, ...ids.filter(heroOf)] });
 
 /** Sifariş çatdırılanda çağırılır (lib/cartStore.ts), bir də nümunə düymələrindən */
-export function countOrder(venue: string, at = Date.now()) {
-  if (!venueOf(venue)) return;
+export function countOrder(venues: string[], at = Date.now()) {
   const old = get();
-  set({ log: [...old.log, { at, venue }] });
+  set({ log: [...old.log, { at, venues }] });
   for (const h of heroes)
     if (progressOf(h, get(), at).next && !progressOf(h, old, at).next)
       notify({ id: `qehreman-${h.id}-${old.log.length + 1}`, icon: "star", title: `${h.name} sizi gözləyir!`, text: `Sandığı açın. ${h.gain}.`, href: "/qehremanlar" });

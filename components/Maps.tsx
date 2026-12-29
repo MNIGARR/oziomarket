@@ -4,8 +4,7 @@ import type { Map as LeafletMap, Marker } from "leaflet";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BAKU, areaBetween, pointOf, rideOf, trackOf } from "@/lib/courier";
 import type { MapScene } from "@/lib/mapScene";
-import type { Order, Point } from "@/lib/order";
-import type { Venue } from "@/lib/venues";
+import { venuesOf, type Order, type Point } from "@/lib/order";
 import "leaflet/dist/leaflet.css";
 import Icon from "./Icon";
 import css from "./Maps.module.css";
@@ -38,8 +37,12 @@ function useMap(setup: (L: L, map: LeafletMap) => () => void) {
 
 const away = (km: number) => (km < 1 ? `${Math.max(50, Math.round(km * 20) * 50)} m` : `${km.toFixed(1).replace(".", ",")} km`);
 
-/** Sifarişin izometrik xəritəsi: məkan, ünvan və yolda olan Ozio motosikleti. to yoxdursa, ünvan təxmini nöqtədə görünür. */
-export function CourierMap({ order, venue, now, children }: { order: Order; venue: Venue; now: number; children: ReactNode }) {
+/**
+ * Sifarişin izometrik xəritəsi: məkan, ünvan və yolda olan Ozio motosikleti. to yoxdursa, ünvan təxmini nöqtədə görünür.
+ * Bir neçə məkandan sifarişdə yol birinci məkandan çəkilir, nişanda qalanlarının sayı yazılır.
+ */
+export function CourierMap({ order, now, children }: { order: Order; now: number; children: ReactNode }) {
+  const [venue, ...others] = venuesOf(order);
   const canvas = useRef<HTMLCanvasElement>(null);
   const home = useRef<HTMLSpanElement>(null);
   const shop = useRef<HTMLSpanElement>(null);
@@ -83,7 +86,7 @@ export function CourierMap({ order, venue, now, children }: { order: Order; venu
   return (
     <div className={css.scene} role="region" aria-label="Sifarişin xəritəsi">
       <canvas ref={canvas} aria-hidden="true" />
-      <span ref={shop} className={css.shop}><b>{venue.logo ? <img src={`/brands/${venue.id}.webp`} alt="" /> : <Icon name={venue.kind === "restoran" ? "fork" : "bag"} />}{venue.name}</b></span>
+      <span ref={shop} className={css.shop}><b>{venue.logo ? <img src={`/brands/${venue.id}.webp`} alt="" /> : <Icon name={venue.kind === "restoran" ? "fork" : "bag"} />}{venue.name}{others.length > 0 && ` +${others.length}`}</b></span>
       <span ref={home} className={css.goal}><Icon name="pin" /></span>
       <div className={css.head}>{children}</div>
       {failed && <p className={css.failed}>Xəritə açılmadı. Səhifəni yeniləyin.</p>}

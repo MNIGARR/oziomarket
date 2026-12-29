@@ -22,7 +22,7 @@ export default function ProductCard({ item: p, children }: { item: Item; childre
   const box = useRef<HTMLDivElement>(null);
 
   const add = () => {
-    flyToBasket(box.current?.parentElement?.querySelector("img"));
+    flyToBasket(box.current?.closest("li")?.querySelector("img"));
     addLine(p);
     // "+" sola doğru açılıb say düyməsinə çevrilir
     if (!calm()) requestAnimationFrame(() => box.current?.animate({ clipPath: ["inset(0 0 0 calc(100% - 44px) round 99px)", "inset(0 round 99px)"] }, { duration: 260, easing: "cubic-bezier(.2, .8, .3, 1)" }));
@@ -34,6 +34,17 @@ export default function ProductCard({ item: p, children }: { item: Item; childre
         <Image src={p.image} alt="" width={480} height={360} />
         {p.was && !p.out && <span className="p-sale">−{Math.round((1 - p.price / p.was) * 100)}%</span>}
         <FavButton kind="items" id={p.id} name={p.name} />
+      </div>
+      <h3><button type="button" className="p-open" onClick={() => setOpen(true)}>{p.name}</button></h3>
+      {children}
+      <p className="p-text">{p.text}</p>
+      {p.options && <p className="p-options">{p.options}</p>}
+      <div className="p-foot">
+        <p className="p-price">
+          {p.out ? <b>Bitib</b> : <b>{money(p.price)}{p.from && "-dan"}</b>}
+          {p.was && !p.out && <s><span className="sr">Əvvəlki qiymət: </span>{money(p.was)}</s>}
+          <span>{p.unit}</span>
+        </p>
         {!p.out && (
           <div className="p-add" ref={box}>
             {plain && qty > 0 ? (
@@ -46,15 +57,6 @@ export default function ProductCard({ item: p, children }: { item: Item; childre
           </div>
         )}
       </div>
-      <h3><button type="button" className="p-open" onClick={() => setOpen(true)}>{p.name}</button></h3>
-      {children}
-      <p className="p-text">{p.text}</p>
-      {p.options && <p className="p-options">{p.options}</p>}
-      <p className="p-price">
-        {p.out ? <b>Bitib</b> : <b>{money(p.price)}{p.from && "-dan"}</b>}
-        {p.was && !p.out && <s><span className="sr">Əvvəlki qiymət: </span>{money(p.was)}</s>}
-        <span>{p.unit}</span>
-      </p>
       {open && <ProductDialog item={p} onClose={() => setOpen(false)} />}
     </li>
   );
