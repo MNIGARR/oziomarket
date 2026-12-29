@@ -26,6 +26,8 @@ const kinds: { id: Present["kind"]; name: string; text: string; icon: string }[]
   { id: "mehsul", name: "Mağazadan", text: "Hazır hədiyyələr", icon: "bag" },
 ];
 
+type Paid = { present: Present; card: Postcard; what: string };
+
 export default function GiftMaker({ goods }: { goods: Good[] }) {
   const { user } = useAccount();
   const [kind, setKind] = useState<Present["kind"]>("buket");
@@ -42,6 +44,10 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
   const [writing, setWriting] = useState(false);
   /** odenis: kart pəncərəsi, gedir: serverə yazılır, alinmadi: ödənilib, amma yazılmayıb */
   const [step, setStep] = useState<"" | "odenis" | "gedir" | "alinmadi">("");
+  /** Ödənilmiş, amma hələ yazılmamış hədiyyə: forma sonradan dəyişsə də, ödənilən göndərilir */
+  const [paid, setPaid] = useState<Paid | null>(null);
+  /** Ödənişdən sonra pəncərə bağlanıb. Göndərmə itmir, "Göndər" düyməsi pəncərəni yenidən açır. */
+  const [hidden, setHidden] = useState(false);
   const [link, setLink] = useState<{ id: string; to: string } | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const photo = useRef<HTMLImageElement>(null);
@@ -93,6 +99,8 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
 
   const check = (e: FormEvent) => {
     e.preventDefault();
+    // Əvvəlki hədiyyə ödənilib, amma göndərilməyib: ikinci dəfə ödəniş istənmir
+    if (step) return setHidden(false);
     const bad: Record<string, string> = {};
     const problem = presentProblem(present);
     if (problem) bad.hediyye = problem;
@@ -107,20 +115,25 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
     box?.querySelector<HTMLElement>("input, textarea, button")?.focus({ preventScroll: true });
   };
 
-  const send = async () => {
+  const send = async (gift: Paid) => {
+    setPaid(gift);
     setStep("gedir");
     try {
-      const res = await fetch("/api/hediyye", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ present, card: shown }) });
+      const res = await fetch("/api/hediyye", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ present: gift.present, card: gift.card }) });
       if (!res.ok) throw new Error(String(res.status));
       const { id, at, total } = await res.json();
-      addSent({ id, at, total, to: card.to.trim(), what });
-      setLink({ id, to: card.to.trim() });
+      const to = gift.card.to.trim();
+      addSent({ id, at, total, to, what: gift.what });
+      setLink({ id, to });
+      setPaid(null);
       setStep("");
       scrollTo({ top: 0 });
     } catch {
       setStep("alinmadi");
     }
+    setHidden(false);
   };
+  const close = () => (step === "odenis" ? setStep("") : setHidden(true));
   const again = () => {
     setLink(null);
     setPicked({});
@@ -249,19 +262,19 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
             {kind !== "bonus" && price.items > 0 && <div><dt>Çatdırılma</dt><dd>{price.delivery ? money(price.delivery) : "Pulsuz"}</dd></div>}
             <div><dt>Açıqca</dt><dd>Pulsuz</dd></div>
           </dl>
-          <button type="submit" form="hediyye" className={ui.btn} disabled={!DEMO}>{DEMO ? <>Göndər <span>{money(price.total)}</span></> : "Onlayn ödəniş tezliklə"}</button>
+          <button type="submit" form="hediyye" className={ui.btn} disabled={!DEMO}>{step && hidden ? "Ödənilmiş hədiyyəni göndər" : DEMO ? <>Göndər <span>{money(price.total)}</span></> : "Onlayn ödəniş tezliklə"}</button>
           <p className={css.hint}>{kind === "bonus" ? "Ödənişdən sonra link alacaqsınız. Onu istədiyiniz yolla göndərin." : "Ödənişdən sonra link alacaqsınız. Çatdırılma ünvanını hədiyyəni alan şəxs özü yazır."}</p>
         </aside>
       </div>
       <SentList />
 
-      {step && (
-        <Dialog title="Hədiyyənin ödənişi" onClose={() => step === "odenis" && setStep("")} wide>
+      {step && !hidden && (
+        <Dialog title="Hədiyyənin ödənişi" onClose={close} wide>
           <div className={css.pay}>
-            <h2>{what}</h2>
-            {step === "odenis" && <CardForm sum={money(price.total)} onPaid={send} />}
+            <h2>{paid?.what ?? what}</h2>
+            {step === "odenis" && <CardForm sum={money(price.total)} onPaid={() => send({ present, card: shown, what })} />}
             {step === "gedir" && <p role="status">Hədiyyəniz hazırlanır…</p>}
-            {step === "alinmadi" && <><p className={ui.error} role="alert">Ödəniş keçdi, amma hədiyyə yadda saxlanmadı. İnterneti yoxlayıb yenidən cəhd edin, təkrar ödəniş olmayacaq.</p><button type="button" className={ui.btn} onClick={send}>Yenidən cəhd et</button></>}
+            {step === "alinmadi" && paid && <><p className={ui.error} role="alert">Ödəniş keçdi, amma hədiyyə yadda saxlanmadı. İnterneti yoxlayıb yenidən cəhd edin, təkrar ödəniş olmayacaq.</p><button type="button" className={ui.btn} onClick={() => send(paid)}>Yenidən cəhd et</button></>}
           </div>
         </Dialog>
       )}
