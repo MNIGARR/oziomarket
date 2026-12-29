@@ -30,7 +30,7 @@ export const LIMIT = { title: 40, text: 500, name: 40 };
 export const MAX_PHOTO = 600_000;
 
 /** Mağazadan hədiyyə: seçimsiz (ölçü, rəng) məhsullar */
-export const giftItems = "oyuncaq.ayi sephora.chanel sephora.kolge loccitane.lavanda loccitane.krem sirniyyat.tort sirniyyat.paxlava oyuncaq.sahmat vereq.novella vereq.qlobus gul.orxideya gul.krizantem".split(" ");
+export const giftItems = "oyuncaq.ayi sephora.chanel sephora.kolge loccitane.lavanda loccitane.krem sirniyyat.tort sirniyyat.paxlava oyuncaq.sahmat vereq.novella vereq.qlobus gul.qutuda-5058 gul.barbie".split(" ");
 
 const round = (n: number) => Math.round(n * 100) / 100;
 

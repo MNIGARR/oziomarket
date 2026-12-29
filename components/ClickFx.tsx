@@ -30,8 +30,7 @@ function moveIcon(icon: SVGElement) {
       [{ translate: "0 0" }, { translate: `${side * 90}% 0`, opacity: 0, offset: 0.45 }, { translate: `${side * -90}% 0`, opacity: 0, offset: 0.46 }, { translate: "0 0", opacity: 1 }],
       { duration: 380, easing: "ease-in-out" },
     );
-  } else if (name === "sun" || name === "moon") icon.animate({ rotate: ["-120deg", "0deg"], scale: [0.4, 1] }, { duration: 500, easing: "cubic-bezier(.2, 1.4, .4, 1)" });
-  else hop(icon);
+  } else hop(icon);
 }
 
 /** Saytın bütün kliklərini bir yerdən canlandırır. Hərəkəti azaltmağı seçənlərdə işləmir. */

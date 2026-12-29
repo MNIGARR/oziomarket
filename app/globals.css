@@ -131,8 +131,6 @@ img { display: block; }
 .action { position: relative; display: grid; place-items: center; transition: color .2s; }
 .action .icon { width: calc(29 * var(--u)); height: calc(29 * var(--u)); }
 .action:hover { color: var(--pink-text); }
-/* Düymə keçiləcək temanı göstərir: tünddə günəş, açıqda ay */
-[data-theme="light"] .to-light, [data-theme="dark"] .to-dark { display: none; }
 /* Radio .actions-dan kənardadır ki, telefonda axtarışın yanına düşsün */
 .radio { flex: none; margin-left: calc(24 * var(--u)); }
 .radio + audio + .actions { margin-left: calc(18 * var(--u)); }
@@ -140,10 +138,6 @@ img { display: block; }
 /* Mahnı səslənəndə radiodan notlar qalxır */
 .radio[data-playing]::before, .radio[data-playing]::after { content: "♪" / ""; position: absolute; top: -4px; right: -4px; font-size: 15px; line-height: 1; pointer-events: none; }
 .radio[data-playing]::before { content: "♫" / ""; right: auto; left: -4px; opacity: 0; }
-.has-dot::after {
-  content: ""; position: absolute; top: calc(-3 * var(--u)); right: calc(-1 * var(--u));
-  width: calc(11 * var(--u)); height: calc(11 * var(--u)); border-radius: 50%; background: var(--pink-text);
-}
 .cart {
   position: relative; display: grid; place-items: center; width: calc(66 * var(--u)); height: calc(44 * var(--u));
   margin-left: calc(4 * var(--u)); border-radius: calc(20 * var(--u)); background: var(--pink); color: #fff; transition: background .2s;
@@ -298,7 +292,6 @@ img { display: block; }
   .burger .icon { width: 28px; height: 28px; }
   .radio { margin-left: 12px; }
   .radio + audio + .actions { margin-left: 6px; }
-  .has-dot::after { top: 6px; right: 7px; }
 
   .hero { --t: var(--u); height: auto; display: grid; grid-template-columns: minmax(0, 1fr) 46%; align-items: center; }
   .hero-img { grid-column: 2; grid-row: 1; align-self: stretch; position: relative; min-height: 400px; }

@@ -35,8 +35,7 @@ const kabab = group("yan", "Yanında", "coxu", [["Lavaş", 0.5], ["Közdə tər�
 const heat = group("aci", "Acılıq", "biri", [["Acısız", 0], ["Az acı", 0], ["Acı", 0]]);
 const cup = group("hecm", "Həcm", "biri", [["250 ml", 0], ["350 ml", 1]]);
 const milk = group("sud", "Süd", "biri", [["Adi süd", 0], ["Yulaf südü", 1.5], ["Laktozasız", 1]]);
-const stems = group("say", "Neçə ədəd?", "biri", [["7 ədəd", 0], ["15 ədəd", 20], ["25 ədəd", 42]]);
-const card = group("kart", "Əlavə", "coxu", [["Təbrik kartı", 2], ["Bağlama kağızı", 3]]);
+const card = group("kart", "Əlavə", "coxu", [["Təbrik kartı", 2]]);
 const subBread = group("corek", "Çörək", "biri", [["Ağ", 0], ["Taxıllı", 0], ["Pendirli", 0.5]]);
 const donuts = group("say", "Neçə ədəd?", "biri", [["1 ədəd", 0], ["6 ədəd", 12], ["12 ədəd", 23]]);
 const scoops = group("say", "Neçə kürə?", "biri", [["1 kürə", 0], ["2 kürə", 3], ["3 kürə", 5.5]]);
@@ -2005,17 +2004,35 @@ export const menus: Record<string, Menu> = {
     ],
   },
   gul: {
-    Buket: [
-      ["qizilgul2", "Qırmızı qızılgül", "7 ədəd", 25, "Uzun saplaqlı.", { groups: [stems, card] }],
-      ["qizilgul", "Çay qızılgülü", "7 ədəd", 27, "Sarı-çəhrayı.", { was: 32, groups: [stems, card] }],
-      ["lale", "Lalə", "7 ədəd", 21, "Narıncı.", { groups: [stems, card] }],
-      ["gunebaxan", "Günəbaxan", "7 ədəd", 24, "İri başlı.", { groups: [stems, card] }],
-      ["liliya", "Ağ zanbaq", "7 ədəd", 35, "Ətirli.", { groups: [stems, card] }],
-      ["qerenfil", "Qərənfil", "7 ədəd", 20, "Qırmızı.", { groups: [stems, card] }],
+    "Qızılgül buketləri": [
+      ["qirmizi-evkalipt", "Qırmızı qızılgül və evkalipt", "1 buket", 59, "Çəhrayı kağızda, evkalipt budaqları ilə.", { groups: [card] }],
+      ["qirmizi-lentli", "Lentli qırmızı qızılgüllər", "1 buket", 55, "Ağ və tünd qırmızı kağızda, lentlə.", { groups: [card] }],
+      ["saftali", "Şaftalı tonları", "1 buket", 49, "Şaftalı rəngli qızılgül və evkalipt.", { groups: [card] }],
+      ["ag-5056", "Ağ qızılgüllər", "1 buket", 45, "Gipsofila ilə, çəhrayı kağızda.", { groups: [card] }],
+      ["kol-5015", "Kol qızılgülü", "1 buket", 45, "Qırmızı, firuzəyi kağızda.", { groups: [card] }],
     ],
-    "Dibçəkdə": [
-      ["orxideya", "Orxideya", "1 dibçək", 32, "Ağ."],
-      ["krizantem", "Xrizantem", "1 dibçək", 22, "Çəhrayı."],
+    "7 qızılgül": [
+      ["ag-5091", "7 ağ qızılgül", "7 ədəd", 32, "Yaşıllıqla, zeytuni kağızda.", { groups: [card] }],
+      ["sari-narinci-5090", "7 sarı-narıncı qızılgül", "7 ədəd", 32, "Yaşıllıqla, xardal rəngli kağızda.", { groups: [card] }],
+      ["narinci-5088", "7 narıncı qızılgül", "7 ədəd", 32, "Yaşıllıqla, çəhrayı kağızda.", { groups: [card] }],
+      ["yasemeni-5089", "7 yasəməni qızılgül", "7 ədəd", 34, "Yaşıllıqla, ağ kağızda.", { groups: [card] }],
+      ["cehrayi-5081", "7 çəhrayı qızılgül və gipsofila", "7 ədəd", 35, "Yaşıllıqla, çəhrayı kağızda.", { groups: [card] }],
+      ["cehrayi-5076", "7 tünd çəhrayı qızılgül", "7 ədəd", 38, "Gipsofila ilə, çəhrayı kağızda.", { groups: [card] }],
+      ["cehrayi-5053", "7 açıq çəhrayı qızılgül", "7 ədəd", 35, "Gipsofila və yaşıllıqla.", { groups: [card] }],
+      ["sari-5054", "7 sarı qızılgül", "7 ədəd", 35, "Gipsofila və yaşıllıqla.", { groups: [card] }],
+    ],
+    "Böyük buketlər": [
+      ["ekvador-5020", "49 Ekvador qızılgülü", "49 ədəd", 159, "Qırmızı və mərcan rəngli, mavi kağızda.", { groups: [card] }],
+      ["ag-5030", "Böyük ağ qızılgül buketi", "1 buket", 149, "Sıx yığılmış, çəhrayı kağızda.", { groups: [card] }],
+      ["bordo-5027", "Bordo qızılgüllər", "1 buket", 119, "Sıx yığılmış, firuzəyi kağızda.", { groups: [card] }],
+      ["qirmizi-5059", "Qırmızı qızılgüllər", "1 buket", 79, "Ağ və şaftalı rəngli kağızda.", { groups: [card] }],
+    ],
+    "Qarışıq və qutuda": [
+      ["barbie", "Barbie xəyalı", "1 buket", 75, "Çəhrayı qızılgüllər, Barbie fiqurları ilə.", { groups: [card] }],
+      ["zerif-55671", "Zərif qarışım", "1 buket", 59, "Çəhrayı qızılgül və xırda yasəməni çiçəklər.", { groups: [card] }],
+      ["qirmizi-cehrayi", "Qırmızı və çəhrayı qızılgüllər", "1 buket", 69, "İri başlı qızılgüllər, yaşıllıqla.", { groups: [card] }],
+      ["ag-qirmizi-5017", "Ağ və qırmızı qızılgüllər", "1 buket", 65, "Qırmızı tor bağlamada.", { groups: [card] }],
+      ["qutuda-5058", "Qutuda qırmızı qızılgüllər", "1 qutu", 85, "Qırmızı məxmər qutuda.", { groups: [card] }],
     ],
   },
 };

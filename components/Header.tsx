@@ -7,7 +7,6 @@ import { logOut, openLogin, useAccount } from "@/lib/accountStore";
 import { useCart } from "@/lib/cartStore";
 import { categories, cities } from "@/lib/data";
 import { useFavorites } from "@/lib/favStore";
-import { useNotices } from "@/lib/noticeStore";
 import { countOf, labelIcon, labelOf } from "@/lib/order";
 import { useDismiss } from "@/lib/useDismiss";
 import { useRoll } from "@/lib/useRoll";
@@ -19,7 +18,6 @@ import PlaceDialog, { useFirstAsk } from "./PlaceDialog";
 import Radio from "./Radio";
 import SearchForm from "./SearchForm";
 import SmartLink from "./SmartLink";
-import ThemeToggle from "./ThemeToggle";
 
 type Dropdown = "categories" | "user" | null;
 
@@ -41,7 +39,6 @@ export default function Header() {
   const count = countOf(cart.lines);
   const badge = useRoll<HTMLSpanElement>(count);
   const { user } = useAccount();
-  const { unread } = useNotices();
   const liked = useFavorites();
   const likes = liked.venues.length + liked.items.length;
 
@@ -102,12 +99,8 @@ export default function Header() {
 
       <Radio />
       <div className="actions">
-        <ThemeToggle />
         <Link className="action" href="/sevimliler" aria-label={likes ? `Sevimlilər: ${likes}` : "Sevimlilər"} onClick={closeAll}>
           <Icon name={likes ? "heartfill" : "heart"} />
-        </Link>
-        <Link className={unread ? "action has-dot" : "action"} href="/bildirisler" aria-label={unread ? `Bildirişlər: ${unread} yeni` : "Bildirişlər"} onClick={closeAll}>
-          <Icon name="bell" />
         </Link>
         <div className="dropdown">
           <button

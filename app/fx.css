@@ -12,10 +12,6 @@ fx-wave::before {
 /* Sıçrayan parçalar */
 .fx-piece { position: fixed; z-index: 60; object-fit: contain; pointer-events: none; }
 
-/* Tema klik nöqtəsindən dairə kimi açılır (ThemeToggle.tsx) */
-[data-theme-swap]::view-transition-old(root), [data-theme-swap]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-[data-theme-swap] *, [data-theme-swap] *::before, [data-theme-swap] *::after { transition: none !important; }
-
 @media (prefers-reduced-motion: no-preference) {
   .dropdown-panel { transform-origin: 50% 0; animation: fx-drop .24s cubic-bezier(.2, 1.2, .4, 1); }
   .radio[data-playing]::before, .radio[data-playing]::after { animation: fx-note 1.8s ease-out infinite both; }

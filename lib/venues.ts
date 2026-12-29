@@ -113,7 +113,7 @@ const shops: Row[] = [
   ["oyuncaq", "Oyuncaq evi", "usaq", "Pazl, qatar, yumşaq oyuncaq", "#8a3fa0", 4.7, [30, 45], 2.5, 10, 60, [9, 23]],
   ["zoosevimliler", "ZooSevimlilər", "heyvan", "İt və pişik üçün yem, qum və qulluq vasitələri", "#3d6e8f", 4.8, [25, 40], 2, 8, 40, [9, 24], { photos: true }],
   ["vereq", "Vərəq", "kitab", "Kitab, dəftər, qələm", "#6b4a2b", 4.6, [30, 45], 2, 8, 40, [9, 22]],
-  ["gul", "Gül köşkü", "gul", "Buket və dibçək gülləri", "#a31246", 4.8, [35, 50], 4, 20, 80, [9, 24]],
+  ["gul", "Gül köşkü", "gul", "Qızılgül buketləri, qutuda güllər", "#a31246", 4.8, [35, 50], 4, 20, 80, [9, 24], { photos: true }],
   ["goyerti", "Göyərti bazarı", "dukan", "Tərəvəz, meyvə, göyərti", "#37702b", 4.6, [25, 35], 2, 10, 35, [8, 22]],
   ["sirniyyat", "Şirniyyat qutusu", "dukan", "Tort, ekler, şokolad", "#b0466f", 4.7, [25, 35], 2, 8, 30, [9, 24]],
 ];
