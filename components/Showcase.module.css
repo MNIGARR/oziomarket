@@ -31,9 +31,9 @@
   --w: min(47cqw, 860px); width: var(--w); height: calc(var(--h) - var(--bar-h) - 24px); opacity: 0; pointer-events: none; will-change: transform, opacity; transform-origin: 50% 62%;
 }
 .product :is(img, canvas, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 16px 12px rgb(20 4 0 / .38)); }
-/* Kababın videosu qaranlıqda çəkilib: kənarları slaydın fonuna əriyir, manqal aşağı kənara oturur */
-.product[data-scene=kabab] { --w: min(62cqw, 1080px); bottom: calc(var(--bar-h) - 60px); height: calc(var(--h) - var(--bar-h) + 60px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(transparent, #000 14%, #000 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(transparent, #000 14%, #000 84%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
-.product[data-scene=kabab] :is(img, video) { object-fit: cover; object-position: 50% 80%; filter: none; }
+/* Kababın və sobadakı pizzanın videosu qaranlıqdır: kənarları slaydın fonuna əriyir, manqal və soba aşağı kənara oturur */
+.product:is([data-scene=kabab], [data-scene=soba]) { --w: min(62cqw, 1080px); bottom: calc(var(--bar-h) - 60px); height: calc(var(--h) - var(--bar-h) + 60px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(transparent, #000 14%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(transparent, #000 14%, #000 91%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.product:is([data-scene=kabab], [data-scene=soba]) :is(img, video) { object-fit: cover; object-position: 50% 100%; filter: none; }
 /* Yeni məhsul yerindəcə birdən böyüyüb çıxır, köhnəsi kiçilib yox olur */
 .product[data-state=on] { opacity: 1; animation: pop-up .55s .14s both; }
 .product[data-state=out] { animation: pop-out .2s cubic-bezier(.5, 0, .9, .5) both; }
@@ -63,6 +63,12 @@
 .buy :is(button, a) { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; padding: .8rem 2.1rem; border-radius: 29px; background: var(--ink); color: var(--bg); font-size: 1.125rem; font-weight: 700; transition: transform .2s; }
 .buy :is(button, a):hover { transform: translateY(-3px); }
 .buy :is(button, a):active { transform: scale(.96); }
+
+/* Resept slaydları (lib/recipeSlides.ts): yazı da tez çıxır ki, oxumağa vaxt qalsın */
+.stage[data-quick] .flood { animation-duration: .5s; }
+.stage[data-quick] .product[data-state=on] { animation-duration: .4s; animation-delay: .05s; }
+.stage[data-quick] .word b { animation-duration: .4s; animation-delay: calc(.08s + var(--i) * 14ms); }
+.stage[data-quick] :is(.text, .buy) { animation-duration: .35s; animation-delay: .15s; }
 
 /* Məhsul seçimi */
 .picker { position: absolute; z-index: 4; inset: auto var(--side) 0; height: calc(var(--bar-h) - 42px); display: flex; justify-content: center; align-items: center; }
@@ -110,7 +116,7 @@
   .flood { background: radial-gradient(circle at 50% 30%, var(--light), var(--bg) 58%); }
   .product { --w: min(88cqw, 640px); bottom: calc(var(--bar-h) + var(--copy-h)); height: calc(calc(var(--h) ) - var(--bar-h) - var(--copy-h) - 40px); }
   .bit { left: calc(var(--sx) * 1cqw); top: calc(var(--sy) * calc(var(--h) * 0.01)); --far-x: calc(var(--cx) - var(--sx) * 1cqw); --far-y: calc(calc(var(--h) * 0.4) - var(--sy) * calc(var(--h) * 0.01)); }
-  .product[data-scene=kabab] { --w: 100cqw; bottom: calc(var(--bar-h) + var(--copy-h) - 10px); height: calc(var(--h) - var(--bar-h) - var(--copy-h) + 10px); }
+  .product:is([data-scene=kabab], [data-scene=soba]) { --w: 100cqw; bottom: calc(var(--bar-h) + var(--copy-h) - 10px); height: calc(var(--h) - var(--bar-h) - var(--copy-h) + 10px); }
   .copy { top: auto; width: auto; right: var(--side); height: var(--copy-h); justify-content: flex-start; padding-top: .9rem; }
   .copy h2 { font-size: min(16cqw, 5.2rem); }
   .copy h2.long { font-size: min(10.8cqw, 4rem); line-height: 1; }

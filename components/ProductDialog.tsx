@@ -51,7 +51,7 @@ function OwnPage({ item: p, page, onClose }: { item: Item; page: string; onClose
 function Product({ item: p, onOpen, onClose }: { item: Item; onOpen: (item: Item) => void; onClose: () => void }) {
   const groups = p.groups ?? [];
   const [step, setStep] = useState(0);
-  /** Roll, dönər və kalzone açıq görünür, yalnız səbətə atılanda bükülür və ya bağlanır */
+  /** Roll, dönər, kalzone və burger açıq görünür, yalnız səbətə atılanda bükülür və ya bağlanır */
   const [closing, setClosing] = useState<"gedir" | "bitdi">();
   const stage = useRef<HTMLDivElement>(null);
   /** Yemək 3D-də və müştərinin öz masasında */
@@ -114,7 +114,7 @@ function Product({ item: p, onOpen, onClose }: { item: Item; onOpen: (item: Item
     if (closing || !choicesValid(p, chosen)) return;
     // Məhsul dərhal səbətdədir: pəncərə animasiya bitməmiş bağlansa da itmir
     addLine(p, chosen, qty);
-    if (!scene?.fold) return leave();
+    if (!scene?.fold && !scene?.burger) return leave();
     stage.current?.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
     setClosing("gedir");
   };

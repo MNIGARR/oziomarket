@@ -17,10 +17,12 @@ export const FRAME = { w: 1120, h: 747 };
 const CM = 1120 / 18.6;
 /** Burgerin altı kadrda haradadır */
 const GROUND = FRAME.h - 2.1 * CM;
+/** Yığılan burgerin üst çörəyi içlikdən nə qədər yuxarıdadır */
+const HOVER = 1.3 * CM;
 
-export type Layer = { key: string; src: string; x: number; y: number; w: number; h: number; quarter?: number; /** Kalzonenin içliyi: yalnız xəmirin ön yarısına qoyulur */ half?: boolean; flip?: boolean; /** Pizzanın üstünə zolaqla tökülən sous, şəkilsiz (components/pizzaMotion.ts) */ drizzle?: { color: string; turn: number } };
+export type Layer = { key: string; src: string; x: number; y: number; w: number; h: number; quarter?: number; /** Kalzonenin içliyi: yalnız xəmirin ön yarısına qoyulur */ half?: boolean; flip?: boolean; /** Pizzanın üstünə zolaqla tökülən sous, şəkilsiz (components/pizzaMotion.ts) */ drizzle?: { color: string; turn: number }; /** Burger (components/BurgerStack.tsx): üstündəkiləri neçə piksel qaldırır, üst çörəkdirmi, neçənci mini burgerdədir, ölçüsü */ up?: number; lid?: boolean; col?: number; scale?: number };
 /** Çəkiləcək şəkil: arxa fon və üstündəki qatlar. w, h: koordinatların ölçüsü. clip: qatlar yalnız bu maskanın içində görünür. ground: yeməyin masaya kölgəsi, yeməklə birgə kiçilir. zoom: yeməyin kölgəsi ilə birgə ölçüsü, fon dəyişmir. names: burgerin qatları aşağıdan yuxarı, 3D görünüşü bunlardan yığılır (lib/tableFood.ts). */
-export type Scene = { w: number; h: number; base: string; layers: Layer[]; assemble?: boolean; shadow?: boolean; clip?: string; ground?: Layer[]; zoom?: number; wrap?: boolean; fold?: Fold; names?: string[] };
+export type Scene = { w: number; h: number; base: string; layers: Layer[]; assemble?: boolean; shadow?: boolean; clip?: string; ground?: Layer[]; zoom?: number; wrap?: boolean; fold?: Fold; names?: string[]; /** Burgerin üst çörəyi: açıqdırsa, hover piksel yuxarıda gözləyir */ burger?: { open: boolean; hover: number } };
 /**
  * Lavaşın bükülməsi, çörəyin bağlanması (components/WrapStack.tsx), kalzonenin qatlanması (components/FoodStack.tsx). Birinci qat açıq çörəkdir, bağlananda onun yerinə kadrlar çəkilir.
  * frames: [içliyin altındakı xana, üstündəki xana]. sheet: bütün xanalar bir şəkildə. at: xananın kadrdakı yeri.
@@ -95,37 +97,51 @@ type Stack = { layers: Layer[]; ground: Layer[]; names?: string[] };
 const shade = (build: Pile): Layer => ({ key: "kolge", src: `/qatlar/${build}/kolge.webp`, x: 0, y: 0, ...FRAME });
 /** Yeməyi kölgəsi ilə birgə k dəfə kiçildir, altı masada qalır. dx, dy: yana və yuxarı sürüşmə. */
 const shrink = (s: Stack, k: number, dx = 0, dy = 0): Stack => {
-  const fit = (l: Layer) => ({ ...l, x: FRAME.w / 2 + (l.x - FRAME.w / 2) * k + dx, y: GROUND + (l.y - GROUND) * k + dy, w: l.w * k, h: l.h * k });
+  const fit = (l: Layer) => ({ ...l, x: FRAME.w / 2 + (l.x - FRAME.w / 2) * k + dx, y: GROUND + (l.y - GROUND) * k + dy, w: l.w * k, h: l.h * k, ...(l.up !== undefined && { up: l.up * k, scale: (l.scale ?? 1) * k }) });
   return { ...s, layers: s.layers.map(fit), ground: s.ground.map(fit) };
 };
 
-function place(build: Pile, names: string[]): Stack {
+/** lid: "açıq" olanda burgerin üst çörəyi (sonuncu qat) havadadır */
+function place(build: Pile, names: string[], lid?: "açıq" | "bağlı"): Stack {
   const seen: Record<string, number> = {};
   let z = 0;
-  const layers = names.map((name) => {
+  const layers = names.map((name, i) => {
     const n = (seen[name] = (seen[name] ?? 0) + 1);
     const srcName = name === "ara" ? "alt-kuncut" : name;
     const [x, y, w, h] = (files as Record<string, number[]>)[`${build}/${srcName}`];
     const height = name === "ara" ? h * .68 : h;
     // İkinci kotlet və pendir güzgü əksidir ki, birincinin surəti kimi görünməsin
-    const layer = { key: `${name}-${n}`, src: `/qatlar/${build}/${srcName}.webp`, x: n % 2 === 0 ? FRAME.w - x - w : x, y: y + h - height - z * CM, w, h: height, flip: n % 2 === 0 };
-    if (build === "burger") z += (lift[name] ?? 0) * Math.cos((8 * Math.PI) / 180);
+    const layer: Layer = { key: `${name}-${n}`, src: `/qatlar/${build}/${srcName}.webp`, x: n % 2 === 0 ? FRAME.w - x - w : x, y: y + h - height - z * CM, w, h: height, flip: n % 2 === 0 };
+    if (build === "burger") {
+      const up = (lift[name] ?? 0) * Math.cos((8 * Math.PI) / 180);
+      z += up;
+      layer.up = up * CM;
+      if (lid && i > 0 && i === names.length - 1) {
+        layer.lid = true;
+        if (lid === "açıq") layer.y -= HOVER;
+      }
+    }
     return layer;
   });
   // Çox hündür burger kadra sığana qədər kiçilir, altı yerində qalır
   if (!layers.length) return { layers, ground: [] };
   if (build === "pizza") return { layers, ground: [shade(build)] };
-  const top = Math.min(...layers.map((l) => l.y));
+  // Çörək bağlananda ölçü dəyişmir, üstündə bayrağa yer qalır
+  const top = Math.min(...layers.map((l) => l.y - (l.lid && lid === "bağlı" ? HOVER : 0)));
   const k = Math.min(1, (GROUND - 28) / (GROUND - top));
   const stack = { layers, ground: [shade(build)], names };
   return k === 1 ? stack : shrink(stack, k);
 }
 
-const sceneFor = (build: Pile, stack: Stack): Scene => ({ ...FRAME, base: `/qatlar/${build}/fon.webp`, ...stack, shadow: build === "burger", zoom: build === "pizza" ? PIZZA_FIT : undefined });
+const sceneFor = (build: Pile, stack: Stack, open = false): Scene => ({ ...FRAME, burger: build === "burger" ? { open, hover: HOVER } : undefined, base: `/qatlar/${build}/fon.webp`, ...stack, shadow: build === "burger", zoom: build === "pizza" ? PIZZA_FIT : undefined });
 /** sauces: "Əlavə sous" qrupunda seçilənlər */
 export function buildScene(build: Build, pics: string[], sauces: string[], finished = true, open = false): Scene {
   if (build === "roll" || build === "doner") return wrapBuild(build, [...pics, ...sauces], finished && !open);
-  if (build === "burger") return sceneFor(build, place(build, layersOf(build, [...pics, ...sauces], finished)));
+  if (build === "burger") {
+    // Yığılarkən üst çörək bulka seçilən kimi havada görünür
+    const names = layersOf(build, [...pics, ...sauces], finished || open);
+    return sceneFor(build, place(build, names, names.at(-1)?.startsWith("qapaq-") ? (open ? "açıq" : "bağlı") : undefined), open);
+  }
   // Xəmir hələ seçilməyibsə, əlavə sous da onunla birgə gözləyir
   const stack = place(build, layersOf(build, pics, finished));
   return sceneFor(build, stack.layers.length ? { ...stack, layers: [...stack.layers, ...pour(sauces)] } : stack);
@@ -162,18 +178,19 @@ export function recipeScene(build: Build, recipe: string, pics: string[], added:
   // Burgerdə birinci və sonuncu qat çörəkdir və ya onu əvəz edir: içlik kimi çıxarılmır
   const left = (list: string[]) => list.filter((name, i) => (build === "burger" && (i === 0 || i === list.length - 1)) || !without.includes(name));
   const full = (list: string[]) => left(list).toSpliced(left(list).length - Number(closed), 0, ...extra);
+  const lid = build === "burger" && closed ? (open ? "açıq" : "bağlı") : undefined;
   let stack: Stack;
   if (isSliders(id)) {
     const parts = sliderFillings.map((filling, i) => {
-      const one = shrink(place("burger", full(names.map((name) => (name === "cedar" ? filling : name)))), 0.48, (i - 1) * 340, i === 1 ? -110 : 0);
-      return { ...one, layers: one.layers.map((l) => ({ ...l, key: `${i}-${l.key}` })) };
+      const one = shrink(place("burger", full(names.map((name) => (name === "cedar" ? filling : name))), lid), 0.48, (i - 1) * 340, i === 1 ? -110 : 0);
+      return { ...one, layers: one.layers.map((l) => ({ ...l, key: `${i}-${l.key}`, col: i })) };
     });
     stack = { layers: parts.flatMap((p) => p.layers), ground: parts.flatMap((p) => p.ground) };
   } else {
-    stack = place(build, full(names));
+    stack = place(build, full(names), lid);
     if (id.endsWith(".papa-miks")) names.slice(3, 7).forEach((name, i) => stack.layers.filter((l) => l.key === `${name}-1`).forEach((l) => { l.quarter = i; })); // dörd dadın hər biri öz rübündə
     if (isSmall(id)) stack = shrink(stack, 0.8);
     if (build === "pizza") stack.layers.push(...pour(added));
   }
-  return { ...sceneFor(build, stack), assemble: true };
+  return { ...sceneFor(build, stack, open), assemble: true };
 }

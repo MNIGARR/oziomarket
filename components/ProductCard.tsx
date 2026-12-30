@@ -16,8 +16,8 @@ import { Stepper } from "./Form";
 import Icon from "./Icon";
 import ProductDialog from "./ProductDialog";
 
-/** Kartın hər yeri məhsulun pəncərəsini açır. "+" seçimsiz məhsulu birbaşa səbətə atır. */
-export default function ProductCard({ item: p, children }: { item: Item; children?: ReactNode }) {
+/** tool: şəklin üstündə, sol küncdəki düymə (müqayisə). Kartın hər yeri məhsulun pəncərəsini açır. "+" seçimsiz məhsulu birbaşa səbətə atır. */
+export default function ProductCard({ item: p, tool, children }: { item: Item; tool?: ReactNode; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const mine = bought(useCart().lines).filter((l) => l.item.id === p.id || l.item.id === p.id + customSuffix);
   const qty = countOf(mine);
@@ -40,6 +40,7 @@ export default function ProductCard({ item: p, children }: { item: Item; childre
         {p.was && !p.out && <span className="p-sale">−{Math.round((1 - p.price / p.was) * 100)}%</span>}
         {(p.build || p.page) && <span className="p-own"><Icon name="sliders" />Özünüz yığın</span>}
         <FavButton kind="items" id={p.id} name={p.name} />
+        {tool}
       </div>
       <h3>{p.page ? <Link className="p-open" href={p.page}>{p.name}</Link> : <button type="button" className="p-open" onClick={() => setOpen(true)}>{p.name}</button>}</h3>
       {children}

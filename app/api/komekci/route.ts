@@ -41,7 +41,7 @@ export async function POST(request: Request) {
         else if (e.type === "error") throw new Error(`axın: ${e.code} ${e.message}`);
       }
       if (refused || reply?.incomplete_details?.reason === "content_filter") {
-        send({ type: "error", text: "Bu sualda kömək edə bilmirəm. Yemək, məhsul və ya hədiyyə barədə soruşun." });
+        send({ type: "error", text: "Bu sualda kömək edə bilmirəm. Yemək, məhsul, hədiyyə və ya kino barədə soruşun." });
         break;
       }
       if (reply?.status === "failed") throw new Error(`model: ${reply.error?.code} ${reply.error?.message}`);
@@ -61,8 +61,9 @@ export async function POST(request: Request) {
           // args null qalır: alət "Xəta: …" qaytarır, model yenidən cəhd edir
         }
         send({ type: "status", text: statusOf(call.name, args) });
-        const done = runTool(call.name, args, now);
+        const done = runTool(call.name, args, now, ask.tickets);
         if (done.offer) send({ type: "offer", offer: done.offer });
+        if (done.card) send({ type: "shows", ...done.card });
         input.push({ type: "function_call_output", call_id: call.call_id, output: done.text });
       }
     }

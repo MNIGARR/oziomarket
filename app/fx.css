@@ -26,32 +26,6 @@ fx-wave::before {
 [data-intro="wait"] .intro { background: #cc1053; }
 [data-intro="open"] .intro { pointer-events: none; }
 
-/* Loqonun arxa üzü (components/Logo.tsx): sikkə kimi fırlanıb "Mobil tətbiqi yüklə" göstərir */
-.logo, .logo-app { backface-visibility: hidden; transition: transform .8s cubic-bezier(.5, .1, .2, 1.15), visibility 0s .8s; }
-.logo-app { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; height: 40px; margin: auto 0; border-radius: 14px; background: var(--pink); color: #fff; font-size: 12px; font-weight: 600; font-stretch: 79%; line-height: 1.15; text-align: left; white-space: nowrap; visibility: hidden; transform: perspective(600px) rotateY(-180deg); }
-.logo-app:hover { background: var(--pink-hover); }
-.logo-app b { display: block; font-size: 14.5px; font-weight: 800; }
-.logo-app .icon { width: 24px; height: 24px; }
-[data-app] > .logo { visibility: hidden; transform: perspective(600px) rotateY(180deg); }
-[data-app] > .logo-app { visibility: visible; transform: none; }
-.logo-spot[data-app] > .logo-app, .logo-spot:not([data-app]) > .logo { transition-delay: 0s; }
-@media (prefers-reduced-motion: no-preference) { [data-app] > .logo-app .icon { animation: fx-ring .5s ease-in-out 1s 3; } }
-@media (prefers-reduced-motion: reduce) { .logo, .logo-app { transition: none; } }
-@keyframes fx-ring { 0%, 100% { transform: none; } 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
-
-.app-box { display: grid; justify-items: center; gap: 10px; padding: 40px 24px 28px; text-align: center; }
-.app-box > .icon { width: 64px; height: 64px; color: var(--pink-text); }
-.app-box > p { max-width: 32ch; color: var(--muted); line-height: 1.4; }
-.app-box .stores { flex-wrap: wrap; margin-top: 12px; }
-
-/* Mağaza nişanları (components/StoreBadges.tsx): hamıya tanış qara App Store və Google Play düymələri. --b nişanın miqyasıdır */
-.stores { --b: 1px; display: flex; justify-content: center; gap: calc(12 * var(--b)); }
-.stores :is(a, span) { display: flex; align-items: center; gap: calc(11 * var(--b)); width: calc(184 * var(--b)); height: calc(58 * var(--b)); padding: 0 calc(16 * var(--b)); border: var(--b) solid #a6a6a6; border-radius: calc(10 * var(--b)); background: #000; color: #fff; text-align: left; }
-.stores a:hover { background: #262626; }
-.stores .icon { width: calc(30 * var(--b)); height: calc(30 * var(--b)); }
-.stores b { font-size: calc(20 * var(--b)); font-weight: 600; line-height: 1.1; white-space: nowrap; }
-.stores small { display: block; font-size: calc(12 * var(--b)); font-weight: 500; }
-
 /* Başlıqdakı mağaza düymələri və altlarından sallanan QR kodlu bayraqlar (components/StoreFlags.tsx) */
 .store-flags { position: relative; flex: none; display: flex; gap: calc(8 * var(--u)); margin-left: calc(20 * var(--u)); }
 .store-flags button { display: flex; align-items: center; justify-content: center; gap: 9px; width: calc(43 * var(--u)); height: calc(43 * var(--u)); border-radius: 11px; background: linear-gradient(#2c2729, #0e0b0c); color: #fff; text-align: left; white-space: nowrap; }

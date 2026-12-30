@@ -45,6 +45,6 @@ export const benefits = [
 ];
 
 /** ozio.az saytındakı açıq nömrə */
-export const supportPhone = "+994 55 900 43 08";
+export const supportPhone = "+994 50 829 75 13";
 
 export const cities = ["Bakı", "Sumqayıt", "Gəncə"];

@@ -184,9 +184,13 @@ body:has([data-no-header]) :is(.header, .page > footer) { display: none; }
 .m-basket b { display: grid; place-items: center; height: 40px; margin-left: 4px; padding: 0 16px; border-radius: 99px; background: #fff; color: var(--pink-text); }
 
 /* Müqayisə: kartdakı işarə və aşağıda seçilənlərin zolağı ("Səbətə bax" düyməsinin üstündə) */
-.p-compare { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; width: fit-content; min-height: 34px; color: var(--pink-text); font-size: 13.5px; font-weight: 600; cursor: pointer; }
-.p-compare input { width: 18px; height: 18px; margin: 0; accent-color: var(--pink); cursor: inherit; }
-.p-compare:has(:disabled) { color: var(--muted); cursor: not-allowed; }
+/* Müqayisə düyməsi (<=>) şəklin sol küncündədir, ürəklə üzbəüz. Seçiləndə çəhrayı dolur. Endirim nişanı onun altına düşür */
+.p-compare { position: absolute; z-index: 1; top: 8px; left: 8px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgb(0 0 0 / .28); transition: background .2s, color .2s; }
+.p-compare .icon { width: 25px; height: 25px; }
+.p-photo:has(.p-compare) .p-sale { top: 60px; }
+.p-compare:hover { color: var(--pink-text); }
+.p-compare[aria-pressed="true"] { background: var(--pink); color: #fff; }
+.p-compare:disabled { color: #a99ca1; cursor: not-allowed; }
 .m-compare { position: sticky; bottom: 16px; z-index: 7; display: flex; align-items: center; gap: 8px; min-height: 60px; margin-top: 24px; padding: 6px 8px 6px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--bar); box-shadow: 0 6px 20px var(--shade); }
 .m-compare:has(+ .m-basket) { bottom: 80px; }
 .m-compare > ul { display: flex; gap: 6px; }
