@@ -38,6 +38,10 @@
 .info::before { content: ""; position: absolute; inset: -8px; }
 .info svg { width: 24px; height: 24px; }
 .info:hover, .info:focus-visible { background: #333; color: white; }
+[data-owned] > .info { inset: 0 0 auto auto; width: 44px; height: 44px; background: transparent; border: 0; box-shadow: none; color: #813058; }
+[data-owned] > .info::before { content: none; }
+[data-owned] > .info svg { width: 20px; height: 20px; border: 1px solid currentColor; border-radius: 50%; background: #fff8; }
+[data-owned] > .info:is(:hover, :focus-visible) svg { background: white; color: #ad064d; }
 .details { padding: 30px 24px; display: grid; gap: 10px; line-height: 1.45; }
 .details span { color: var(--muted); font-size: 14px; padding-right: 36px; }
 .details h3 { margin-top: 8px; font-size: 16px; color: var(--pink-text); }
