@@ -14,7 +14,7 @@ type Product = {
   /** Slayd bir məhsul yox, mağazanın rəfidir: düymə ora aparır, item isə ən ucuz qiyməti verir */
   shop?: string;
   /** Şəkil əvəzinə öz animasiyası */
-  scene?: "tiramisu" | "kabab" | ShopModel;
+  scene?: "tiramisu" | "kabab" | "soba" | ShopModel;
   /** Slaydın müddəti */
   ms?: number;
   bg: string;

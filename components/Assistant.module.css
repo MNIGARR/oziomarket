@@ -15,6 +15,29 @@
 .close { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
 .close:hover { background: var(--surface-hover); }
 
+.tabs { flex: none; display: flex; gap: .3rem; padding: .5rem .8rem; background: var(--bar); border-bottom: 1px solid var(--line); }
+.tabs button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; padding: 0 .7rem; border-radius: 99px; color: var(--muted); font-size: 14.5px; font-weight: 600; white-space: nowrap; }
+.tabs button:hover { background: var(--surface); }
+.tabs button[aria-pressed="true"] { background: var(--surface-hover); color: var(--pink-text); }
+.tabs :global(.icon) { width: 18px; height: 18px; }
+
+.choose { display: grid; gap: .7rem; }
+.choose > p { margin-bottom: .2rem; font-size: 19px; }
+.choose button { display: flex; align-items: center; gap: .9rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 18px; background: var(--bar); text-align: left; line-height: 1.35; }
+.choose button:hover { background: var(--surface-hover); }
+.choose button > :global(.icon) { flex: none; width: 28px; height: 28px; color: var(--pink-text); }
+.choose button > :global(.icon):last-child { width: 18px; height: 18px; }
+.choose span { flex: 1; font-size: 14.5px; color: var(--muted); }
+.choose span b { display: block; margin-bottom: 2px; font-size: 17px; color: var(--ink); }
+
+.links { display: flex; flex-wrap: wrap; gap: .5rem; }
+.links :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border-radius: 99px; background: var(--surface-hover); color: var(--pink-text); font-size: 14.5px; font-weight: 700; }
+.links :is(a, button):hover { background: var(--pink); color: #fff; }
+.call { padding: .95rem 1rem 1rem; border: 1px solid var(--line); border-radius: 18px; background: var(--bar); line-height: 1.4; white-space: normal; }
+.call h3 { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 16px; font-weight: 700; }
+.call h3 :global(.icon) { width: 20px; height: 20px; color: var(--pink-text); }
+.call p { margin-top: .25rem; color: var(--muted); font-size: 14.5px; }
+
 .feed { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .9rem; padding: 1.1rem; overflow-y: auto; overscroll-behavior: contain; font-size: 15.5px; line-height: 1.45; }
 .feed:focus-visible { outline-offset: -3px; }
 .hello { display: grid; gap: .35rem; margin-top: auto; }

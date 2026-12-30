@@ -5,6 +5,7 @@ import { CENTER, type Layer, type Scene } from "@/lib/builder";
 import { load } from "./loadImage";
 import { cutOf, drizzled, duration, gap, halved, heapsOf, HINGE, isExtra, isLoose, only, pour, ROOM, type Poured } from "./pizzaMotion";
 import WrapStack from "./WrapStack";
+import BurgerStack from "./BurgerStack";
 import css from "./FoodStack.module.css";
 
 /** Qatın şəkli. Pizzanın üstlüyü tikələrə bölünür: düşəndə (moves) və ya yalnız bir rübə, kalzonenin ön yarısına səpiləndə lazımdır. below: altındakı qatlar. */
@@ -103,7 +104,8 @@ type Props = { scene: Scene; still?: boolean; onClosed?: () => void };
 
 /** Seçilmiş inqrediyentlərlə yemək. still: animasiyasız kiçik şəkil. onClosed: roll bükülüb, dönər və ya kalzone bağlanıb qurtaranda. */
 export default function FoodStack(props: Props) {
-  return props.scene.wrap ? <WrapStack {...props} /> : <PileStack {...props} />;
+  if (props.scene.wrap) return <WrapStack {...props} />;
+  return props.scene.burger && !props.still ? <BurgerStack scene={props.scene} onClosed={props.onClosed} /> : <PileStack {...props} />;
 }
 
 /** Burger və ya pizza: qatlar üst-üstə düşür */

@@ -2,11 +2,11 @@
 .stage { position: relative; width: 100%; height: 190px; overflow: hidden; pointer-events: none; }
 .stage svg { position: absolute; overflow: visible; }
 /* Klik sahəsi robotla birlikdə yerini dəyişir */
-.hit { position: absolute; z-index: 2; right: 26px; bottom: 6px; width: 104px; height: 124px; border-radius: 50px; pointer-events: auto; }
+.hit { position: absolute; z-index: 2; right: 41px; bottom: 6px; width: 108px; height: 156px; border-radius: 50px; pointer-events: auto; }
 .hit:focus-visible { outline-offset: -3px; }
 [data-place="kenar"] .hit { right: 0; bottom: 42px; width: 84px; height: 88px; border-radius: 40px 0 0 40px; }
 
-.whole { right: 16px; bottom: 0; width: 126px; visibility: hidden; transform: translateX(160%) rotate(14deg); transition: transform .5s cubic-bezier(.5, 0, .8, .4), visibility 0s .5s; }
+.whole { right: 34px; bottom: 0; width: 122px; visibility: hidden; transform: translateX(160%) rotate(14deg); transition: transform .5s cubic-bezier(.5, 0, .8, .4), visibility 0s .5s; }
 [data-place="yuxari"] .whole { visibility: visible; transform: none; transition: transform .7s cubic-bezier(.2, 1.2, .4, 1) .15s, visibility 0s; }
 .peek { right: 0; bottom: 14px; width: 104px; visibility: hidden; transition: visibility 0s .4s; }
 [data-place="kenar"] .peek { visibility: visible; transition: none; }
@@ -20,22 +20,29 @@
 [data-place="kenar"] .grip { transform: none; transition: transform .3s cubic-bezier(.2, 1.3, .4, 1) .35s; }
 [data-place="kenar"] .low { transition-delay: .47s; }
 [data-place="kenar"] .lean { transform: none; transition: transform .6s cubic-bezier(.2, 1.2, .4, 1) .6s; }
-.wave { transform: translateX(50px) rotate(40deg); transition: transform .35s; }
+.wave { transform: translateX(70px) rotate(30deg); transition: transform .5s cubic-bezier(.3, 1.1, .5, 1); }
 
-.left { transform: rotate(16deg); transition: transform .35s; }
-.right { transform: rotate(-16deg); transition: transform .35s; }
+/* Qollar: hər hərəkət üç bucaqdır (çiyin, dirsək, bilək). Oynaqlar bir az gecikmə ilə bir-birinin ardınca gedir */
+.left { --s: 0deg; --e: 0deg; --h: 0deg; }
+.right { --s: 72deg; --e: 44deg; --h: 4deg; }
+.shoulder { transform: rotate(var(--s)); transition: transform .6s cubic-bezier(.4, 0, .2, 1); }
+.elbow { transform: rotate(var(--e)); transition: transform .6s cubic-bezier(.4, 0, .2, 1) .07s; }
+.hand { transform: rotate(var(--h)); transition: transform .5s cubic-bezier(.3, 0, .2, 1.2) .16s; }
+.open { opacity: 0; }
+:is(.open, .relaxed) { transition: opacity .16s .2s; }
+.peek .open { opacity: 1; }
 .head, .gaze { transition: transform .4s; }
 
-.say { position: absolute; z-index: 1; right: 142px; bottom: 112px; width: max-content; max-width: 150px; padding: .55rem .85rem; border-radius: 16px 16px 4px 16px; background: var(--card); box-shadow: var(--card-edge), 0 6px 18px var(--shade); font-size: 14.5px; font-weight: 600; line-height: 1.25; }
+.say { position: absolute; z-index: 1; right: 152px; bottom: 128px; width: max-content; max-width: 150px; padding: .55rem .85rem; border-radius: 16px 16px 4px 16px; background: var(--card); box-shadow: var(--card-edge), 0 6px 18px var(--shade); font-size: 14.5px; font-weight: 600; line-height: 1.25; }
 [data-place="kenar"] .say { right: 104px; bottom: 124px; }
 
 @media (max-width: 560px) {
   .stage { height: 160px; }
-  .whole { right: 10px; width: 98px; }
+  .whole { right: 28px; width: 98px; }
   .peek { width: 82px; bottom: 10px; }
-  .hit { right: 16px; width: 84px; height: 98px; }
+  .hit { right: 33px; width: 88px; height: 126px; }
   [data-place="kenar"] .hit { bottom: 30px; width: 68px; height: 74px; }
-  .say { right: 108px; bottom: 90px; }
+  .say { right: 122px; bottom: 104px; }
   [data-place="kenar"] .say { right: 84px; bottom: 100px; }
 }
 
@@ -44,40 +51,52 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .float { animation: float 3s ease-in-out infinite alternate; }
-  .shadow { transform-origin: 124px 246px; animation: shade 3s ease-in-out infinite alternate; }
-  .orb { animation: float 2.1s ease-in-out infinite alternate-reverse; }
-  .lamp { transform-origin: 21px -71px; animation: lamp 1.3s ease-in-out infinite alternate; }
+  .shadow { animation: shade 3s ease-in-out infinite alternate; }
+  .lamp { animation: lamp 1.3s ease-in-out infinite alternate; }
   .face { animation: face .25s ease-out; }
   .blink { transform-origin: 0 -4px; animation: blink 2.6s infinite; }
   .say { transform-origin: 100% 100%; animation: say .3s cubic-bezier(.2, 1.4, .4, 1); }
 
-  [data-move="salam"] .left { animation: hi .38s ease-in-out .3s 7 alternate both; }
-  [data-move="salam"] .wave { animation: hi-edge .38s ease-in-out .3s 7 alternate both; }
+  /* Sakit duranda qollar nəfəs kimi yüngül tərpənir. rotate transform-un üstünə gəlir, ona görə keçidlər kəsilmir */
+  .shoulder { animation: sway-arm 3.4s ease-in-out infinite alternate; }
+  .right .shoulder { animation-delay: -1.3s; animation-direction: alternate-reverse; }
+
+  [data-move="salam"] .right { --s: 0deg; --e: 0deg; --h: 0deg; }
+  [data-move="salam"] .right .elbow { animation: wave-arm .84s ease-in-out .55s 3; }
+  [data-move="salam"] .right .hand { animation: wave-hand .84s ease-in-out .63s 3; }
+  [data-move="salam"] .wave { transform: rotate(-24deg); animation: wave-arm .84s ease-in-out .5s 3; }
+  [data-move="salam"] .wave .hand { animation: wave-hand .84s ease-in-out .58s 3; }
   [data-move="salam"] .low { transform: translateX(45px); transition: transform .2s; }
-  [data-move="salam"] .head { transform: rotate(-6deg); }
+  [data-move="salam"] .head { transform: rotate(-4deg); }
   [data-move="bax"] .gaze { animation: gaze 3.4s ease-in-out; }
   [data-move="bax"] .head { animation: turn 3.4s ease-in-out; }
-  [data-move="eyil"] .head { transform: rotate(11deg); }
-  [data-move="eyil"] .right { transform: rotate(-58deg); }
-  [data-move="tullan"] .jump { transform-origin: 124px 230px; animation: jump .8s ease-in-out 2; }
-  [data-move="tullan"] .left { transform: rotate(125deg); }
-  [data-move="tullan"] .right { transform: rotate(-125deg); }
-  [data-move="reqs"] .jump { transform-origin: 124px 230px; animation: sway .5s ease-in-out 6 alternate; }
-  [data-move="reqs"] .left { animation: swing .5s ease-in-out 6 alternate; }
-  [data-move="reqs"] .right { animation: swing .5s ease-in-out 6 alternate-reverse; }
+  [data-move="bax"] .left { --s: -6deg; --e: -14deg; --h: -6deg; }
+  [data-move="eyil"] .head { transform: rotate(7deg); }
+  [data-move="eyil"] .right { --s: 46deg; --e: -34deg; --h: 10deg; }
+  [data-move="tullan"] .jump { transform-origin: 625px 1100px; animation: jump .8s ease-in-out .15s 2; }
+  [data-move="tullan"] .left { --s: 84deg; --e: 40deg; --h: -4deg; }
+  [data-move="tullan"] .right { --s: -8deg; --e: 6deg; --h: 4deg; }
+  [data-move="reqs"] .jump { transform-origin: 625px 1100px; animation: sway .5s ease-in-out 6 alternate; }
+  [data-move="reqs"] .left { --s: 34deg; --e: 66deg; }
+  [data-move="reqs"] .right { --s: 42deg; --e: -22deg; --h: 0deg; }
+  [data-move="reqs"] .elbow { animation: pump 1s ease-in-out 3; }
+  [data-move="reqs"] .right .elbow { animation-delay: -.5s; }
+  :is([data-move="salam"], [data-move="eyil"], [data-move="tullan"], [data-move="reqs"]) .right .open, :is([data-move="tullan"], [data-move="reqs"]) .left .open { opacity: 1; }
+  :is([data-move="salam"], [data-move="eyil"], [data-move="tullan"], [data-move="reqs"]) .right .relaxed, :is([data-move="tullan"], [data-move="reqs"]) .left .relaxed { opacity: 0; }
   [data-move="gizlen"] .lean { animation: hide 2.8s ease-in-out; }
 }
-@keyframes float { from { transform: translateY(3px); } to { transform: translateY(-5px); } }
+@keyframes float { from { transform: translateY(12px); } to { transform: translateY(-20px); } }
 @keyframes shade { to { transform: scaleX(.8); opacity: .7; } }
 @keyframes lamp { from { opacity: .4; } }
 @keyframes face { from { opacity: 0; transform: scaleY(.3); } }
 @keyframes blink { 0%, 44%, 52%, 100% { transform: none; } 48% { transform: scaleY(.1); } }
 @keyframes say { from { opacity: 0; transform: scale(.6); } }
-@keyframes hi { from { transform: rotate(112deg); } to { transform: rotate(146deg); } }
-@keyframes hi-edge { from { transform: rotate(72deg); } to { transform: rotate(104deg); } }
+@keyframes sway-arm { from { rotate: -1.5deg; } to { rotate: 2.5deg; } }
+@keyframes wave-arm { 0%, 100% { rotate: 0deg; } 25% { rotate: -13deg; } 75% { rotate: 11deg; } }
+@keyframes wave-hand { 0%, 100% { rotate: 0deg; } 25% { rotate: -11deg; } 75% { rotate: 12deg; } }
+@keyframes pump { 0%, 100% { rotate: -14deg; } 50% { rotate: 16deg; } }
 @keyframes gaze { 0%, 100% { transform: none; } 18%, 42% { transform: translate(-10px, 1px); } 60%, 84% { transform: translate(9px, -3px); } }
 @keyframes turn { 0%, 100% { transform: none; } 18%, 42% { transform: rotate(-6deg); } 60%, 84% { transform: rotate(5deg); } }
-@keyframes jump { 0%, 100% { transform: none; } 18% { transform: scale(1.06, .92); } 50% { transform: translateY(-16px) scale(.97, 1.03); } 85% { transform: scale(1.04, .95); } }
+@keyframes jump { 0%, 100% { transform: none; } 18% { transform: scale(1.03, .95); } 50% { transform: translateY(-60px) scale(.98, 1.02); } 85% { transform: scale(1.02, .97); } }
 @keyframes sway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
-@keyframes swing { from { transform: rotate(60deg); } to { transform: rotate(-30deg); } }
 @keyframes hide { 0%, 100% { transform: none; } 18%, 42% { transform: translateX(150px); } 54%, 72% { transform: translateX(48px); } }

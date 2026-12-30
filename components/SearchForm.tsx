@@ -54,6 +54,9 @@ export default function SearchForm({ defaultValue = "" }: { defaultValue?: strin
             </li>
           ))}
           <li>
+            <SmartLink href={`/axtar?q=${encodeURIComponent(query.trim())}&ai=1`} onClick={close}><Icon name="sparkle" />Süni intellektlə axtar</SmartLink>
+          </li>
+          <li>
             <button type="submit">“{query.trim()}” məhsullarda axtar</button>
           </li>
         </ul>

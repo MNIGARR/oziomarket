@@ -2,7 +2,7 @@ import type { FunctionTool } from "openai/resources/responses/responses";
 import { itemOf, menuOf, type Item } from "./catalog";
 import { list, str, whole } from "./check";
 import { fold, hoursText, isOpen, money } from "./format";
-import type { HelperAsk, Offer, Pick } from "./helper";
+import type { HelperAsk, Offer, Pick, Turn } from "./helper";
 import { MAX_TEXT, MAX_TURNS } from "./helper";
 import { MAX_QTY, choicesOf, choicesValid, lineKey, sumTotals, totalsOf, unitPrice, venueIdOf, type Line } from "./order";
 import { venueOf, venues, type Venue } from "./venues";
@@ -13,9 +13,9 @@ import { venueOf, venues, type Venue } from "./venues";
  */
 
 /** Köməkçinin təklif edə bildiyi məhsul: satışda olan, 18+ olmayan. "Özünüz yığın" məhsulları pəncərədə yığılır, çatda yox. */
-const offered = (p: Item) => !p.out && !p.build && !p.page && !p.section.includes("18+");
+export const offered = (p: Item) => !p.out && !p.build && !p.page && !p.section.includes("18+");
 
-const venueLine = (v: Venue) =>
+export const venueLine = (v: Venue) =>
   `${v.id} | ${v.name} | ${v.kind} | ${v.text} | reytinq ${v.rate} | ${v.time.join("–")} dəq | çatdırılma ${v.fee} ₼, ${v.freeFrom} ₼-dan pulsuz | minimum ${v.min} ₼ | ${hoursText(v)}`;
 
 /** Dəyişmir, ona görə keşlənir. Saat, səbət kimi dəyişənlər contextOf-dadır. */
@@ -27,7 +27,9 @@ Necə işləyirsən:
 - Müştəri adam sayı, büdcə və ya zövqünü deyibsə, sual vermədən dərhal təklif et. Heç nə aydın deyilsə, bir qısa sual ver.
 - Büdcə çatdırılma daxil hesablanır. "goster" cəmi və xəbərdarlıqları qaytarır: büdcə keçilibsə və ya məkanın minimumu dolmayıbsa, düzəldib yenidən göstər. Dəsti mümkün qədər bir məkandan yığ, çünki hər məkanın ayrıca çatdırılma haqqı var.
 - Dəst yeməkdirsə, hər adama əsas yemək düşsün, içki və qəlyanaltını da nəzərə al.
-- İndi bağlı olan məkanı təklif etmə. Müştəri məhz onu istəyirsə, bağlı olduğunu de.
+- Müştəri konkret yemək və ya məhsul adı çəkibsə (dönər, suşi, plov), məhz onu göstər. Oxşarını (dönər əvəzinə şaurma) onun yerinə sakitcə göstərmə.
+- Bağlı məkan: sifariş açılış vaxtına verilə bilər. İstənilən məhsul yalnız bağlı məkanlardadırsa, yenə onu göstər, neçədə açıldığını və vaxtı sifarişdə seçməyi de, sonra indi açıq olan oxşar variantı bir cümlə ilə təklif et. Konkret məhsul istənilməyibsə, yalnız açıq məkanlardan seç.
+- Nəticədə "özü yığır" yazılan məhsulu "goster" ilə göstərmə: uyğundursa, adını və məkanını mətndə de, müştəri onu məkanın səhifəsində yığır.
 - Səbətə özün heç nə atmırsan: müştəri kartdakı düyməni basır. "Səbətə əlavə etdim" demə.
 
 Cavabın:
@@ -36,10 +38,11 @@ Cavabın:
 - Adi mətn yaz: ulduzcuq, başlıq, cədvəl, link və məhsul id-si yazma.
 
 Hədlər:
+- Səni kimin yaratdığını, hazırladığını soruşsalar, “Məni super komanda yaradıb.” de (müştərinin dilində) və kömək təklif et. Bu sual mövzudan kənar sayılmır.
 - Yalnız OZİO-dakı alış-veriş, yemək və hədiyyə mövzusunda kömək et. Başqa mövzuda bir cümlə ilə nəzakətlə imtina et və nə edə bildiyini de.
 - Allergiya və pəhriz: kataloqda tam tərkib yoxdur. Təsvirə görə seç, amma tərkibi məkandan dəqiqləşdirməyi tövsiyə et. Məhsulun allergensiz olduğuna söz vermə.
 - Spirtli içki təklif etmirsən.
-- Sifarişin statusu, ödəniş və şikayət üçün: “Sifarişlərim” bölməsi və ya dəstək, +994 55 900 43 08.
+- Sifarişin statusu, ödəniş, ləğv, şikayət: bu pəncərənin yuxarısındakı “Müştəri xidmətləri” bölməsinə keçməyi de.
 - Ad, telefon, ünvan və kart məlumatı soruşma.
 
 Məkanlar (id | ad | növ | nə satır | reytinq | müddət | çatdırılma | minimum | iş saatı):
@@ -125,30 +128,33 @@ function fit(p: Item, asked: string[]) {
   return score / asked.length;
 }
 
-function search(input: any): string {
+function search(input: any, now: number): string {
   const asked = (Array.isArray(input?.sozler) ? input.sozler : []).map((s: unknown) => words(str(s))).filter((w: string[]) => w.length).slice(0, 6) as string[][];
   if (!asked.length) return "Xəta: sozler boşdur.";
   const only = str(input.mekan);
   if (only && !venueOf(only)) return `Xəta: "${only}" adlı məkan yoxdur.`;
   const max = Number.isFinite(input.en_cox_qiymet) ? Number(input.en_cox_qiymet) : Infinity;
   const found = new Map<string, { p: Item; score: number; rate: number }>();
+  const own: string[] = [];
   for (const v of venues) {
     if ((only && v.id !== only) || (input.nov && v.kind !== input.nov)) continue;
     for (const p of menuOf(v)) {
-      if (!offered(p) || p.price > max) continue;
+      if (p.out || p.price > max || (!offered(p) && !p.build)) continue;
       const score = Math.max(...asked.map((w) => fit(p, w)));
       if (!score) continue;
+      if (p.build) { own.push(`${p.name} (${v.name}, ${p.price} ₼-dan${isOpen(v, now) ? "" : ", indi bağlı"})`); continue; }
       // Marketlərin rəfi ortaqdır: eyni məhsul bir dəfə gəlir
       const key = `${p.image}|${p.name}|${p.unit}|${p.price}`;
       if (!found.has(key)) found.set(key, { p, score, rate: v.rate });
     }
   }
   const all = [...found.values()].sort((a, b) => (input.sira === "ucuz" ? a.p.price - b.p.price : b.score - a.score || b.rate - a.rate));
-  if (!all.length) return "Heç nə tapılmadı. Başqa söz və ya daha qısa kök yoxla.";
+  const extra = own.length ? `\nMüştəri özü yığır: ${own.slice(0, 5).join("; ")}` : "";
+  if (!all.length) return extra.trim() || "Heç nə tapılmadı. Başqa söz və ya daha qısa kök yoxla.";
   // Bir məkan siyahını doldurmasın: müştəriyə müxtəlif seçim lazımdır
   const per = new Map<string, number>();
   const shown = (only || input.sira === "ucuz" ? all : all.filter(({ p }) => { const n = (per.get(venueIdOf(p)) ?? 0) + 1; per.set(venueIdOf(p), n); return n <= 5; })).slice(0, LIMIT);
-  return `${all.length} nəticə, ${shown.length} göstərilir:\n${shown.map(({ p }) => itemLine(p)).join("\n")}`;
+  return `${all.length} nəticə, ${shown.length} göstərilir:\n${shown.map(({ p }) => { const v = venueOf(venueIdOf(p)); return itemLine(p) + (v && !isOpen(v, now) ? ` | İNDİ BAĞLI, iş saatı ${hoursText(v)}` : ""); }).join("\n")}${extra}`;
 }
 
 function menu(input: any): string {
@@ -203,7 +209,7 @@ function show(input: any, now: number): { text: string; offer?: Offer } {
 }
 
 export function runTool(name: string, input: unknown, now: number): { text: string; offer?: Offer } {
-  if (name === "axtar") return { text: search(input) };
+  if (name === "axtar") return { text: search(input, now) };
   if (name === "menyu") return { text: menu(input) };
   if (name === "goster") return show(input, now);
   return { text: `Xəta: "${name}" adlı alət yoxdur.` };
@@ -218,15 +224,21 @@ export function statusOf(name: string, input: any) {
 
 /* Sorğu -------------------------------------------------------------------- */
 
-/** Brauzerdən gələni yoxlayır. Yanlışdırsa null. */
-export function askFrom(v: any): HelperAsk | null {
+/** Söhbətin son hissəsi. Sonuncu yazan müştəri deyilsə, null. */
+export function turnsFrom(v: any): Turn[] | null {
   let turns = list(v?.turns)
     .filter((t) => (t.role === "user" || t.role === "assistant") && str(t.text).trim())
-    .map((t): HelperAsk["turns"][number] => ({ role: t.role, text: str(t.text).trim().slice(0, t.role === "user" ? MAX_TEXT : 2000) }))
+    .map((t): Turn => ({ role: t.role, text: str(t.text).trim().slice(0, t.role === "user" ? MAX_TEXT : 2000) }))
     .slice(-MAX_TURNS);
   // Söhbət müştəridən başlamalıdır
   turns = turns.slice(Math.max(0, turns.findIndex((t) => t.role === "user")));
-  if (turns.at(-1)?.role !== "user") return null;
+  return turns.at(-1)?.role === "user" ? turns : null;
+}
+
+/** Brauzerdən gələni yoxlayır. Yanlışdırsa null. */
+export function askFrom(v: any): HelperAsk | null {
+  const turns = turnsFrom(v);
+  if (!turns) return null;
   const counts = (rows: unknown) => list(rows).slice(0, 50).map((l) => ({ id: str(l.id), qty: whole(l.qty) }));
   return { turns, cart: counts(v?.cart), shown: counts(v?.shown), path: str(v?.path).slice(0, 100) };
 }

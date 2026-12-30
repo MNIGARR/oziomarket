@@ -5,9 +5,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { addLine, useCart } from "@/lib/cartStore";
 import type { Item } from "@/lib/catalog";
+import { minutesLeft } from "@/lib/courier";
+import { supportPhone } from "@/lib/data";
 import { flyToBasket } from "@/lib/fly";
 import { money } from "@/lib/format";
-import { MAX_TEXT, MAX_TURNS, readEvents, type HelperAsk, type HelperEvent, type Offer, type Pick } from "@/lib/helper";
+import { MAX_TEXT, MAX_TURNS, readEvents, type HelperAsk, type HelperEvent, type HelperLink, type Offer, type Pick, type SupportAsk } from "@/lib/helper";
 import { choicesOf, imageOf, unitPrice, venueIdOf } from "@/lib/order";
 import { venueOf } from "@/lib/venues";
 import Icon from "./Icon";
@@ -15,10 +17,26 @@ import ProductDialog from "./ProductDialog";
 import Robot from "./Robot";
 import css from "./Assistant.module.css";
 
-type Part = { text: string } | { offer: Offer };
+type Mode = "komekci" | "destek";
+type Part = { text: string } | { offer: Offer } | { links: HelperLink[] } | { call: string };
 type Message = { role: "user" | "assistant"; parts: Part[]; error?: string };
 
-const examples = ["4 nəfərik, 40 ₼-lıq nahar yığ, acı olmasın", "Ad gününə gül və tort seç", "Film axşamı üçün qəlyanaltı, 15 ₼-a qədər", "Uşaqlar üçün şam yeməyi təklif et"];
+/** Pəncərənin iki bölməsi: hərəsinin öz söhbəti və öz qaydaları var */
+const modes: Record<Mode, { name: string; icon: string; about: string; title: string; lead: string; hint: string; fine: string; api: string; examples: string[] }> = {
+  destek: {
+    name: "Müştəri xidmətləri", icon: "headset", about: "Sifariş, çatdırılma, ödəniş, ləğv və şikayət", api: "/api/destek",
+    title: "Sualınızı yazın, həll edək.", lead: "Burada həll olunmasa, sizi operatora yönləndirəcəyəm.", hint: "Məsələn: sifarişim haradadır?",
+    fine: "Cavabları süni intellekt yazır. Kart nömrəsi və SMS kodunu burada yazmayın.",
+    examples: ["Sifarişim haradadır?", "Sifarişi necə ləğv edim?", "Kuponum niyə keçmir?", "Sifarişim səhv gəlib"],
+  },
+  komekci: {
+    name: "Köməkçi", icon: "sparkle", about: "Nə yeyim, nə alım? Səbətinizi yığsın", api: "/api/komekci",
+    title: "Nə istədiyinizi yazın, səbətinizi yığım.", lead: "Neçə nəfərsiniz, büdcəniz nə qədərdir, nəyi xoşlayırsınız?", hint: "Məsələn: 2 nəfərlik suşi",
+    fine: "Cavabları süni intellekt yazır. Allergiyanız varsa, tərkibi məkandan dəqiqləşdirin.",
+    examples: ["4 nəfərik, 40 ₼-lıq nahar yığ, acı olmasın", "Ad gününə gül və tort seç", "Film axşamı üçün qəlyanaltı, 15 ₼-a qədər", "Uşaqlar üçün şam yeməyi təklif et"],
+  },
+};
+const order: Mode[] = ["destek", "komekci"];
 const failed = "Köməkçi ilə əlaqə alınmadı. İnterneti yoxlayıb yenidən cəhd edin.";
 /** Hədiyyəni açan qonaq, masa və kino yeri seçimi, ödəniş: düymə burada mane olur */
 const quiet = /^\/(hediyye\/.|masa|odenis|kinozio\/bilet\/)/;
@@ -30,6 +48,9 @@ const withText = (parts: Part[], text: string): Part[] => {
   return last && "text" in last ? [...parts.slice(0, -1), { text: last.text + text }] : [...parts, { text }];
 };
 
+/** Müştəri xidmətlərində əvvəl cavab, sonra düymələr və operator kartı */
+const textFirst = (parts: Part[]) => [...parts].sort((a, b) => Number("text" in b) - Number("text" in a));
+
 /** Model səbəti dərhal düzəldib yenidən göstərəndə (büdcə, minimum) köhnə kartın yerinə yenisi keçir */
 const withOffer = (parts: Part[], offer: Offer): Part[] => {
   const last = parts.at(-1);
@@ -37,12 +58,15 @@ const withOffer = (parts: Part[], offer: Offer): Part[] => {
   return [...(fixed ? parts.slice(0, -1) : parts), { offer }];
 };
 
-/** Bütün səhifələrdə: sağ aşağıda robot, basanda Sİ köməkçi ilə söhbət açılır */
+/** Bütün səhifələrdə: sağ aşağıda robot, basanda əvvəl bölmə seçilir (müştəri xidmətləri və ya köməkçi), sonra söhbət açılır */
 export default function Assistant() {
   const path = usePathname();
-  const { lines } = useCart();
+  const { lines, orders, user } = useCart();
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
+  /** null: hələ bölmə seçilməyib */
+  const [mode, setMode] = useState<Mode | null>(null);
+  const [chats, setChats] = useState<Record<Mode, Message[]>>({ komekci: [], destek: [] });
+  const messages = mode ? chats[mode] : [];
   const [draft, setDraft] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -56,11 +80,11 @@ export default function Assistant() {
   const stick = useRef(true);
   useEffect(() => {
     if (stick.current) feed.current?.scrollTo({ top: feed.current.scrollHeight });
-  }, [messages, status, open]);
+  }, [chats, mode, status, open]);
   // Telefonda klaviatura özü açılmasın
   useEffect(() => {
     if (open && matchMedia("(hover: hover)").matches) input.current?.focus();
-  }, [open]);
+  }, [open, mode]);
   useEffect(() => () => run.current?.abort(), []);
 
   const close = () => {
@@ -68,29 +92,47 @@ export default function Assistant() {
     requestAnimationFrame(() => launcher.current?.focus());
   };
 
-  async function ask(history: Message[]) {
+  /** Söhbət başlamayıbsa, hər açılışda seçim yenidən göstərilir */
+  const show = () => { if (!messages.length) setMode(null); setOpen(true); };
+  const pick = (next: Mode) => {
+    if (next === mode) return;
+    run.current?.abort();
+    stick.current = true;
+    setDraft("");
+    setMode(next);
+  };
+
+  async function ask(mode: Mode, history: Message[]) {
+    const setMessages = (change: (all: Message[]) => Message[]) => setChats((all) => ({ ...all, [mode]: change(all[mode]) }));
     const stop = new AbortController();
     run.current = stop;
     stick.current = true;
     setBusy(true);
     setStatus("Fikirləşirəm…");
-    setMessages([...history, { role: "assistant", parts: [] }]);
+    setMessages(() => [...history, { role: "assistant", parts: [] }]);
     const edit = (change: (m: Message) => Message) => setMessages((all) => [...all.slice(0, -1), change(all.at(-1)!)]);
     const on = (e: HelperEvent) => {
       if (e.type === "status") setStatus(e.text);
       if (e.type === "text") { setStatus(""); edit((m) => ({ ...m, parts: withText(m.parts, e.text) })); }
       if (e.type === "offer") edit((m) => ({ ...m, parts: withOffer(m.parts, e.offer) }));
+      if (e.type === "links") edit((m) => ({ ...m, parts: [...m.parts, { links: e.links }] }));
+      if (e.type === "call") edit((m) => ({ ...m, parts: [...m.parts, { call: e.topic }] }));
       if (e.type === "error") edit((m) => ({ ...m, error: e.text }));
     };
     const lastOffer = history.flatMap((m) => m.parts).findLast((p) => "offer" in p);
-    const body: HelperAsk = {
-      turns: history.map((m) => ({ role: m.role, text: textOf(m) })).filter((t) => t.text).slice(-MAX_TURNS),
+    const turns = history.map((m) => ({ role: m.role, text: textOf(m) })).filter((t) => t.text).slice(-MAX_TURNS);
+    // Ad, telefon və ünvan göndərilmir
+    const body: HelperAsk | SupportAsk = mode === "destek" ? {
+      turns, user: !!user,
+      orders: orders.slice(0, 5).map((o) => ({ no: o.no, venues: o.venues, status: o.status, at: o.at, when: o.when, pay: o.pay, paid: o.paid, total: o.totals.total, left: o.status === "yolda" ? minutesLeft(o, Date.now()) : undefined, items: o.lines.map((l) => ({ id: l.item.id, qty: l.qty })) })),
+    } : {
+      turns,
       cart: lines.map((l) => ({ id: l.item.id, qty: l.qty })),
       shown: lastOffer && "offer" in lastOffer ? lastOffer.offer.picks.map((p) => ({ id: p.item.id, qty: p.qty })) : [],
       path,
     };
     try {
-      const res = await fetch("/api/komekci", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: stop.signal });
+      const res = await fetch(modes[mode].api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: stop.signal });
       const problem = await readEvents(res, on);
       if (problem) on({ type: "error", text: problem });
     } catch {
@@ -109,75 +151,103 @@ export default function Assistant() {
 
   const send = (text: string) => {
     const said = text.trim().slice(0, MAX_TEXT);
-    if (!said || busy) return;
+    if (!said || busy || !mode) return;
     setDraft("");
-    ask([...messages, { role: "user", parts: [{ text: said }] }]);
+    ask(mode, [...messages, { role: "user", parts: [{ text: said }] }]);
   };
   const reset = () => {
     run.current?.abort();
     run.current = null;
     setBusy(false);
     setStatus("");
-    setMessages([]);
+    if (mode) setChats((all) => ({ ...all, [mode]: [] }));
     input.current?.focus();
   };
   const submit = (e: FormEvent) => { e.preventDefault(); send(draft); };
 
   if (quiet.test(path)) return null;
-  const last = messages.at(-1);
+  const last = messages.at(-1), now = mode && modes[mode];
   return (
     <>
       {!open && (
         <div className={css.corner}>
-          <Robot ref={launcher} onOpen={() => setOpen(true)} />
+          <Robot ref={launcher} onOpen={show} />
         </div>
       )}
       {open && (
-        <section className={css.chat} role="dialog" aria-label="Sİ köməkçi" onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
+        <section className={css.chat} role="dialog" aria-label={now?.name ?? "Kömək"} onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
           <header>
-            <Icon name="sparkle" />
-            <h2>Köməkçi</h2>
+            <Icon name={now?.icon ?? "sparkle"} />
+            <h2>{now?.name ?? "Kömək"}</h2>
             {messages.length > 0 && <button type="button" className={css.reset} onClick={reset}>Yeni söhbət</button>}
-            <button type="button" className={css.close} aria-label="Köməkçini bağla" onClick={close}><Icon name="close" /></button>
+            <button type="button" className={css.close} aria-label="Pəncərəni bağla" onClick={close}><Icon name="close" /></button>
           </header>
+          {mode && (
+            <div className={css.tabs} role="group" aria-label="Bölmə">
+              {order.map((m) => <button key={m} type="button" aria-pressed={m === mode} onClick={() => pick(m)}><Icon name={modes[m].icon} />{modes[m].name}</button>)}
+            </div>
+          )}
           <div ref={feed} className={css.feed} tabIndex={0} role="group" aria-label="Söhbət" onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60; }}>
-            {!messages.length && (
+            {!mode && (
+              <div className={css.choose}>
+                <p><b>Sizə necə kömək edək?</b></p>
+                {order.map((m) => <button key={m} type="button" onClick={() => pick(m)}><Icon name={modes[m].icon} /><span><b>{modes[m].name}</b>{modes[m].about}</span><Icon name="arrow" /></button>)}
+              </div>
+            )}
+            {now && !messages.length && (
               <div className={css.hello}>
-                <p><b>Nə istədiyinizi yazın, səbətinizi yığım.</b></p>
-                <p>Neçə nəfərsiniz, büdcəniz nə qədərdir, nəyi xoşlayırsınız?</p>
-                <ul>{examples.map((x) => <li key={x}><button type="button" onClick={() => send(x)}>{x}</button></li>)}</ul>
+                <p><b>{now.title}</b></p>
+                <p>{now.lead}</p>
+                <ul>{now.examples.map((x) => <li key={x}><button type="button" onClick={() => send(x)}>{x}</button></li>)}</ul>
               </div>
             )}
             {messages.map((m, i) => (
               <div key={i} className={m.role === "user" ? css.mine : css.reply}>
-                <span className="sr">{m.role === "user" ? "Siz:" : "Köməkçi:"}</span>
-                {m.parts.map((p, j) => ("text" in p ? p.text.trim() && <p key={j}>{p.text.trim()}</p> : <OfferCard key={j} offer={p.offer} onOpen={setShown} />))}
+                <span className="sr">{m.role === "user" ? "Siz:" : `${now?.name}:`}</span>
+                {(mode === "destek" ? textFirst(m.parts) : m.parts).map((p, j) => ("text" in p ? p.text.trim() && <p key={j}>{p.text.trim()}</p>
+                  : "offer" in p ? <OfferCard key={j} offer={p.offer} onOpen={setShown} />
+                  : "call" in p ? <CallCard key={j} topic={p.call} />
+                  : <p key={j} className={css.links}>{p.links.map((l) => (l.href === "#komekci" ? <button key={l.href} type="button" onClick={() => pick("komekci")}>{l.name}</button> : <Link key={l.href} href={l.href}>{l.name}</Link>))}</p>))}
                 {m.error && (
                   <div className={css.error}>
                     <p>{m.error}</p>
-                    {!busy && i === messages.length - 1 && <button type="button" onClick={() => ask(messages.slice(0, -1))}>Yenidən cəhd et</button>}
+                    {!busy && i === messages.length - 1 && <button type="button" onClick={() => mode && ask(mode, messages.slice(0, -1))}>Yenidən cəhd et</button>}
                   </div>
                 )}
+                {/* Süni intellekt cavab verə bilmirsə, müştəri çıxışsız qalmasın */}
+                {m.error && mode === "destek" && <CallCard topic="" />}
               </div>
             ))}
             {busy && status && <p className={css.status}><Icon name="sparkle" />{status}</p>}
           </div>
           <p className="sr" role="status">{busy ? status : last?.role === "assistant" ? last.error ?? textOf(last) : ""}</p>
-          <form onSubmit={submit}>
+          {now && <form onSubmit={submit}>
             <textarea
-              ref={input} rows={1} value={draft} maxLength={MAX_TEXT} aria-label="Köməkçiyə yazın" placeholder="Məsələn: 2 nəfərlik suşi"
+              ref={input} rows={1} value={draft} maxLength={MAX_TEXT} aria-label={`${now.name}: sualınızı yazın`} placeholder={now.hint}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(draft); } }}
             />
             {busy
               ? <button type="button" className={css.send} aria-label="Dayandır" onClick={() => run.current?.abort()}><i /></button>
               : <button type="submit" className={css.send} aria-label="Göndər" disabled={!draft.trim()}><Icon name="arrow" /></button>}
-          </form>
-          <p className={css.fine}>Cavabları süni intellekt yazır. Allergiyanız varsa, tərkibi məkandan dəqiqləşdirin.</p>
+          </form>}
+          {now && <p className={css.fine}>{now.fine}</p>}
         </section>
       )}
       {shown && <ProductDialog item={shown} onClose={() => setShown(null)} />}
     </>
+  );
+}
+
+/** Call center: zəng düyməsi və operatora nə demək lazım olduğu */
+function CallCard({ topic }: { topic: string }) {
+  return (
+    <div className={css.call}>
+      <h3><Icon name="headset" />Operatorla danışın</h3>
+      <p>24/7 işləyir</p>
+      {topic && <p>Belə deyə bilərsiniz: “{topic}”</p>}
+      <a href={`tel:${supportPhone.replace(/ /g, "")}`} className={css.all}>Zəng et: {supportPhone}</a>
+    </div>
   );
 }
 

@@ -2,10 +2,12 @@ import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
 import RecipeCard from "@/components/RecipeCard";
 import css from "@/components/Recipes.module.css";
+import SmartSearch from "@/components/SmartSearch";
 import VenueCard from "@/components/VenueCard";
 import { findItems, sales } from "@/lib/catalog";
 import { matches } from "@/lib/format";
 import { findRecipes } from "@/lib/recipes";
+import { isWish } from "@/lib/smartText";
 import { venues } from "@/lib/venues";
 
 export const metadata = { title: "Axtarış – ozio" };
@@ -13,15 +15,19 @@ export const metadata = { title: "Axtarış – ozio" };
 const LIMIT = 60;
 
 export default async function Page({ searchParams }: PageProps<"/axtar">) {
-  const { q } = await searchParams;
+  const { q, ai } = await searchParams;
   const query = typeof q === "string" ? q.trim() : "";
   const places = venues.filter((v) => matches(`${v.name} ${v.text}`, query));
   const products = findItems(query);
   const dishes = findRecipes(query);
+  const none = !places.length && !products.length && !dishes.length;
+  // Cümlə yazılıbsa və ya sözlə heç nə tapılmayıbsa, süni intellekt özü axtarır
+  const auto = ai === "1" || none || isWish(query);
 
   return (
     <main className="v-page">
       <h1>{query ? `“${query}”` : "Axtarış"}</h1>
+      {query && <SmartSearch key={`${query}|${auto}`} query={query} auto={auto} />}
       {places.length > 0 && (
         <section className="s-block">
           <h2>Məkanlar ({places.length})</h2>
@@ -47,7 +53,7 @@ export default async function Page({ searchParams }: PageProps<"/axtar">) {
           <ul className={css.grid}>{dishes.map((r) => <RecipeCard key={r.id} recipe={r} />)}</ul>
         </section>
       )}
-      {query && !places.length && !products.length && !dishes.length && <p className="v-empty">“{query}” üzrə nəticə tapılmadı.</p>}
+      {query && none && <p className="v-empty">Adında “{query}” olan məhsul və ya məkan yoxdur.</p>}
     </main>
   );
 }

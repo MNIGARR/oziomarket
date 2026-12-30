@@ -9,7 +9,7 @@ import { flyToBasket } from "@/lib/fly";
 import { money } from "@/lib/format";
 import { countOf } from "@/lib/order";
 import type { Slide } from "@/lib/products";
-import KababFire from "./KababFire";
+import FoodVideo from "./FoodVideo";
 import ProductDialog from "./ProductDialog";
 import ShopModel from "./ShopModel";
 import css from "./Showcase.module.css";
@@ -120,7 +120,7 @@ export default function Showcase({ slides: products }: { slides: Slide[] }) {
 
       {products.map((p, i) => (
         <div key={p.id} className={css.product} data-main="" data-scene={p.scene} data-state={i === now ? "on" : i === prev ? "out" : undefined} aria-hidden={i !== now || undefined}>
-          {p.scene === "kabab" ? <KababFire name={p.name} near={warm || near(i)} on={i === now && inView && !paused} />
+          {p.scene === "kabab" || p.scene === "soba" ? <FoodVideo id={p.id} name={p.name} near={warm || near(i)} shown={i === now} play={inView && !paused} once={p.scene === "soba"} />
             : p.scene === "tiramisu" ? <TiramisuStack name={p.name} on={i === now && inView} />
             : p.scene ? <ShopModel kind={p.scene} name={p.name} near={i === now || i === (now + 1) % N} on={i === now && inView} paused={paused || !!open} />
             : <img src={warm || near(i) ? `/products/${p.id}.webp` : undefined} alt={p.name} draggable={false} fetchPriority={i ? "low" : "high"} />}

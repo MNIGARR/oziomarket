@@ -1,6 +1,7 @@
 import type { Item } from "./catalog";
 import type { ChefRecipe } from "./chefText";
 import type { Verdict } from "./compare";
+import type { Status } from "./order";
 
 /* Sİ köməkçinin brauzerlə serverin danışdığı dili. Serverin özü: lib/helperServer.ts, app/api/komekci/route.ts */
 
@@ -10,12 +11,18 @@ export type Pick = { item: Item; choices: string[]; qty: number };
 export type Offer = { kind: "sebet" | "siyahi"; title: string; picks: Pick[]; /** Məhsullar və çatdırılma, manat */ items: number; delivery: number; total: number; notes: string[] };
 
 /** Serverdən gələn hər sətir (NDJSON) */
-export type HelperEvent = { type: "text"; text: string } | { type: "status"; text: string } | { type: "offer"; offer: Offer } | { type: "recipe"; recipe: ChefRecipe } | { type: "verdict"; verdict: Verdict } | { type: "error"; text: string };
+export type HelperEvent = { type: "text"; text: string } | { type: "status"; text: string } | { type: "offer"; offer: Offer } | { type: "recipe"; recipe: ChefRecipe } | { type: "verdict"; verdict: Verdict } | { type: "found"; text: string; items: Item[] } | { type: "links"; links: HelperLink[] } | { type: "call"; phone: string; topic: string } | { type: "error"; text: string };
 
 export type Turn = { role: "user" | "assistant"; text: string };
 type Count = { id: string; qty: number };
 /** shown: söhbətdəki son kartın məhsulları, "daha ucuzunu tap" kimi davam sualları üçün */
 export type HelperAsk = { turns: Turn[]; cart: Count[]; shown: Count[]; path: string };
+
+/** Müştəri xidmətlərinin göstərdiyi düymə. "#komekci" söhbəti o biri bölməyə keçirir */
+export type HelperLink = { href: string; name: string };
+/** Müştəri xidmətlərinə gedən sifariş: ad, telefon və ünvan göndərilmir */
+export type SupportOrder = { no: string; venues: string[]; status: Status; at: number; when: string; pay: string; paid?: "gozleyir" | "odenilib"; total: number; /** Kuryerə qalan dəqiqə */ left?: number; items: Count[] };
+export type SupportAsk = { turns: Turn[]; orders: SupportOrder[]; user: boolean };
 
 export const MAX_TEXT = 600;
 export const MAX_TURNS = 16;

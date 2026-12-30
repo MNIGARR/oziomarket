@@ -72,34 +72,32 @@ export default function Robot({ ref, onOpen }: { ref: Ref<HTMLButtonElement>; on
     <div className={css.stage} data-place={place ?? undefined} data-move={act.move}>
       <button ref={ref} type="button" className={css.hit} aria-label="Köməkçi" aria-haspopup="dialog" onClick={onOpen} />
       {act.say && <p key={act.say} className={css.say} aria-hidden="true">{act.say}</p>}
-      <svg className={css.whole} viewBox="0 0 236 256" aria-hidden="true">
+      <svg className={css.whole} viewBox="240 150 770 1070" aria-hidden="true">
         <defs>
-          <linearGradient id="rb-metal" x1=".2" y1="0" x2=".7" y2="1"><stop stopColor="#fff" /><stop offset=".5" stopColor="#e9edf3" /><stop offset="1" stopColor="#a9b3c3" /></linearGradient>
-          <linearGradient id="rb-glass" x1=".2" y1="0" x2=".7" y2="1"><stop stopColor="#1d3767" /><stop offset=".55" stopColor="#081330" /><stop offset="1" stopColor="#040a1c" /></linearGradient>
-          <radialGradient id="rb-glow"><stop stopColor="#3fd8ff" stopOpacity=".75" /><stop offset="1" stopColor="#3fd8ff" stopOpacity="0" /></radialGradient>
+          <radialGradient id="rb-glow"><stop stopColor="#ff5c8f" stopOpacity=".7" /><stop offset="1" stopColor="#ff5c8f" stopOpacity="0" /></radialGradient>
+          <radialGradient id="rb-pool"><stop stopColor="#ff3d80" /><stop offset=".45" stopColor="#e0085a" stopOpacity=".95" /><stop offset=".75" stopColor="#b8004a" stopOpacity=".5" /><stop offset="1" stopColor="#8f0039" stopOpacity="0" /></radialGradient>
+          <linearGradient id="rb-beam" x2="0" y2="1"><stop stopColor="#ff1f6b" stopOpacity=".85" /><stop offset="1" stopColor="#e0085a" stopOpacity=".25" /></linearGradient>
+          <radialGradient id="rb-joint" cx=".4" cy=".35"><stop stopColor="#8d8d95" /><stop offset="1" stopColor="#38383d" /></radialGradient>
+          <linearGradient id="rb-metal"><stop stopColor="#fff" /><stop offset=".55" stopColor="#e4e4e8" /><stop offset="1" stopColor="#a5a5ad" /></linearGradient>
         </defs>
-        <ellipse className={css.shadow} cx="124" cy="246" rx="44" ry="9" fill="url(#rb-glow)" />
+        {/* Yerə düşən işıq: robotun havada durduğu uzaqdan da görünsün */}
+        <g transform="translate(625 1172)"><g className={css.shadow}><ellipse rx="285" ry="48" fill="url(#rb-pool)" opacity=".45" /><ellipse rx="215" ry="36" fill="url(#rb-pool)" /></g></g>
         <g className={css.jump}><g className={css.float}>
-          <g transform="translate(168 152)"><g className={css.right}><Arm /></g></g>
-          <rect x="112" y="126" width="24" height="16" rx="5" fill="#46536a" />
-          <path d="M86 143q38-11 76 0c18 26 16 45 3 64-9 14-24 21-41 21s-32-7-41-21c-13-19-15-38 3-64Z" fill="url(#rb-metal)" stroke="#97a3b5" />
-          <path d="M92 218q32 14 64 0-12 10-32 10t-32-10Z" fill="#34d3ff" />
-          <Neon d="M74 180h20c13 0 9 18 22 18h16c13 0 9-18 22-18h20" />
-          <circle cx="124" cy="163" r="10" fill="#fff" stroke="#34d3ff" strokeWidth="3" />
-          <circle cx="124" cy="163" r="5" fill="#c5eefb" />
-          <g transform="translate(124 82)"><g className={css.head}><Head face={act.face} /></g></g>
-          <g transform="translate(80 152)"><g className={css.left}><Arm /></g></g>
+          <g fill="url(#rb-beam)"><path d="M505 1070H745L800 1172Q625 1200 450 1172Z" opacity=".55" /><path d="M540 1070H710L745 1176Q625 1194 505 1176Z" /></g>
+          <Arm side="sol" />
+          <Arm side="sag" />
+          <Part name="govde" />
+          <ellipse cx="625" cy="604" rx="104" ry="15" fill="#3b3b40" />
+          <g transform="translate(625 596)"><g className={css.head}><g transform="translate(-625 -596)"><Head face={act.face} /></g></g></g>
         </g></g>
-        <g className={css.orb}>
-          <circle cx="216" cy="112" r="20" fill="url(#rb-glow)" />
-          <circle cx="216" cy="112" r="14" fill="#a5bccd" stroke="#34d3ff" strokeWidth="2" />
-          <path d="M207 110q3.5-5 7 0M218 110q3.5-5 7 0M209 116q7 7 14 0" fill="none" stroke="#eaffff" strokeWidth="2.4" strokeLinecap="round" />
-        </g>
       </svg>
       <svg className={css.peek} viewBox="0 0 150 215" aria-hidden="true">
-        <g className={css.lean}><g transform="translate(97 92) rotate(-13)"><g className={css.head}><Head face={act.face} /></g></g></g>
-        <rect className={css.frame} x="141" y="4" width="16" height="207" rx="5" fill="url(#rb-metal)" stroke="#97a3b5" />
-        <g transform="translate(168 176)"><g className={css.wave}><Arm /></g></g>
+        <g className={css.lean}><g transform="translate(97 92) rotate(-13)"><g className={css.head}><g transform="scale(.235) translate(-625 -390)"><Head face={act.face} /></g></g></g></g>
+        <rect className={css.frame} x="141" y="4" width="16" height="207" rx="5" fill="url(#rb-metal)" stroke="#a5a5ad" />
+        <g transform="translate(166 190)"><g className={css.wave}><g transform="scale(-.27 .27) translate(-922 -662)">
+          <Part name="dirsek-sag" />
+          <g transform="translate(1008 556)"><g className={css.hand}><g transform="translate(-1008 -556)"><Part name="el-aciq" /></g></g></g>
+        </g></g></g>
         <g className={css.grip}><Grip y={18} /></g>
         <g className={`${css.grip} ${css.low}`}><Grip y={160} /></g>
       </svg>
@@ -107,60 +105,82 @@ export default function Robot({ ref, onOpen }: { ref: Ref<HTMLButtonElement>; on
   );
 }
 
-/** Parıltı: süzgəc əvəzinə enli yarımşəffaf xətt, telefonda da yüngüldür */
-function Neon({ d }: { d: string }) {
-  return <g fill="none" stroke="#34d3ff" strokeLinecap="round"><path d={d} strokeWidth="8" strokeOpacity=".25" /><path d={d} strokeWidth="3" /></g>;
+/** Robotun şəklindən kəsilmiş hissələr: şəkildəki yeri, x y en hündürlük (public/robot) */
+const parts = {
+  "bas": [316, 162, 616, 454], "govde": [406, 598, 440, 512],
+  "ciyin-sol": [308, 642, 128, 170], "dirsek-sol": [250, 758, 138, 158], "el-asagi": [258, 884, 108, 134],
+  "ciyin-sag": [806, 620, 150, 140], "dirsek-sag": [888, 520, 170, 174], "el-aciq": [962, 406, 164, 170],
+} as const;
+function Part({ name, className }: { name: keyof typeof parts; className?: string }) {
+  const [x, y, width, height] = parts[name];
+  return <image className={className} href={`/robot/${name}.webp`} x={x} y={y} width={width} height={height} />;
 }
 
-/** Mərkəzi (0, 0) nöqtəsidir */
+/** Oynaqların şəkildəki yeri. Sol qol şəkildə aşağı sallanır, sağ qol əl edir: Robot.module.css-dəki 0° məhz bu vəziyyətdir */
+const joints = {
+  sol: { shoulder: [408, 712], elbow: [345, 786], wrist: [308, 892] },
+  sag: { shoulder: [840, 700], elbow: [922, 662], wrist: [1008, 556] },
+} as const;
+
+/** Üç oynaqlı qol: çiyin → dirsək → bilək. Hər oynağın bucağı CSS-də ayrıca dəyişir. Gövdənin arxasında çəkilir */
+function Arm({ side }: { side: "sol" | "sag" }) {
+  const j = joints[side], other = side === "sol" ? "sag" : "sol";
+  const from = ([x, y]: readonly [number, number]) => `translate(${x} ${y})`, back = ([x, y]: readonly [number, number]) => `translate(${-x} ${-y})`;
+  const own = side === "sol" ? "el-asagi" : "el-aciq", borrowed = side === "sol" ? "el-aciq" : "el-asagi";
+  const look = { "el-aciq": css.open, "el-asagi": css.relaxed };
+  return (
+    <g className={side === "sol" ? css.left : css.right}>
+      <g transform={from(j.shoulder)}><g className={css.shoulder}>
+        <circle r="30" fill="url(#rb-joint)" />
+        <g transform={back(j.shoulder)}>
+          <circle cx={j.elbow[0]} cy={j.elbow[1]} r="34" fill="url(#rb-joint)" />
+          {side === "sol" ? <Part name="ciyin-sol" /> : <>
+            <Part name="ciyin-sag" className={css.open} />
+            {/* Aşağı sallananda sağ çiyin də sol çiyin kimi qapaqlıdır */}
+            <g transform={`${from(j.shoulder)} rotate(-74) scale(-1 1) ${back(joints.sol.shoulder)}`}><Part name="ciyin-sol" className={css.relaxed} /></g>
+          </>}
+          <g transform={from(j.elbow)}><g className={css.elbow}><g transform={back(j.elbow)}>
+            <circle cx={j.wrist[0]} cy={j.wrist[1]} r="26" fill="url(#rb-joint)" />
+            <Part name={side === "sol" ? "dirsek-sol" : "dirsek-sag"} />
+            <g transform={from(j.wrist)}><g className={css.hand}>
+              <g transform={back(j.wrist)}><Part name={own} className={look[own]} /></g>
+              {/* O biri qolun əli güzgüdə: açıq və sərbəst əl hər iki qolda var */}
+              <g transform={`rotate(-123) scale(-1 1) ${back(joints[other].wrist)}`}><Part name={borrowed} className={look[borrowed]} /></g>
+            </g></g>
+          </g></g></g>
+        </g>
+      </g></g>
+    </g>
+  );
+}
+
 function Head({ face }: { face: Face }) {
   return (
     <>
-      <path d="M8-48Q11-62 20-69" fill="none" stroke="#8793a6" strokeWidth="4" strokeLinecap="round" />
-      <circle className={css.lamp} cx="21" cy="-71" r="13" fill="url(#rb-glow)" />
-      <circle cx="21" cy="-71" r="6" fill="#8debff" />
-      {[-66, 66].map((x) => <g key={x}><rect x={x - 9} y="-20" width="18" height="40" rx="9" fill="url(#rb-metal)" stroke="#97a3b5" /><path d={`M${x * 1.07}-9V9`} stroke="#34d3ff" strokeWidth="3" strokeLinecap="round" /></g>)}
-      <rect x="-65" y="-51" width="130" height="104" rx="50" fill="url(#rb-metal)" stroke="#97a3b5" />
-      <path d="M-44-32Q-32-45-12-46" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
-      <rect x="-52" y="-34" width="104" height="72" rx="33" fill="url(#rb-glass)" stroke="#34d3ff" strokeOpacity=".3" strokeWidth="9" />
-      <rect x="-52" y="-34" width="104" height="72" rx="33" fill="none" stroke="#5fe0ff" strokeWidth="3" />
-      <path d="M-40-10Q-36-27-16-28H8Q-26-22-40-10Z" fill="#fff" opacity=".13" />
-      <g className={css.gaze}><g key={face} className={css.face} fill="#7feaff"><Look face={face} /></g></g>
+      <Part name="bas" />
+      <ellipse className={css.lamp} cx="625" cy="248" rx="80" ry="30" fill="url(#rb-glow)" />
+      <g transform="translate(625 421) scale(4.6)"><g className={css.gaze}><g key={face} className={css.face} fill={pink}><Look face={face} /></g></g></g>
     </>
   );
 }
 
-const arc = (x: number) => `M${x - 11} 3a11 12 0 0 1 22 0q-11-7-22 0Z`;
-const line = { fill: "none", stroke: "#7feaff", strokeWidth: 4, strokeLinecap: "round" } as const;
+const pink = "#ff4d83";
+const line = { fill: "none", stroke: pink, strokeWidth: 3.6, strokeLinecap: "round" } as const;
+const arc = (x: number) => `M${x - 9} -2a9 9 0 0 1 18 0`;
 
 function Look({ face }: { face: Face }) {
   if (face === "baxis") return <><g className={css.blink}><ellipse cx="-22" cy="-4" rx="8" ry="11" /><ellipse cx="22" cy="-4" rx="8" ry="11" /></g><path d="M-7 17q7 6 14 0" {...line} /></>;
   if (face === "goz") return <><ellipse cx="-22" cy="-4" rx="8" ry="11" /><path d="M12-2q10-7 20 0" {...line} strokeWidth={5} /><path d="M-9 15q11 11 20-1" {...line} /></>;
   if (face === "heyret") return <><circle cx="-22" cy="-6" r="11" /><circle cx="22" cy="-6" r="11" /><circle cx="-19" cy="-9" r="4" fill="#fff" /><circle cx="25" cy="-9" r="4" fill="#fff" /><ellipse cy="19" rx="5" ry="7" /></>;
-  if (face === "urek") return <>{[-22, 22].map((x) => <path key={x} transform={`translate(${x} -4)`} d="M0 11C-20-2-11-14-4-11Q-1-10 0-6 1-10 4-11C11-14 20-2 0 11Z" fill="#ff7fb0" />)}<path d="M-11 13h22a11 12 0 0 1-22 0Z" /></>;
-  return <><path d={arc(-22)} /><path d={arc(22)} /><path d="M-10 14q10 10 20 0" {...line} /></>;
+  if (face === "urek") return <>{[-22, 22].map((x) => <path key={x} transform={`translate(${x} -4)`} d="M0 11C-20-2-11-14-4-11Q-1-10 0-6 1-10 4-11C11-14 20-2 0 11Z" fill="#ff2d6c" />)}<path d="M-11 13h22a11 12 0 0 1-22 0Z" /></>;
+  return <><path d={arc(-23)} {...line} /><path d={arc(23)} {...line} /><path d="M-9 10q9 9 18 0" {...line} /></>;
 }
 
-/** Çiyindən aşağı sallanır; fırlanma nöqtəsi (0, 0) çiyindir */
-function Arm() {
-  return (
-    <g stroke="#97a3b5">
-      <g fill="#66748a" stroke="#46536a">
-        <rect x="-11" y="52" width="6.5" height="19" rx="3.2" /><rect x="-3.2" y="54" width="6.5" height="20" rx="3.2" /><rect x="4.6" y="52" width="6.5" height="19" rx="3.2" />
-        <rect x="8" y="46" width="6.5" height="15" rx="3.2" transform="rotate(-38 11 48)" />
-      </g>
-      <rect x="-10" y="42" width="20" height="17" rx="8" fill="#8b98ab" />
-      <rect x="-12" y="-11" width="24" height="56" rx="12" fill="url(#rb-metal)" />
-      <path d="M-11 33H11" stroke="#34d3ff" strokeWidth="3.5" />
-    </g>
-  );
-}
-
-/** Çərçivəni ovuclayan yumulu əl: dörd qısa barmaq üst-üstə */
+/** Çərçivəni ovuclayan yumulu əl: dörd qısa barmaq üst-üstə, oynaqları tünd */
 function Grip({ y }: { y: number }) {
   return (
-    <g transform={`translate(0 ${y})`} fill="#75839a" stroke="#46536a">
-      {[134.5, 132.5, 133, 135.5].map((x, i) => <g key={x}><rect x={x} y={i * 7} width="32" height="7.4" rx="3.7" /><path d={`M${x + 4} ${i * 7 + 2.2}h6`} stroke="#c3ccd9" strokeWidth="1.6" strokeLinecap="round" /></g>)}
+    <g transform={`translate(0 ${y})`}>
+      {[134.5, 132.5, 133, 135.5].map((x, i) => <g key={x}><rect x={x} y={i * 7} width="32" height="7.4" rx="3.7" fill="url(#rb-metal)" stroke="#8b8b93" strokeWidth=".7" /><path d={`M${x + 11} ${i * 7 + .8}v5.8`} stroke="#4a4a50" strokeWidth="2.6" /></g>)}
     </g>
   );
 }
