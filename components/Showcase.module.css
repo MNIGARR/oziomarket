@@ -64,6 +64,12 @@
 .buy :is(button, a):hover { transform: translateY(-3px); }
 .buy :is(button, a):active { transform: scale(.96); }
 
+/* Resept slaydları (lib/recipeSlides.ts): yazı da tez çıxır ki, oxumağa vaxt qalsın */
+.stage[data-quick] .flood { animation-duration: .5s; }
+.stage[data-quick] .product[data-state=on] { animation-duration: .4s; animation-delay: .05s; }
+.stage[data-quick] .word b { animation-duration: .4s; animation-delay: calc(.08s + var(--i) * 14ms); }
+.stage[data-quick] :is(.text, .buy) { animation-duration: .35s; animation-delay: .15s; }
+
 /* Məhsul seçimi */
 .picker { position: absolute; z-index: 4; inset: auto var(--side) 0; height: calc(var(--bar-h) - 42px); display: flex; justify-content: center; align-items: center; }
 .picker ul { display: grid; grid-template-columns: repeat(var(--n), var(--gap)); }

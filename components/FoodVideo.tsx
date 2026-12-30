@@ -16,7 +16,7 @@ export default function FoodVideo({ id, name, near, shown, play, once }: { id: s
     const v = video.current;
     if (!v) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      if (once) v.currentTime = 9.9; // hərəkətsiz də bişmiş görünsün
+      if (once) v.currentTime = 2.1; // hərəkətsiz də bişmiş görünsün
     } else if (shown && play) v.play().catch(() => {}); // qənaət rejimi buraxmasa, şəkil qalır
     else v.pause();
   }, [shown, play, once]);

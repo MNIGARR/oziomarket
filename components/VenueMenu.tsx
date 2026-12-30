@@ -16,7 +16,7 @@ import ProductCard from "./ProductCard";
 
 const Compare = dynamic(() => import("./Compare"), { ssr: false });
 
-/** comparable: kartlarda "Müqayisə et" işarəsi çıxır, eyni bölmədən 2–4 məhsul yan-yana qoyulur */
+/** comparable: kartlarda şəklin sol küncündə müqayisə düyməsi (<=>) çıxır, eyni bölmədən 2–4 məhsul yan-yana qoyulur */
 export default function VenueMenu({ venue, categories, items, comparable }: { venue: string; categories: Category[]; items: Item[]; comparable?: boolean }) {
   const [query, setQuery] = useState("");
   const [tune, setTune] = useState(noTune);
@@ -53,14 +53,14 @@ export default function VenueMenu({ venue, categories, items, comparable }: { ve
           <h2>{s.name}</h2>
           <ul className="p-grid">{s.items.map((p) => {
             const on = picked.some((x) => x.id === p.id);
+            const full = !on && picked.length >= MAX_COMPARE && picked[0].section === p.section;
             return (
-              <ProductCard key={p.id} item={p}>
-                {comparable && s.count > 1 && (
-                  <label className="p-compare">
-                    <input type="checkbox" checked={on} disabled={!on && picked.length >= MAX_COMPARE && picked[0].section === p.section} onChange={() => toggle(p)} aria-label={`${p.name}: müqayisə et`} />Müqayisə et
-                  </label>
-                )}
-              </ProductCard>
+              <ProductCard key={p.id} item={p} tool={comparable && s.count > 1 && (
+                  <button
+                    type="button" className="p-compare" aria-pressed={on} disabled={full} onClick={() => toggle(p)}
+                    title={full ? `Ən çox ${MAX_COMPARE} məhsul müqayisə olunur` : on ? "Müqayisədən çıxar" : "Müqayisə et"} aria-label={`${p.name}: müqayisə et`}
+                  ><Icon name="compare" /></button>
+                )} />
             );
           })}</ul>
         </section>

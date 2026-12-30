@@ -11,18 +11,20 @@ export type Pick = { item: Item; choices: string[]; qty: number };
 export type Offer = { kind: "sebet" | "siyahi"; title: string; picks: Pick[]; /** Məhsullar və çatdırılma, manat */ items: number; delivery: number; total: number; notes: string[] };
 
 /** Serverdən gələn hər sətir (NDJSON) */
-export type HelperEvent = { type: "text"; text: string } | { type: "status"; text: string } | { type: "offer"; offer: Offer } | { type: "recipe"; recipe: ChefRecipe } | { type: "verdict"; verdict: Verdict } | { type: "found"; text: string; items: Item[] } | { type: "links"; links: HelperLink[] } | { type: "call"; phone: string; topic: string } | { type: "error"; text: string };
+export type HelperEvent = { type: "text"; text: string } | { type: "status"; text: string } | { type: "offer"; offer: Offer } | /** Kino seansları, id-lər lib/kinozio.ts-dəki kimi */ { type: "shows"; title: string; shows: string[] } | { type: "recipe"; recipe: ChefRecipe } | { type: "verdict"; verdict: Verdict } | { type: "found"; text: string; items: Item[] } | { type: "links"; links: HelperLink[] } | { type: "call"; phone: string; topic: string } | { type: "error"; text: string };
 
 export type Turn = { role: "user" | "assistant"; text: string };
 type Count = { id: string; qty: number };
-/** shown: söhbətdəki son kartın məhsulları, "daha ucuzunu tap" kimi davam sualları üçün */
-export type HelperAsk = { turns: Turn[]; cart: Count[]; shown: Count[]; path: string };
+/** Kino bileti (lib/kinoStore.ts), hesabın nömrəsi olmadan */
+export type KinoTicket = { no: string; show: string; spots: string[]; people: number; sum: number };
+/** shown, shows: söhbətdəki son kartın məhsulları və seansları, "daha ucuzunu tap" kimi davam sualları üçün */
+export type HelperAsk = { turns: Turn[]; cart: Count[]; shown: Count[]; shows: string[]; tickets: KinoTicket[]; path: string };
 
 /** Müştəri xidmətlərinin göstərdiyi düymə. "#komekci" söhbəti o biri bölməyə keçirir */
 export type HelperLink = { href: string; name: string };
 /** Müştəri xidmətlərinə gedən sifariş: ad, telefon və ünvan göndərilmir */
 export type SupportOrder = { no: string; venues: string[]; status: Status; at: number; when: string; pay: string; paid?: "gozleyir" | "odenilib"; total: number; /** Kuryerə qalan dəqiqə */ left?: number; items: Count[] };
-export type SupportAsk = { turns: Turn[]; orders: SupportOrder[]; user: boolean };
+export type SupportAsk = { turns: Turn[]; orders: SupportOrder[]; tickets: KinoTicket[]; user: boolean };
 
 export const MAX_TEXT = 600;
 export const MAX_TURNS = 16;

@@ -10,6 +10,8 @@ import { supportPhone } from "@/lib/data";
 import { flyToBasket } from "@/lib/fly";
 import { money } from "@/lib/format";
 import { MAX_TEXT, MAX_TURNS, readEvents, type HelperAsk, type HelperEvent, type HelperLink, type Offer, type Pick, type SupportAsk } from "@/lib/helper";
+import { useTickets } from "@/lib/kinoStore";
+import { dateName, dayName, pic, showOf } from "@/lib/kinozio";
 import { choicesOf, imageOf, unitPrice, venueIdOf } from "@/lib/order";
 import { venueOf } from "@/lib/venues";
 import Icon from "./Icon";
@@ -18,7 +20,7 @@ import Robot from "./Robot";
 import css from "./Assistant.module.css";
 
 type Mode = "komekci" | "destek";
-type Part = { text: string } | { offer: Offer } | { links: HelperLink[] } | { call: string };
+type Part = { text: string } | { offer: Offer } | { title: string; shows: string[] } | { links: HelperLink[] } | { call: string };
 type Message = { role: "user" | "assistant"; parts: Part[]; error?: string };
 
 /** Pəncərənin iki bölməsi: hərəsinin öz söhbəti və öz qaydaları var */
@@ -30,12 +32,14 @@ const modes: Record<Mode, { name: string; icon: string; about: string; title: st
     examples: ["Sifarişim haradadır?", "Sifarişi necə ləğv edim?", "Kuponum niyə keçmir?", "Sifarişim səhv gəlib"],
   },
   komekci: {
-    name: "Köməkçi", icon: "sparkle", about: "Nə yeyim, nə alım? Səbətinizi yığsın", api: "/api/komekci",
+    name: "Köməkçi", icon: "sparkle", about: "Nə yeyim, nə alım, hansı filmə baxım?", api: "/api/komekci",
     title: "Nə istədiyinizi yazın, səbətinizi yığım.", lead: "Neçə nəfərsiniz, büdcəniz nə qədərdir, nəyi xoşlayırsınız?", hint: "Məsələn: 2 nəfərlik suşi",
     fine: "Cavabları süni intellekt yazır. Allergiyanız varsa, tərkibi məkandan dəqiqləşdirin.",
-    examples: ["4 nəfərik, 40 ₼-lıq nahar yığ, acı olmasın", "Ad gününə gül və tort seç", "Film axşamı üçün qəlyanaltı, 15 ₼-a qədər", "Uşaqlar üçün şam yeməyi təklif et"],
+    examples: ["4 nəfərik, 40 ₼-lıq nahar yığ, acı olmasın", "Ad gününə gül və tort seç", "Bu gün hansı kino seansları var?", "Uşaqlar üçün şam yeməyi təklif et"],
   },
 };
+/** Kinozio səhifələrində nümunə suallar kinoya aiddir */
+const kinoExamples = ["Bu gün hansı seanslar var?", "Sabah axşam 2 nəfərlik komediya tap", "Ən ucuz bilet haradadır?", "Uşaqla hansı filmə baxmaq olar?"];
 const order: Mode[] = ["destek", "komekci"];
 const failed = "Köməkçi ilə əlaqə alınmadı. İnterneti yoxlayıb yenidən cəhd edin.";
 /** Hədiyyəni açan qonaq, masa və kino yeri seçimi, ödəniş: düymə burada mane olur */
@@ -62,6 +66,7 @@ const withOffer = (parts: Part[], offer: Offer): Part[] => {
 export default function Assistant() {
   const path = usePathname();
   const { lines, orders, user } = useCart();
+  const { tickets } = useTickets();
   const [open, setOpen] = useState(false);
   /** null: hələ bölmə seçilməyib */
   const [mode, setMode] = useState<Mode | null>(null);
@@ -115,20 +120,25 @@ export default function Assistant() {
       if (e.type === "status") setStatus(e.text);
       if (e.type === "text") { setStatus(""); edit((m) => ({ ...m, parts: withText(m.parts, e.text) })); }
       if (e.type === "offer") edit((m) => ({ ...m, parts: withOffer(m.parts, e.offer) }));
+      if (e.type === "shows") edit((m) => ({ ...m, parts: [...m.parts, { title: e.title, shows: e.shows }] }));
       if (e.type === "links") edit((m) => ({ ...m, parts: [...m.parts, { links: e.links }] }));
       if (e.type === "call") edit((m) => ({ ...m, parts: [...m.parts, { call: e.topic }] }));
       if (e.type === "error") edit((m) => ({ ...m, error: e.text }));
     };
     const lastOffer = history.flatMap((m) => m.parts).findLast((p) => "offer" in p);
+    const lastShows = history.flatMap((m) => m.parts).findLast((p) => "shows" in p);
+    const mine = tickets.slice(0, 10).map(({ no, show, spots, people, sum }) => ({ no, show, spots, people, sum }));
     const turns = history.map((m) => ({ role: m.role, text: textOf(m) })).filter((t) => t.text).slice(-MAX_TURNS);
     // Ad, telefon və ünvan göndərilmir
     const body: HelperAsk | SupportAsk = mode === "destek" ? {
-      turns, user: !!user,
+      turns, user: !!user, tickets: mine,
       orders: orders.slice(0, 5).map((o) => ({ no: o.no, venues: o.venues, status: o.status, at: o.at, when: o.when, pay: o.pay, paid: o.paid, total: o.totals.total, left: o.status === "yolda" ? minutesLeft(o, Date.now()) : undefined, items: o.lines.map((l) => ({ id: l.item.id, qty: l.qty })) })),
     } : {
       turns,
       cart: lines.map((l) => ({ id: l.item.id, qty: l.qty })),
       shown: lastOffer && "offer" in lastOffer ? lastOffer.offer.picks.map((p) => ({ id: p.item.id, qty: p.qty })) : [],
+      shows: lastShows && "shows" in lastShows ? lastShows.shows : [],
+      tickets: mine,
       path,
     };
     try {
@@ -198,7 +208,7 @@ export default function Assistant() {
               <div className={css.hello}>
                 <p><b>{now.title}</b></p>
                 <p>{now.lead}</p>
-                <ul>{now.examples.map((x) => <li key={x}><button type="button" onClick={() => send(x)}>{x}</button></li>)}</ul>
+                <ul>{(mode === "komekci" && path.startsWith("/kinozio") ? kinoExamples : now.examples).map((x) => <li key={x}><button type="button" onClick={() => send(x)}>{x}</button></li>)}</ul>
               </div>
             )}
             {messages.map((m, i) => (
@@ -206,6 +216,7 @@ export default function Assistant() {
                 <span className="sr">{m.role === "user" ? "Siz:" : `${now?.name}:`}</span>
                 {(mode === "destek" ? textFirst(m.parts) : m.parts).map((p, j) => ("text" in p ? p.text.trim() && <p key={j}>{p.text.trim()}</p>
                   : "offer" in p ? <OfferCard key={j} offer={p.offer} onOpen={setShown} />
+                  : "shows" in p ? <ShowsCard key={j} title={p.title} ids={p.shows} onGo={() => { if (matchMedia("(max-width: 560px)").matches) setOpen(false); }} />
                   : "call" in p ? <CallCard key={j} topic={p.call} />
                   : <p key={j} className={css.links}>{p.links.map((l) => (l.href === "#komekci" ? <button key={l.href} type="button" onClick={() => pick("komekci")}>{l.name}</button> : <Link key={l.href} href={l.href}>{l.name}</Link>))}</p>))}
                 {m.error && (
@@ -247,6 +258,33 @@ function CallCard({ topic }: { topic: string }) {
       <p>24/7 işləyir</p>
       {topic && <p>Belə deyə bilərsiniz: “{topic}”</p>}
       <a href={`tel:${supportPhone.replace(/ /g, "")}`} className={css.all}>Zəng et: {supportPhone}</a>
+    </div>
+  );
+}
+
+/** Kino seansları: afişa filmin səhifəsini, "Bilet al" 3D zalı açır */
+function ShowsCard({ title, ids, onGo }: { title: string; ids: string[]; onGo: () => void }) {
+  const now = Date.now();
+  return (
+    <div className={css.offer}>
+      <h3>{title}</h3>
+      <ul>
+        {ids.flatMap((id) => showOf(id) ?? []).map((s) => (
+          <li key={s.id}>
+            <Link className={css.open} href={`/kinozio/film/${s.film.id}?mekan=${s.place.id}`} onClick={onGo}>
+              <img src={pic(s.film.id, "afisa")} alt="" width={600} height={900} data-poster />
+              <span>
+                <b>{s.film.title}</b>
+                <span>{dayName(s.day, now)}, {dateName(s.day)}, <b>{s.time}</b></span>
+                <small>{s.place.name}, {money(s.place.price)}-dan</small>
+              </span>
+            </Link>
+            {s.at > now
+              ? <Link className={css.ticket} href={`/kinozio/bilet/${s.id}`} onClick={onGo} aria-label={`${s.film.title}, ${s.place.name}, ${s.time}: bilet al`}>Bilet al</Link>
+              : <small className={css.gone}>Başlayıb</small>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

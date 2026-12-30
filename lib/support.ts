@@ -4,6 +4,7 @@ import { list, str, whole } from "./check";
 import { MIN_AGE, PAY } from "./courierWork";
 import { cities, supportPhone } from "./data";
 import { hoursText, isOpen } from "./format";
+import { ticketsFrom, ticketsText } from "./kinoServer";
 import { turnsFrom, venueLine } from "./helperServer";
 import type { HelperLink, SupportAsk, SupportOrder } from "./helper";
 import { heroes } from "./heroes";
@@ -33,7 +34,7 @@ Necə işləyirsən:
 - Şikayətdə əvvəl bir cümlə ilə üzr istə. Pul, endirim və ya kompensasiya vəd etmə.
 - Hansı sifarişdən söhbət getdiyi aydın deyilsə və bir neçə sifariş varsa, soruş. Birdirsə, onu götür.
 - Sən özün heç nəyi dəyişmirsən: sifarişi ləğv etmirsən, pul qaytarmırsan, operatora mesaj göndərmirsən. "Etdim", "ötürdüm" demə, harada edəcəyini göstər.
-- Nə yemək, nə almaq, məhsul axtarışı sualıdırsa, bunu “Köməkçi” bölməsinin etdiyini de və "kecid" ilə komekci göstər.
+- Nə yemək, nə almaq, məhsul axtarışı, hansı film və seansların olduğu sualıdırsa, bunu “Köməkçi” bölməsinin etdiyini de və "kecid" ilə komekci göstər.
 
 Cavabın:
 - Müştəri hansı dildə yazırsa, o dildə. Azərbaycan dilində "siz" ilə, səmimi və qısa: 1–4 cümlə. Addımlar varsa, hər biri ayrı sətirdə.
@@ -71,6 +72,10 @@ BONUS
 HƏDİYYƏ
 - “Hədiyyə göndər”: buket, bonus kart və ya mağazadan məhsul seçilir, açıqca yazılır, ödənişdən sonra link alınır. Çatdırılma ünvanını hədiyyəni alan şəxs özü yazır.
 
+KİNO BİLETİ (Kinozio)
+- Yer və ya masa 3D zalda seçilir, onlayn kartla ödənilir. Bilet “Kino biletlərim” səhifəsində QR kodla çıxır, girişdə QR kod və ya nömrə göstərilir.
+- Alınmış bileti saytda ləğv etmək, dəyişmək və ya qaytarmaq olmur: operator.
+
 KURYER OLMAQ
 - Ən azı ${MIN_AGE} yaş, ozio hesabı, moped və avtomobil üçün sürücülük vəsiqəsi. Hər çatdırılmaya ${PAY.order} ₼ + hər km üçün ${PAY.km} ₼. Qeydiyyat Kuryer səhifəsindədir.
 
@@ -87,6 +92,8 @@ const pages: Record<string, HelperLink> = {
   qehremanlar: { href: "/qehremanlar", name: "OZİO Plus Qəhrəmanları" },
   bildirisler: { href: "/bildirisler", name: "Bildirişlər" },
   hediyye: { href: "/hediyye", name: "Hədiyyə göndər" },
+  kinozio: { href: "/kinozio", name: "Kinozio" },
+  biletler: { href: "/kinozio/biletler", name: "Kino biletlərim" },
   kuryer: { href: "/kuryer", name: "Kuryer ol" },
   restoranlar: { href: "/restoranlar", name: "Restoranlar" },
   magazalar: { href: "/marketplace", name: "Mağazalar" },
@@ -135,10 +142,10 @@ export function supportFrom(v: any): SupportAsk | null {
       items: list(o.items).slice(0, 30).map((l) => ({ id: str(l.id), qty: whole(l.qty) })),
     }];
   });
-  return { turns, orders, user: v?.user === true };
+  return { turns, orders, tickets: ticketsFrom(v?.tickets), user: v?.user === true };
 }
 
-export function supportContext({ orders, user }: SupportAsk, now: number) {
+export function supportContext({ orders, tickets, user }: SupportAsk, now: number) {
   const line = (o: SupportOrder) => {
     const places = o.venues.map((id) => venueOf(id)!);
     const kind = places.some((p) => p.kind === "restoran") ? "restoran" : "magaza";
@@ -155,5 +162,6 @@ export function supportContext({ orders, user }: SupportAsk, now: number) {
     `İndi: ${dateText(now)}, Bakı vaxtı.`,
     closed.length ? `İndi bağlı məkanlar: ${closed.join(", ")}.` : "Bütün məkanlar açıqdır.",
     !user ? "Müştəri hesabına daxil olmayıb, sifarişləri görünmür." : orders.length ? `Müştərinin son sifarişləri, yenidən köhnəyə:\n${orders.map(line).join("\n")}` : "Müştəri hesabına daxil olub, sifarişi yoxdur.",
+    ...(tickets.length ? [`Müştərinin kino biletləri:\n${ticketsText(tickets, now)}`] : []),
   ].join("\n");
 }

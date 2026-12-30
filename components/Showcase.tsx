@@ -110,6 +110,7 @@ export default function Showcase({ slides: products }: { slides: Slide[] }) {
       ref={stage}
       className={css.stage}
       data-playing={(!paused && inView && !open) || undefined}
+      data-quick={!!recipe || undefined}
       style={{ "--bg": item.bg, "--light": item.light, "--ink": item.ink, "--dir": dir, "--time": `${item.ms ?? 3000}ms`, "--n": N, "--from": now - (N - 1) / 2, "--under": under.bg } as CSSProperties}
       onPointerDown={(e) => { if (!(e.target as Element).closest("button, a")) swipe.current = { x: e.clientX, y: e.clientY }; }}
       onPointerMove={onMove}

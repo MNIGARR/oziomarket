@@ -8,9 +8,9 @@ const layers = ["qat1", "qat2", "qat3", "qat4"];
 const src = (n: string) => `/products/tiramisu/${n}.webp`;
 
 /* Zaman, ms: qatlar düşür → kakao ələnir → nanə qoyulur → tam şəkil */
-const FIRST = 650, GAP = 400, FALL = 430, SETTLE = 200;
-const DUST = FIRST + GAP * layers.length + 250, POUR = 2100, AIR = 520;
-const MINT = DUST + POUR + 350, END = MINT + 900;
+const FIRST = 250, GAP = 160, FALL = 240, SETTLE = 120;
+const DUST = FIRST + GAP * layers.length + 80, POUR = 600, AIR = 300;
+const MINT = DUST + POUR + 60, LAND = 240, END = MINT + LAND + 220;
 const GRAINS = 1500;
 /** Qatların düşmə hündürlüyü: üst qat kadrın yuxarısında kəsilməsin */
 const DROP = [290, 230, 190, 112];
@@ -92,9 +92,9 @@ export default function TiramisuStack({ name, on }: { name: string; on: boolean 
           ctx.globalAlpha = 1;
         }
         if (t > MINT) {
-          const u = clamp((t - MINT) / 460);
+          const u = clamp((t - MINT) / LAND);
           put(mint, -190 * (1 - u) ** 2, clamp(u * 3));
-          put(whole, 0, clamp((t - MINT - 460) / 400));
+          put(whole, 0, clamp((t - MINT - LAND) / 180));
         }
         if (t < END) frame = requestAnimationFrame(step);
       };
