@@ -7,7 +7,7 @@ import { addLine, useCart } from "@/lib/cartStore";
 import type { Item } from "@/lib/catalog";
 import { flyToBasket } from "@/lib/fly";
 import { money } from "@/lib/format";
-import { countOf } from "@/lib/order";
+import { bought, countOf } from "@/lib/order";
 import type { Slide } from "@/lib/products";
 import KababFire from "./KababFire";
 import ProductDialog from "./ProductDialog";
@@ -32,7 +32,7 @@ export default function Showcase({ slides: products }: { slides: Slide[] }) {
   const [open, setOpen] = useState<Item | null>(null);
   const item = products[now];
   const { goods, recipe, shelf } = item;
-  const qty = goods ? countOf(lines.filter((l) => l.item.id === goods.id)) : 0;
+  const qty = goods ? countOf(bought(lines).filter((l) => l.item.id === goods.id)) : 0;
 
   const go = useCallback((to: number, dir: number) => {
     setSlide((s) => (to === s.now ? s : { now: to, prev: s.now, dir, turn: s.turn + 1 }));

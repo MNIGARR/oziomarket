@@ -1,5 +1,6 @@
 import { MAX_BLOOMS, MAX_GREENS, MIN_BLOOMS, bloomsOf, bouquetPrice, flowers, greensOf, papers, type Picked } from "./bouquet";
 import { list, str, whole } from "./check";
+import { dateText, phoneOf, whenText } from "./order";
 import { venueOf } from "./venues";
 
 /**
@@ -13,11 +14,12 @@ export type Present =
 
 /** photo: data URL. at: şəklin çərçivədə görünən yeri, faizlə */
 export type Postcard = { design: string; title: string; text: string; to: string; from: string; photo?: string; at: [number, number] };
-export type GiftDraft = { present: Present; card: Postcard };
+/** delivery yoxdursa, ünvanı linkdə alan şəxs özü yazır. Bonus kartda heç vaxt olmur. */
+export type GiftDraft = { present: Present; card: Postcard; delivery?: Delivery };
 /** Alınan andakı məhsullar: sonra kataloqdan çıxsa da, hədiyyədə qalır */
 export type Good = { id: string; name: string; image: string; price: number };
 export type Gift = GiftDraft & { id: string; at: number; total: number; goods: Good[] };
-/** Alan şəxsin yazdığı çatdırılma. Ünvan göndərənə göstərilmir. */
+/** Çatdırılma: ödəyəndə göndərən, ya da linkdə alan şəxs yazır. Alanın yazdığı ünvan göndərənə göstərilmir. */
 export type Delivery = { name: string; phone: string; address: string; when: string };
 export type GiftState = { id: string; opened: boolean; taken: boolean };
 
@@ -31,6 +33,17 @@ export const MAX_PHOTO = 600_000;
 
 /** Mağazadan hədiyyə: seçimsiz (ölçü, rəng) məhsullar */
 export const giftItems = "oyuncaq.ayi olivia.vacay olivia.iseo loccitane.lavanda loccitane.krem sirniyyat.tort sirniyyat.paxlava oyuncaq.sahmat vereq.novella vereq.qlobus gul.qutuda-5058 gul.barbie".split(" ");
+
+/** Hədiyyənin mağazaları: buketi gül mağazası yığır, bonus kart linklə gedir */
+export const shopsOf = (p: Present) => (p.kind === "buket" ? ["gul"] : p.kind === "mehsul" ? p.items.map((id) => id.split(".")[0]) : []);
+
+/** "İndi, 35–50 dəqiqəyə" və "Sabah, 10:00–10:30" → "31 dekabr, 10:00–10:30": linkə sonrakı günlərdə də baxılır */
+export function arrivalText(when: string, at: number) {
+  const soon = when.match(/^İndi, (\d+)–(\d+) /);
+  if (!soon) return whenText({ when, at }) ?? when;
+  const [from, to] = [soon[1], soon[2]].map((m) => dateText(at + Number(m) * 60e3));
+  return `${from}–${to.split(", ")[1]}`;
+}
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -143,6 +156,12 @@ function presentFrom(v: any): Present | null {
   return presentProblem(p) ? null : p;
 }
 
+const line = (v: unknown, max: number) => str(v).trim().slice(0, max);
+export function deliveryFrom(v: any): Delivery | null {
+  const to = { name: line(v?.name, 60), phone: phoneOf(str(v?.phone)) ?? "", address: line(v?.address, 200), when: line(v?.when, 60) };
+  return to.name.length > 1 && to.phone && to.address.length > 3 && to.when ? to : null;
+}
+
 /** Yanlış məlumatda null. Qiymət burada yoxdur: onu server özü hesablayır. */
 export function draftFrom(v: any): GiftDraft | null {
   const present = presentFrom(v?.present), c = v?.card;
@@ -154,9 +173,11 @@ export function draftFrom(v: any): GiftDraft | null {
     if (typeof c.photo !== "string" || c.photo.length > MAX_PHOTO || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(c.photo)) return null;
     card.photo = c.photo;
   }
-  return { present, card };
+  if (present.kind === "bonus" || v.delivery == null) return { present, card };
+  const delivery = deliveryFrom(v.delivery);
+  return delivery && { present, card, delivery };
 }
 
 /** Bu brauzerdən göndərilənlər (lib/giftStore.ts) */
-export type Sent = { id: string; at: number; to: string; what: string; total: number };
-export const sentFrom = (v: unknown): Sent[] => list(v).filter((s) => /^[\w-]{16}$/.test(str(s.id))).map((s) => ({ id: s.id, at: whole(s.at), to: str(s.to), what: str(s.what), total: Number(s.total) || 0 }));
+export type Sent = { id: string; at: number; to: string; what: string; total: number; /** Yalnız göndərənin özü yazdığı çatdırılma */ when?: string; address?: string };
+export const sentFrom = (v: unknown): Sent[] => list(v).filter((s) => /^[\w-]{16}$/.test(str(s.id))).map((s) => ({ id: s.id, at: whole(s.at), to: str(s.to), what: str(s.what), total: Number(s.total) || 0, when: str(s.when) || undefined, address: str(s.address) || undefined }));

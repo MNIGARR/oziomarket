@@ -25,7 +25,7 @@ export default async function Page({ params }: PageProps<"/kinozio/mekan/[id]">)
           <p>{place.text}</p>
           <ul>
             <li><Icon name="pin" />{place.address}</li>
-            <li><Icon name="armchair" />{kindName[place.kind]}, {place.kind === "zal" ? `${spots.flatMap((s) => s.seats).length} yer` : `${spots.length} masa`}</li>
+            <li><Icon name="armchair" />{kindName[place.kind]}, {place.kind === "gemi" ? `${spots.length} pufik` : place.kind === "zal" ? `${spots.flatMap((s) => s.seats).length} yer` : `${spots.length} masa`}</li>
             <li><Icon name="wallet" />Bilet {money(place.price)}-dan</li>
           </ul>
         </div>

@@ -1,6 +1,7 @@
 import { heroes } from "@/lib/heroes";
 import { RARE_RATE } from "@/lib/heroStore";
 import { minis } from "@/lib/miniHeroes";
+import { MINI_PERCENT } from "@/lib/miniPerks";
 import { ChestArt } from "./Chest";
 import Icon from "./Icon";
 import css from "./Heroes.module.css";
@@ -15,7 +16,7 @@ export default function HeroesInfo() {
           <span className={css.sign}><ChestArt /></span>
           <div>
             <h3>Hər sifariş bir sandıq gətirir</h3>
-            <p>Sifariş çatdırılanda sirli sandığı açın. Aldığınız məhsullara uyğun kiçik qəhrəmanlar kolleksiyanıza düşür. Onlar cəmi {minis.length}-dir.</p>
+            <p>Sifariş çatdırılanda sirli sandığı açın. Aldığınız məhsullara uyğun kiçik qəhrəmanlar kolleksiyanıza düşür. Onlar cəmi {minis.length}-dir və hər biri öz mövzusuna uyğun məhsula {MINI_PERCENT}% endirim verir.</p>
           </div>
         </div>
         <div>
@@ -28,17 +29,17 @@ export default function HeroesInfo() {
         <div>
           <span className={css.sign}><Icon name="cart" /></span>
           <div>
-            <h3>Endirim səbətdə özü işləyir</h3>
-            <p>Endirim kartı kuponla birlikdə də keçir və bir dəfə istifadə olunur. Spirtli içkilərə endirim yoxdur.</p>
+            <h3>Kartı özünüz seçirsiniz</h3>
+            <p>Kart sifarişinizə uyğundursa, ödəniş səhifəsində, Samuray isə səbətdə təklif olunur. Kart kuponla birlikdə də keçir və bir dəfə istifadə olunur. Spirtli içkilərə endirim yoxdur.</p>
           </div>
         </div>
       </div>
       <div className={css.gains}>
         <h2>Nadir kartlar endirim qazandırır</h2>
         <ul>
-          {heroes.filter((h) => !h.collectible).map((h) => (
+          {heroes.map((h) => (
             <li key={h.id}>
-              <img src={`/heroes/${h.id}.webp`} alt="" width={410} height={522} loading="lazy" />
+              {h.id === "samuray" ? <span className={css.samurai} /> : <img src={`/heroes/${h.id}.webp`} alt="" width={410} height={522} loading="lazy" />}
               <p><b>{h.name}</b>{h.gain}</p>
             </li>
           ))}

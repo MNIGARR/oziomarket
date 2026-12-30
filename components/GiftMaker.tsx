@@ -1,21 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { useAccount } from "@/lib/accountStore";
 import { BOX_PAGE } from "@/lib/box";
 import { MAX_BLOOMS, MAX_GREENS, bloomsOf, bouquetText, flowers, greensOf, papers, ready, type Picked } from "@/lib/bouquet";
 import { money } from "@/lib/format";
-import { LIMIT, MAX_AMOUNT, MAX_ITEMS, MIN_AMOUNT, amounts, designOf, designs, presentProblem, priceOf, type Good, type Postcard, type Present } from "@/lib/gifts";
+import { LIMIT, MAX_AMOUNT, MAX_ITEMS, MIN_AMOUNT, amounts, designOf, designs, arrivalText, presentProblem, priceOf, shopsOf, type Delivery, type Good, type Postcard, type Present } from "@/lib/gifts";
 import { addSent } from "@/lib/giftStore";
 import { DEMO } from "@/lib/heroes";
 import { shrinkPhoto } from "@/lib/photo";
 import Bouquet from "./Bouquet";
 import CardForm from "./CardForm";
+import DeliveryFields, { useDelivery } from "./DeliveryFields";
 import Dialog from "./Dialog";
-import { Field, Stepper } from "./Form";
+import { Field, Radios, Stepper } from "./Form";
 import GiftPicture from "./GiftPicture";
-import GiftSent, { SentList } from "./GiftSent";
+import { SentList } from "./GiftSent";
 import Icon from "./Icon";
 import LetterWriter from "./LetterWriter";
 import { CardFront, CardInside } from "./Postcard";
@@ -28,10 +30,13 @@ const kinds: { id: Present["kind"]; name: string; text: string; icon: string }[]
   { id: "mehsul", name: "Mağazadan", text: "Hazır hədiyyələr", icon: "bag" },
 ];
 
-type Paid = { present: Present; card: Postcard; what: string };
+type Paid = { present: Present; card: Postcard; what: string; delivery?: Delivery };
+/** Ünvanı kim yazır */
+const WHO = ["Ünvanı özüm yazıram", "Ünvanı bilmirəm, alan şəxs özü yazsın"];
 
 export default function GiftMaker({ goods }: { goods: Good[] }) {
   const { user } = useAccount();
+  const router = useRouter();
   const [kind, setKind] = useState<Present["kind"]>("buket");
   const [picked, setPicked] = useState<Picked>({});
   const [paper, setPaper] = useState(papers[0].id);
@@ -50,9 +55,9 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
   const [step, setStep] = useState<"" | "odenis" | "gedir" | "alinmadi" | "yazilmadi">("");
   /** Ödənilmiş, amma hələ yazılmamış hədiyyə: forma sonradan dəyişsə də, ödənilən göndərilir */
   const [paid, setPaid] = useState<Paid | null>(null);
-  /** Ödənişdən sonra pəncərə bağlanıb. Göndərmə itmir, "Göndər" düyməsi pəncərəni yenidən açır. */
+  /** Ödənişdən sonra pəncərə bağlanıb. Göndərmə itmir, "Ödə" düyməsi pəncərəni yenidən açır. */
   const [hidden, setHidden] = useState(false);
-  const [link, setLink] = useState<{ id: string; to: string } | null>(null);
+  const [who, setWho] = useState(WHO[0]);
   const form = useRef<HTMLFormElement>(null);
   const photo = useRef<HTMLImageElement>(null);
   const drag = useRef<{ x: number; y: number; at: [number, number] } | null>(null);
@@ -61,6 +66,9 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
   const from = signed ? card.from : (user?.name ?? "");
   const shown = { ...card, from };
   const present: Present = kind === "buket" ? { kind, flowers: picked, paper } : kind === "bonus" ? { kind, amount } : { kind, items };
+  const d = useDelivery(shopsOf(present), { name: card.to });
+  /** Ünvanı göndərən yazır */
+  const mine = kind !== "bonus" && who === WHO[0];
   const chosen = goods.filter((g) => items.includes(g.id));
   const price = priceOf(present, chosen);
   const blooms = bloomsOf(picked), greens = greensOf(picked);
@@ -112,11 +120,12 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
     if (!card.to.trim()) bad.to = "Hədiyyənin kimə olduğunu yazın.";
     if (!from.trim()) bad.from = design.id === "korporativ" ? "Şirkətin və ya komandanın adını yazın." : "Adınızı yazın.";
     setErrors(bad);
-    const first = Object.keys(bad)[0];
+    const wrong = mine ? d.check() : undefined;
+    const first = Object.keys(bad)[0] ?? wrong;
     if (!first) return setStep("odenis");
     const box = form.current?.querySelector<HTMLElement>(`[data-part="${first}"]`);
     box?.scrollIntoView({ block: "center" });
-    box?.querySelector<HTMLElement>("input, textarea, button")?.focus({ preventScroll: true });
+    box?.querySelector<HTMLElement>("input:enabled, textarea, button")?.focus({ preventScroll: true });
   };
 
   const send = async (gift: Paid) => {
@@ -124,32 +133,21 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
     setStep("gedir");
     let failed: "alinmadi" | "yazilmadi" = "alinmadi";
     try {
-      const res = await fetch("/api/hediyye", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ present: gift.present, card: gift.card }) });
+      const res = await fetch("/api/hediyye", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ present: gift.present, card: gift.card, delivery: gift.delivery }) });
       if (!res.ok) {
         failed = "yazilmadi";
         throw new Error(String(res.status));
       }
       const { id, at, total } = await res.json();
-      const to = gift.card.to.trim();
-      addSent({ id, at, total, to, what: gift.what });
-      setLink({ id, to });
-      setPaid(null);
-      setStep("");
-      scrollTo({ top: 0 });
+      addSent({ id, at, total, to: gift.card.to.trim(), what: gift.what, when: gift.delivery && arrivalText(gift.delivery.when, at), address: gift.delivery?.address });
+      // Pəncərə nəticə səhifəsi açılana qədər qalır
+      router.push(`/hediyye/netice?id=${id}`);
     } catch {
       setStep(failed);
     }
     setHidden(false);
   };
   const close = () => (step === "odenis" ? setStep("") : setHidden(true));
-  const again = () => {
-    setLink(null);
-    setPicked({});
-    setItems([]);
-    setCard({ design: design.id, title: design.title, text: "", to: "", from: card.from, at: [50, 50] });
-  };
-
-  if (link) return <><GiftSent {...link} onAgain={again} /><SentList /></>;
 
   return (
     <>
@@ -262,6 +260,14 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
             </div>
             <button type="button" className={ui.link} disabled={writing} onClick={suggest}>{card.text ? "Başqa hazır mətn" : "Hazır mətn əlavə et"}</button>
           </section>
+
+          {kind !== "bonus" && (
+            <section className={ui.panel}>
+              <h2>4. Haraya çatdıraq?</h2>
+              <Radios legend="Çatdırılma ünvanını kim yazır?" name="unvani-yazan" options={WHO} value={who} onChange={setWho} />
+              {mine ? <DeliveryFields d={d} /> : <p className={css.hint}>Alan şəxs linki açanda ünvanını və çatdırılma vaxtını özü yazacaq. Ünvanı sizə göstərilməyəcək.</p>}
+            </section>
+          )}
         </form>
 
         <aside className={`${ui.panel} ${css.view}`} aria-label="Hədiyyənin görünüşü">
@@ -274,9 +280,10 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
             {price.items > 0 && <div><dt>{kind === "buket" ? bouquetText(picked) ? "Buket, bağlama daxil" : "Bağlama" : kind === "bonus" ? "Bonus kart" : "Məhsullar"}</dt><dd>{money(price.items)}</dd></div>}
             {kind !== "bonus" && price.items > 0 && <div><dt>Çatdırılma</dt><dd>{price.delivery ? money(price.delivery) : "Pulsuz"}</dd></div>}
             <div><dt>Açıqca</dt><dd>Pulsuz</dd></div>
+            {mine && d.value.when && <div><dt>Vaxt</dt><dd>{d.value.when}</dd></div>}
           </dl>
-          <button type="submit" form="hediyye" className={ui.btn} disabled={!DEMO}>{step && hidden ? "Ödənilmiş hədiyyəni göndər" : DEMO ? <>Göndər <span>{money(price.total)}</span></> : "Onlayn ödəniş tezliklə"}</button>
-          <p className={css.hint}>{kind === "bonus" ? "Ödənişdən sonra link alacaqsınız. Onu istədiyiniz yolla göndərin." : "Ödənişdən sonra link alacaqsınız. Çatdırılma ünvanını hədiyyəni alan şəxs özü yazır."}</p>
+          <button type="submit" form="hediyye" className={ui.btn} disabled={!DEMO}>{step && hidden ? "Ödənilmiş hədiyyəni göndər" : DEMO ? <><Icon name="lock" />Ödə <span>{money(price.total)}</span></> : "Onlayn ödəniş tezliklə"}</button>
+          <p className={css.hint}>{kind === "bonus" ? "Ödənişdən sonra link alacaqsınız. Onu istədiyiniz yolla göndərin." : mine ? "Ödənişdən sonra açıqcanın linkini alacaqsınız. Hədiyyəni yazdığınız ünvana çatdıracağıq." : "Ödənişdən sonra link alacaqsınız. Çatdırılma ünvanını hədiyyəni alan şəxs özü yazır."}</p>
         </aside>
       </div>
       <SentList />
@@ -285,7 +292,7 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
         <Dialog title="Hədiyyənin ödənişi" onClose={close} wide>
           <div className={css.pay}>
             <h2>{paid?.what ?? what}</h2>
-            {step === "odenis" && <CardForm sum={money(price.total)} onPaid={() => send({ present, card: shown, what })} />}
+            {step === "odenis" && <CardForm sum={money(price.total)} onPaid={() => send({ present, card: shown, what, delivery: mine ? d.value : undefined })} />}
             {step === "gedir" && <p role="status">Hədiyyəniz hazırlanır…</p>}
             {(step === "alinmadi" || step === "yazilmadi") && paid && <><p className={ui.error} role="alert">{step === "alinmadi" ? "Ödəniş keçdi, amma hədiyyə yadda saxlanmadı. İnterneti yoxlayıb yenidən cəhd edin, təkrar ödəniş olmayacaq." : "Ödəniş keçdi, amma xidmətimiz hazırda hədiyyəni yadda saxlaya bilmir. Problem internetinizdə deyil. Sonra yenidən cəhd edin, təkrar ödəniş olmayacaq."}</p><button type="button" className={ui.btn} onClick={() => send(paid)}>Yenidən cəhd et</button></>}
           </div>

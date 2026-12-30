@@ -9,7 +9,7 @@ import { calm } from "@/lib/fx";
 import type { HallScene } from "@/lib/hallScene";
 import { DEMO } from "@/lib/heroes";
 import { addTicket, useTickets } from "@/lib/kinoStore";
-import { MAX_SPOTS, dateName, dayName, films, pic, showOf, spotsOf, takenOf, viewOf, type Spot } from "@/lib/kinozio";
+import { MAX_SPOTS, bySeat, dateName, dayName, films, pic, showOf, spotsOf, takenOf, viewOf, type Spot } from "@/lib/kinozio";
 import { useNow } from "@/lib/useNow";
 import CardForm from "./CardForm";
 import Dialog from "./Dialog";
@@ -20,7 +20,7 @@ import ui from "./ui.module.css";
 /** Məkanın 3D zalı: masa seçilir, kamera həmin masaya oturub ekranı göstərir, sonra bilet ödənilir. */
 export default function HallPicker({ id }: { id: string }) {
   const show = showOf(id)!, { place, film } = show;
-  const cinema = place.kind === "zal";
+  const cinema = bySeat(place.kind), pouf = place.kind === "gemi";
   const router = useRouter();
   const now = useNow();
   const { ready, user, sold } = useTickets();
@@ -103,7 +103,7 @@ export default function HallPicker({ id }: { id: string }) {
   const label = (s: Spot) => `${s.name}, ${s.seats.length} nəfərlik, nəfərə ${money(s.price)}`;
 
   // Plan: yerlərin metrlə koordinatları faizə çevrilir
-  const xs = Math.max(...spots.map((s) => Math.abs(s.x))) + (cinema ? 0.45 : 1.1);
+  const xs = Math.max(...spots.map((s) => Math.abs(s.x))) + (pouf ? 0.6 : cinema ? 0.45 : 1.1);
   const z0 = spots[0].z - (cinema ? 0.8 : 1.3), z1 = spots.at(-1)!.z + (cinema ? 0.8 : 1.3);
 
   if (over)
@@ -120,7 +120,7 @@ export default function HallPicker({ id }: { id: string }) {
         <canvas ref={canvas} role="img" aria-label={`${place.name}, zalın 3D görünüşü`} data-ready={state === "hazir" || undefined} data-seat={!!seat || undefined} />
         {state === "yuklenir" && <p role="status">3D zal hazırlanır…</p>}
         {state === "xeta" && <p role="alert">3D zal açılmadı. Yeri plandan seçə bilərsiniz.</p>}
-        {state === "hazir" && !seat && <small>{cinema ? "Yer seçin, ekrana oradan baxın" : "Masa seçin, ekrana oradan baxın"}</small>}
+        {state === "hazir" && !seat && <small>{pouf ? "Pufik seçin, ekrana oradan baxın" : cinema ? "Yer seçin, ekrana oradan baxın" : "Masa seçin, ekrana oradan baxın"}</small>}
         {tip && !seat && (
           <span className={css.tip} style={{ left: tip.x, top: tip.y }}>
             <b>{spotOf(tip.id).name}</b>{taken.has(tip.id) ? "Tutulub" : `${spotOf(tip.id).seats.length} nəfərlik, nəfərə ${money(spotOf(tip.id).price)}`}
@@ -154,7 +154,7 @@ export default function HallPicker({ id }: { id: string }) {
           </div>
         </div>
 
-        <div className={css.plan} data-cinema={cinema || undefined} role="group" aria-label={cinema ? "Zalın planı" : "Masaların planı"} style={{ aspectRatio: `${2 * xs} / ${z1 - z0 + 0.8}` }}>
+        <div className={css.plan} data-cinema={cinema || undefined} data-pouf={pouf || undefined} role="group" aria-label={cinema ? "Zalın planı" : "Masaların planı"} style={{ aspectRatio: `${2 * xs} / ${z1 - z0 + 0.8}` }}>
           <span>Ekran</span>
           {spots.map((s) => (
             <button
@@ -183,7 +183,7 @@ export default function HallPicker({ id }: { id: string }) {
               </li>
             ))}
           </ul>
-        ) : <p className={css.none}>{cinema ? "Zaldan və ya plandan yer seçin." : "Zaldan və ya plandan masa seçin."}</p>}
+        ) : <p className={css.none}>{pouf ? "Zaldan və ya plandan pufik seçin." : cinema ? "Zaldan və ya plandan yer seçin." : "Zaldan və ya plandan masa seçin."}</p>}
         {full && <p className={ui.error} role="alert">Bir sifarişdə ən çox {MAX_SPOTS} yer seçmək olar.</p>}
 
         {!cinema && chosen[0] && (

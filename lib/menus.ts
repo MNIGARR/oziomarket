@@ -2133,6 +2133,7 @@ export const menus: Record<string, Menu> = {
       ["armud", "Armud", "1 kq", 3.3, "Sulu."],
       ["nar", "Nar", "1 kq", 3.8, "Göyçay."],
       ["qreypfrut", "Qreypfrut", "1 kq", 3.5, "Qırmızı ləpəli."],
+      ["limon", "Limon", "1 kq", 3.5, "Nazik qabıqlı, sulu."],
       ["uzum", "Üzüm", "1 kq", 4.2, "Ağ və qara."],
       ["ciyelek", "Çiyələk", "500 q", 6.5, "İstixana.", { out: true }],
     ],

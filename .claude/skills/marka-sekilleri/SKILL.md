@@ -53,7 +53,7 @@ Skriptlər bu qovluqdadır və layihənin kökündən işə salınır. `$TMP` ə
    - Əvvəl içinə bax (`ls -A`). Hər fayl ya sayta yerləşib, ya da yerləşməməsinin səbəbi məlumdur (eyni fayl, başqa xidmətin loqosu).
    - Markanın şəkillərindən başqa fayl, alt qovluq və ya səbəbsiz qalan şəkil varsa, yalnız onu saxla, qalanını sil və nəyin niyə qaldığını hesabatda yaz. Soruşma.
    - `public/images/{qovluq}` ünvanını `lib app components`-də axtar: istifadə olunursa, silmə.
-   - Yalnız həmin qovluğu sil: `rm -r public/images/{qovluq}`. `public/images`-in özündə ana səhifənin şəkilləri var (`banner.webp`, `hero-*`, `card-*`), onlara toxunma.
+   - Yalnız həmin qovluğu sil: `rm -r public/images/{qovluq}`. `public/images`-in özündə ana səhifənin şəkilləri var (`hero-*`, `card-*`), onlara toxunma.
    - Sonra `yoxla.mjs {id}`-ni bir də işə sal.
 
 ## Qiymət cədvəli olanda

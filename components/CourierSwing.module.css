@@ -4,8 +4,18 @@
 
 /* Mətn və şəkil ekranın yuxarı yarısındadır, kuryer onların altından keçir */
 .scene { visibility: hidden; position: absolute; inset: 0 0 46%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3vh; padding-bottom: 5vh; font-size: min(9.4vw, 11vh); font-weight: 800; line-height: 1.1; letter-spacing: -.02em; text-align: center; white-space: nowrap; }
-.answer { color: var(--pink); }
-.answer img { width: auto; height: auto; max-width: min(66vw, 640px); max-height: 29vh; }
+.answer { gap: 2vh; padding-bottom: 2vh; color: var(--pink); font-size: min(9.4vw, 9vh); }
+.answer > img { width: auto; height: auto; max-width: min(66vw, 640px); max-height: 24vh; }
+
+/* Marka lövhələri: loqoların fonu müxtəlifdir, ağ lövhə hamısını bir ölçüdə göstərir */
+.brands { --w: min(14vw, 15vh, 132px); display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--w) * .1); }
+.brand { display: grid; place-items: center; width: var(--w); height: calc(var(--w) * .625); padding: calc(var(--w) * .07); border-radius: calc(var(--w) * .13); background: #fff; box-shadow: var(--card-edge); }
+.brand img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.brand:has(b) { width: auto; padding-inline: calc(var(--w) * .2); }
+.brand b { font-size: calc(var(--w) * .24); letter-spacing: 0; }
+.wall { --w: min(12.5vw, 11vh, 92px); max-width: min(94vw, calc(var(--w) * 14.4)); }
+/* Telefonda en dardır, hündürlük boldur: lövhələr iri olur, sırada üçü, cəmi dörd olanda ikisi durur */
+@media (max-aspect-ratio: 3/4) { .answer .brands { --w: 25vw; max-width: 84vw; } .answer .brands:has(> :nth-child(4):last-child) { max-width: 60vw; } }
 
 .rope { position: absolute; left: 0; top: 0; width: 2px; background: var(--ink); transform-origin: 50% 0; will-change: transform; }
 .rider { position: absolute; left: 0; top: 0; height: auto; filter: drop-shadow(0 14px 14px rgb(90 20 45 / .22)); will-change: transform; }
@@ -15,8 +25,9 @@
 .sign { position: relative; width: min(62vw, 48vh); transform-origin: 50% -60vh; animation: hang 1.9s ease-out both; }
 .sign::before { content: ""; position: absolute; left: 50%; bottom: 92%; width: 2px; height: 100vh; background: var(--ink); }
 .sign svg { position: relative; display: block; width: 100%; fill: var(--pink); }
-.end p, .end a { animation: rise .5s ease-out both .7s; }
+.end p, .end a, .wall { animation: rise .5s ease-out both .7s; }
 .end a { font-size: 18px; animation-delay: .9s; }
+.end .wall { animation-delay: 1.1s; }
 @keyframes hang {
   0% { transform: translateY(-90vh) rotate(9deg); }
   32% { transform: rotate(-5deg); }

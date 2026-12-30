@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DEMO, heroOf, groupName, heroes, progressOf, type Group, type Hero, type Progress } from "@/lib/heroes";
 import { minis, type Mini } from "@/lib/miniHeroes";
@@ -17,6 +16,7 @@ import ui from "./ui.module.css";
 function CardControls({ hero, owned }: { hero: Hero | Mini; owned: boolean }) {
   const [open, setOpen] = useState(false);
   const mini = "collection" in hero;
+  const ready = useCollection().cards.includes(hero.id);
   return <>
     {owned ? <i className={css.check} role="img" aria-label="Qazanılıb">✓</i> :
       <i className={css.lock} role="img" aria-label="Bağlıdır"><Icon name="lock" /></i>}
@@ -30,6 +30,8 @@ function CardControls({ hero, owned }: { hero: Hero | Mini; owned: boolean }) {
       <div className={css.details}>
         <span>{mini ? hero.collection + "-ci kolleksiya" : "Nadir kart"} · {owned ? "Qazanılıb" : "Bağlıdır"}</span>
         <h2>{hero.name}</h2>
+        <h3>Nə qazandırır?</h3>
+        <p>{hero.gain}.{mini && owned && (ready ? " Kart hazırdır: uyğun məhsul alanda ödənişdə təklif olunacaq." : " Kart işlənib, sandıqdan təkrar çıxanda yenidən işləyəcək.")}</p>
         <h3>Necə qazanılır?</h3>
         <p>{hero.how}</p>
         <p>{mini ? "Sifariş çatdırıldıqdan sonra sirli sandığı açın." :
@@ -44,26 +46,6 @@ const samples: Record<Group, string> = { market: "market", restoran: "kfc", dige
 const groups = Object.keys(samples) as Group[];
 
 const leftText = ({ left, missing }: Progress) => (missing.length ? `Qalıb: ${missing.map((g) => groupName[g]).join(", ")}` : `${left} sifariş qalıb`);
-
-/** Sifariş səhifələrində: hazır sandıq (elə yerindəcə açılır) və ya ən yaxın qəhrəman */
-export function HeroBar() {
-  const mine = useCollection();
-  const now = useNow();
-  const [opening, setOpening] = useState(false);
-  if (!mine.ready || !now) return null;
-  const available = mine.pending.length > 0;
-  return (
-    <div className={css.strip}>
-      <ChestArt />
-      <p>
-        <b>{available ? "Sirli sandıq sizi gözləyir!" : "Ozio Plus qəhrəmanları"}</b>
-        <span>{available ? `${mine.pending.length} sandıq hazırdır.` : "Hər çatdırılmış sifariş yeni sandıq gətirir."}</span>
-      </p>
-      {available ? <button type="button" className={ui.btn} onClick={() => setOpening(true)}>Sandığı aç</button> : <Link href="/qehremanlar" className={ui.ghost}>Qəhrəmanlara bax</Link>}
-      {opening && <ChestDialog onClose={() => setOpening(false)} />}
-    </div>
-  );
-}
 
 function HeroItem({ hero: h, replay }: { hero: Hero; replay: () => void }) {
   const mine = useCollection();
@@ -86,7 +68,7 @@ function HeroItem({ hero: h, replay }: { hero: Hero; replay: () => void }) {
               <div><dt>Harada istifadə olunur?</dt><dd>{h.where}</dd></div>
               <div><dt>Necə qazanılır?</dt><dd>{h.how}</dd></div>
             </dl>
-            {have > 0 && <p className={css.have}><b>{have > 1 ? `${have} kartınız var.` : "Kart sizdədir."}</b> Səbətdə özü işləyəcək.</p>}
+            {have > 0 && <p className={css.have}><b>{have > 1 ? `${have} kartınız var.` : "Kart sizdədir."}</b> {h.collectible ? "Səbətdə" : "Ödəniş zamanı"} istifadə edə bilərsiniz.</p>}
           </>
         ) : <h2>{h.name}</h2>}
         {obtained ? h.collectible && (

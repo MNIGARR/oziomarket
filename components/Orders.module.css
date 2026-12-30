@@ -20,6 +20,9 @@
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .facts small { font-weight: 400; }
+.spot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; }
+.spot + .spot { margin-top: .5rem; }
+.spot a { min-height: 32px; margin: -5px 0; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin-top: 1.4rem; }
 .repeat { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; }
 
@@ -40,6 +43,7 @@
 .orders h2 a:hover { color: var(--pink-text); }
 .orders p { color: var(--muted); line-height: 1.4; }
 .orders .state { display: grid; justify-items: end; gap: .2rem; color: var(--ink); }
+.acts { display: grid; gap: .5rem; }
 .state b { font-size: 19px; font-variant-numeric: tabular-nums; }
 .state span { padding: .1rem .75rem; border-radius: 99px; background: var(--surface-hover); font-size: 14px; font-weight: 600; }
 .state span[data-status=legv], .state span[data-status=catdirildi] { background: var(--surface-hover); }
@@ -55,10 +59,14 @@
   .orders li { grid-template-columns: 104px 1fr; gap: .7rem 1rem; }
   .pics { width: 104px; height: 72px; align-self: start; }
   .orders .state { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
-  .orders li > :last-child { grid-column: 1 / -1; }
+  .acts { grid-column: 1 / -1; grid-auto-flow: column; grid-auto-columns: 1fr; }
 }
 
 .made { --surface: var(--card); --surface-hover: var(--card-btn); --line: var(--card-line); margin-top: 1rem; padding: 1rem 1.5rem; border-radius: 20px; background: var(--surface); box-shadow: var(--card-edge); line-height: 1.4; }
 
-.track { margin-top: 1.4rem; }
+.track { grid-column: 1 / -1; min-width: 0; }
+/* Uzun sifariş: xəritə çatdırılmanın altındakı boş yerdədir */
+.cols[data-side] { grid-template-rows: auto 1fr; }
+.cols[data-side] > :first-child { grid-row: 1 / span 2; }
+.cols[data-side] .track { grid-column: 2; position: sticky; top: calc(var(--header-h) + 16px); }
 .track > p { margin-top: .7rem; color: var(--muted); line-height: 1.4; }

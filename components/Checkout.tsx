@@ -4,20 +4,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { pickAddress, placeOrder, useCart } from "@/lib/cartStore";
+import { BAKU, branchesOf, kmBetween, pointOf } from "@/lib/courier";
 import { isOpen, money } from "@/lib/format";
-import { addressText, labelOf, phoneOf, slotsOf, timeOf, tips, withTip, type Address } from "@/lib/order";
+import { addressText, labelOf, phoneOf, readyOf, slotsOf, timeOf, tips, withTip, type Address, type Point } from "@/lib/order";
 import { ONLINE, doneUrl, payUrl, pays } from "@/lib/payment";
 import { useNow } from "@/lib/useNow";
 import AddressDialog from "./AddressDialog";
+import CardBox from "./CardBox";
 import { Field, Radios } from "./Form";
 import Icon from "./Icon";
 import { LoginGate } from "./Login";
+import { PickupMap, away } from "./Maps";
 import OrderLines from "./OrderLines";
 import TimePicker from "./TimePicker";
 import { BonusBox, CouponBox, Fresh, Sums, useBasket } from "./VenueBasket";
 import css from "./Checkout.module.css";
 import ui from "./ui.module.css";
 
+const ways = ["Çatdırılma", "Gəl-al"];
 const tipText = (n: number) => (n ? money(n) : "Yox");
 
 const Frame = ({ children }: { children?: ReactNode }) => (
@@ -29,12 +33,18 @@ const Frame = ({ children }: { children?: ReactNode }) => (
   </main>
 );
 
-/** Səbətdə seçilmiş bütün məhsullar bir sifarişdir: bir ünvan, bir çatdırılma vaxtı, bir ödəniş. */
+/** Səbətdə seçilmiş bütün məhsullar bir sifarişdir: bir ünvan (və ya gəl-al), bir vaxt, bir ödəniş. */
 export default function Checkout() {
   const router = useRouter();
   const now = useNow();
   const cart = useCart();
-  const { ready, chosen, totals: goods, picked, problem, bonus, active } = useBasket();
+  /** İstifadəsinə razılıq verilmiş qəhrəman kartları */
+  const [useCards, setUseCards] = useState<string[]>([]);
+  /** Gəl-al: müştəri sifarişi məkandan özü götürür */
+  const [pickup, setPickup] = useState(false);
+  /** Xəritədə seçilmiş filiallar. Seçilməyibsə, ən yaxını. */
+  const [spots, setSpots] = useState<Record<string, Point>>({});
+  const { ready, chosen, totals: goods, picked, problem, cardOffers, bonus, active } = useBasket(useCards, pickup);
   const hasShop = chosen.some((p) => p.venue.kind === "magaza");
 
   // null: istifadəçi hələ toxunmayıb, hesabdakı məlumat görünür
@@ -42,7 +52,8 @@ export default function Checkout() {
   const [phone, setPhone] = useState<string | null>(null);
   /** "Bu gün, 18:00–18:30". Boşdursa "indi" */
   const [slot, setSlot] = useState("");
-  const [pay, setPay] = useState(pays[0]);
+  /** Ödəniş üsulunun yeri: çatdırılma ilə gəl-al eyni sıradadır */
+  const [payAt, setPayAt] = useState(0);
   const [note, setNote] = useState("");
   /** Kuryerə bəxşiş, manat */
   const [tip, setTip] = useState(tips[0]);
@@ -68,8 +79,9 @@ export default function Checkout() {
   const venues = chosen.map((p) => p.venue);
   const closed = venues.filter((v) => !isOpen(v, now)).map((v) => v.name);
   const open = !closed.length;
-  const minutes = timeOf(venues).join("–");
-  const days = slotsOf(venues, now).map((d) => ({ day: d.day, slots: d.slots.map((s) => `${d.day}, ${s}`) }));
+  const time = pickup ? readyOf(venues) : timeOf(venues);
+  const minutes = time.join("–");
+  const days = slotsOf(venues, now, time[1]).map((d) => ({ day: d.day, slots: d.slots.map((s) => `${d.day}, ${s}`) }));
   // Seçilmiş aralıq keçibsə, seçim sıfırlanır
   const picking = days.some((d) => d.slots.includes(slot)) ? slot : "";
   const when = picking || (open ? `İndi, ${minutes} dəqiqəyə` : "");
@@ -77,29 +89,31 @@ export default function Checkout() {
   const place = cart.addresses.find((a) => a.id === cart.address);
   const theName = (name ?? account.name).trim();
   const thePhone = phone ?? account.phone;
-  const totals = withTip(goods, tip);
+  const branches = Object.fromEntries(venues.map((v) => [v.id, spots[v.id] ?? pointOf(v, place?.at ?? BAKU)]));
+  const totals = withTip(goods, pickup ? 0 : tip);
   /** Bonus bütün məbləği bağlayıb: ödəniş üsulu lazım deyil */
   const covered = totals.total === 0;
+  const payments = pays(pickup), pay = payments[payAt];
   const online = pay === ONLINE && !covered;
 
   const send = (e: FormEvent) => {
     e.preventDefault();
     const tel = phoneOf(thePhone);
     const bad: Record<string, string> = {};
-    if (!place) bad.unvan = "Çatdırılma ünvanını əlavə edin.";
-    else if (!place.at) bad.unvan = "Ünvanın xəritədə yerini göstərin.";
-    if (!when) bad.vaxt = "Çatdırılma vaxtını seçin.";
+    if (!pickup && !place?.at) bad.unvan = place ? "Ünvanın xəritədə yerini göstərin." : "Çatdırılma ünvanını əlavə edin.";
+    if (!when) bad.vaxt = pickup ? "Götürmə vaxtını seçin." : "Çatdırılma vaxtını seçin.";
     if (theName.length < 2) bad.ad = "Adınızı yazın.";
     if (!tel) bad.telefon = "Nömrəni belə yazın: 050 123 45 67.";
     setErrors(bad);
-    if (!place?.at || !tel || Object.keys(bad).length) {
+    if (!tel || Object.keys(bad).length) {
       const box = form.current?.querySelector<HTMLElement>(`[data-part="${Object.keys(bad)[0]}"]`);
       box?.scrollIntoView({ block: "center" });
       box?.querySelector<HTMLElement>("input:enabled, button")?.focus({ preventScroll: true });
       return;
     }
     const no = placeOrder({
-      venues: venues.map((v) => v.id), lines: chosen.flatMap((p) => p.lines), totals, coupon: active?.coupon ?? "", address: addressText(place), to: place.at, asap: !picking, courierNote: place.note,
+      venues: venues.map((v) => v.id), lines: chosen.flatMap((p) => p.lines), totals, coupon: active?.coupon ?? "", asap: !picking,
+      ...(pickup ? { address: "", courierNote: "", pickup: branches } : { address: addressText(place!), courierNote: place!.note, to: place!.at }),
       name: theName, phone: tel, when, pay: covered ? "Bonusla" : pay, paid: online ? "gozleyir" : undefined, note: note.trim(),
     });
     if (!no) return;
@@ -112,7 +126,18 @@ export default function Checkout() {
     <Frame>
       <div className={css.cols}>
         <form id="sifaris" ref={form} onSubmit={send} className={css.form} noValidate>
-          <section className={ui.panel} data-part="unvan">
+          <section className={ui.panel}>
+            <Radios legend="Necə alacaqsınız?" name="usul" options={ways} value={ways[+pickup]} onChange={(v) => setPickup(v === ways[1])} />
+          </section>
+
+          {pickup ? <section className={ui.panel}>
+            <h2>Haradan götürəcəksiniz?</h2>
+            <PickupMap key={[...venues.map((v) => v.id), place?.at].join()} venues={venues} chosen={branches} home={place?.at} onPick={(id, at) => setSpots((old) => ({ ...old, [id]: at }))} />
+            <ul className={css.branches} aria-live="polite">
+              {venues.map((v) => <li key={v.id}><b>{v.name}</b>{place?.at && <span>Ünvanınızdan {away(kmBetween(place.at, branches[v.id]))}</span>}</li>)}
+            </ul>
+            <p className={css.after}>{venues.some((v) => branchesOf(v).length > 1) && "Başqa filial üçün xəritədə nişanına toxunun. "}Çatdırılma haqqı yoxdur.</p>
+          </section> : <section className={ui.panel} data-part="unvan">
             <h2>Ünvan</h2>
             {cart.addresses.length > 0 && (
               <ul className={css.places}>
@@ -127,10 +152,10 @@ export default function Checkout() {
             <button type="button" className={place ? ui.link : ui.ghost} onClick={() => setEditing({})}>{place ? "Başqa ünvan əlavə et" : "Ünvan əlavə et"}</button>
             {place && !place.at && <p className={css.pin}>Kuryer sizi tapsın deyə binanızın yerini göstərin. <button type="button" className={ui.link} onClick={() => setEditing({ start: place })}>Xəritədə göstər</button></p>}
             {errors.unvan && !place?.at && <p className={ui.error} role="alert">{errors.unvan}</p>}
-          </section>
+          </section>}
 
           <section className={ui.panel} data-part="vaxt">
-            <h2>Nə vaxt çatdıraq?</h2>
+            <h2>{pickup ? "Nə vaxt götürəcəksiniz?" : "Nə vaxt çatdıraq?"}</h2>
             {!open && <p className={css.hint}>İndi bağlıdır: {closed.join(", ")}. Uyğun vaxtı seçin.</p>}
             <TimePicker open={open} minutes={minutes} days={days} value={picking} onChange={setSlot} />
             {errors.vaxt && !when && <p className={ui.error} role="alert">{errors.vaxt}</p>}
@@ -145,13 +170,13 @@ export default function Checkout() {
           </section>
 
           <section className={ui.panel}>
-            {covered ? <><h2>Ödəniş</h2><p>Sifarişin bütün məbləği bonusla ödənilir.</p></> : <Radios legend="Ödəniş" name="odenis" options={pays} value={pay} onChange={setPay} />}
+            {covered ? <><h2>Ödəniş</h2><p>Sifarişin bütün məbləği bonusla ödənilir.</p></> : <Radios legend="Ödəniş" name="odenis" options={payments} value={pay} onChange={(v) => setPayAt(payments.indexOf(v))} />}
             {online && <p className={css.after}>Kart məlumatlarını növbəti addımda yazacaqsınız. Sifariş ödənişdən sonra qəbul edilir.</p>}
           </section>
-          <section className={ui.panel}>
+          {!pickup && <section className={ui.panel}>
             <Radios legend="Kuryerə bəxşiş" name="bexsis" options={tips.map(tipText)} value={tipText(tip)} onChange={(v) => setTip(tips.find((n) => tipText(n) === v)!)} />
             <p className={css.after}>İstəyə bağlıdır. Seçdiyiniz məbləğ sifarişin cəminə əlavə olunur.</p>
-          </section>
+          </section>}
           <section className={ui.panel}>
             <h2><label htmlFor="qeyd">Sifarişə qeyd</label></h2>
             <textarea id="qeyd" className={ui.area} rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={hasShop ? "Məsələn: banan bir az yaşıl olsun" : "Məsələn: çəngəl-bıçaq qoymayın"} />
@@ -162,8 +187,9 @@ export default function Checkout() {
           <h2>Sifarişiniz</h2>
           <OrderLines lines={chosen.flatMap((p) => p.lines)} />
           <CouponBox picked={picked} problem={problem} active={active} />
+          <CardBox offers={cardOffers} onToggle={(id) => setUseCards((old) => (old.includes(id) ? old.filter((x) => x !== id) : [...old, id]))} />
           <BonusBox bonus={bonus} />
-          <Sums totals={totals} coupon={active?.coupon} />
+          <Sums totals={totals} coupon={active?.coupon} pickup={pickup} />
           <button type="submit" form="sifaris" className={ui.btn}>{online ? "Ödənişə keç" : "Sifariş ver"} <span>{money(totals.total)}</span></button>
         </aside>
       </div>

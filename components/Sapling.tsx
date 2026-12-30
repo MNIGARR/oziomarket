@@ -2,9 +2,10 @@
 
 import { useEffect, useImperativeHandle, useRef, useState, type PointerEvent, type Ref, type RefObject } from "react";
 import { calm } from "@/lib/fx";
+import { crops, lower, type Crop } from "@/lib/lomiozio";
 import css from "./Lomiozio.module.css";
 
-/** Ölçülər fidan.webp və boş dibçəyin şəklindən (700 × 1080) götürülüb, hamısı hündürlüyün və enin payıdır */
+/** Ölçülər fidan.webp (kartofun şitili də eyni çərçivədədir) və boş dibçəyin şəklindən (700 × 1080) götürülüb, hamısı hündürlüyün və enin payıdır */
 const ROOT = 319 / 516, BALL = 61 / 516, TREE = 317 / 516;
 const HOLE = { x: 350 / 700, y: 744 / 1080 }, PLANTED = 183 / 1080;
 /** Kökün torpağı: dibçəkdə gizlidir, fidan çıxanda görünür */
@@ -13,8 +14,8 @@ const move = (x: number, y: number) => `${x}px ${y}px`;
 
 export type SaplingHandle = { plant: () => void };
 
-/** Alınmış fidan: dibçəyindən çıxarılıb ozio dibçəyinə aparılır. "Dibçəyə ək" düyməsi həmin hərəkəti özü edir (ref.plant). */
-export default function Sapling({ pot, onPlant, onMiss, ref }: { pot: RefObject<HTMLElement | null>; onPlant: () => void; onMiss: () => void; ref: Ref<SaplingHandle> }) {
+/** Alınmış fidan və ya şitil: dibçəyindən çıxarılıb ozio dibçəyinə aparılır. "Dibçəyə ək" düyməsi həmin hərəkəti özü edir (ref.plant). */
+export default function Sapling({ crop, pot, onPlant, onMiss, ref }: { crop: Crop; pot: RefObject<HTMLElement | null>; onPlant: () => void; onMiss: () => void; ref: Ref<SaplingHandle> }) {
   const box = useRef<HTMLDivElement>(null);
   const tree = useRef<HTMLImageElement>(null);
   const from = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -77,7 +78,7 @@ export default function Sapling({ pot, onPlant, onMiss, ref }: { pot: RefObject<
   return (
     <div ref={box} className={css.sapling} data-hand={hand} onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={(e) => { if (from.current?.id === e.pointerId) home(); }}>
       <img className={css.clay} src="/lomiozio/saxsi.webp" alt="" draggable={false} />
-      <img ref={tree} className={css.tree} src="/lomiozio/fidan.webp" alt="Əkilməyi gözləyən limon fidanı" draggable={false} style={{ clipPath: hand === "rest" ? hidden : shown }} />
+      <img ref={tree} className={css.tree} src={`/lomiozio/${crops[crop].art.bare}.webp`} alt={`Əkilməyi gözləyən ${lower(crops[crop].buy)}`} draggable={false} style={{ clipPath: hand === "rest" ? hidden : shown }} />
     </div>
   );
 }

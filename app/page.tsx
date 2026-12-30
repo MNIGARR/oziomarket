@@ -1,4 +1,3 @@
-import Banner from "@/components/Banner";
 import Benefits from "@/components/Benefits";
 import Categories from "@/components/Categories";
 import Discovery from "@/components/Discovery";
@@ -19,7 +18,6 @@ export default function Home() {
       <Services />
       <div className="middle">
         <Categories />
-        <Banner />
       </div>
       <section className={`${heroes.home} ${lomiozio.row}`} aria-label="Qəhrəmanlar, Lomiozio və hədiyyələr">
         <HeroesHead home />

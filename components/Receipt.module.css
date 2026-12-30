@@ -1,0 +1,29 @@
+/* Kassa çekinin fontu: yalnız çek açılanda yüklənir (lib/receipt.ts) */
+@font-face { font-family: "Noto Sans Mono"; font-weight: 400 700; font-display: swap; src: url("/fonts/noto-sans-mono-latin-ext.woff2") format("woff2"); unicode-range: U+0100-0130, U+0132-02BA, U+1E00-1EFF, U+20A0-20C4; }
+@font-face { font-family: "Noto Sans Mono"; font-weight: 400 700; font-display: swap; src: url("/fonts/noto-sans-mono-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+2000-206F, U+2212; }
+
+.box { padding: 1.3rem 1.5rem 0; }
+.box h2 { min-height: 32px; padding-right: 48px; }
+
+/* Printerin ağzı: kağız onun altından çıxır */
+.printer { position: relative; max-width: 372px; min-height: 320px; margin: 1.1rem auto 0; }
+.printer::before { content: ""; position: absolute; z-index: 1; top: 0; left: 0; right: 0; height: 16px; border-radius: 99px; background: linear-gradient(#4a4347, #1f1a1d 45%, #0d0a0c 55%, #3a3337); box-shadow: 0 2px 5px rgb(40 30 30 / .35); }
+.roll { overflow: hidden; padding: 8px 20px 26px; }
+.paper {
+  background:
+    linear-gradient(rgb(30 20 25 / .3), transparent 26px),
+    linear-gradient(90deg, rgb(60 50 45 / .1), transparent 7%, transparent 93%, rgb(60 50 45 / .13)),
+    #fdfcf8;
+  /* Cırılmış alt kənar */
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / 12px 100% repeat-x;
+}
+.printer:not([data-ready]) .roll { visibility: hidden; }
+.printer[data-ready] .roll { filter: drop-shadow(0 5px 9px rgb(40 30 30 / .28)); }
+.paper canvas { display: block; width: 100%; height: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .printer[data-ready] .paper { animation: feed 1.5s steps(34) both; }
+}
+@keyframes feed { from { transform: translateY(-100%); } }
+
+/* Uzun çekdə də düymə həmişə əl altındadır */
+.save { position: sticky; bottom: 0; z-index: 2; display: grid; gap: .5rem; margin: 0 -1.5rem; padding: .9rem 1.5rem 1.2rem; border-top: 1px solid var(--line); background: var(--bar); }

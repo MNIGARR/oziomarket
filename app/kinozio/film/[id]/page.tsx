@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Icon from "@/components/Icon";
 import KinoShows from "@/components/KinoShows";
+import KinoSwitch from "@/components/KinoSwitch";
 import KinoTrailer from "@/components/KinoTrailer";
 import css from "@/components/Kinozio.module.css";
 import ui from "@/components/ui.module.css";
@@ -21,6 +22,7 @@ export default async function Page({ params, searchParams }: PageProps<"/kinozio
   return (
     <main className={`v-page ${css.page}`}>
       <Link className="m-back" href={place ? `/kinozio/mekan/${place.id}` : "/kinozio"}><Icon name="arrow" />{place?.name ?? "Kinozio"}</Link>
+      <KinoSwitch film={film.id} place={place?.id} />
       <section className={css.top}>
         <img className={css.back} src={pic(film.id, "fon")} alt="" />
         <img className={css.poster} src={pic(film.id, "afisa")} alt={`${film.title}, afişa`} width={600} height={900} fetchPriority="high" />

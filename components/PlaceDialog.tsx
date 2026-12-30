@@ -4,12 +4,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { pickAddress, saveAddress, useCart } from "@/lib/cartStore";
 import { cities } from "@/lib/data";
 import type { Address, Point } from "@/lib/order";
-import { useDismiss } from "@/lib/useDismiss";
 import AddressDialog from "./AddressDialog";
 import BakuScene from "./BakuScene";
 import Dialog from "./Dialog";
 import Icon from "./Icon";
 import PlaceList from "./PlaceList";
+import Select from "./Select";
 import css from "./PlaceDialog.module.css";
 import ui from "./ui.module.css";
 
@@ -49,13 +49,10 @@ function PlaceForm({ start, onClose }: { /** Əvvəlcədən seçilmiş şəhər 
   const [city, setCity] = useState(start ?? place?.city ?? cities[0]);
   const [street, setStreet] = useState(place?.street ?? "");
   const [at, setAt] = useState<Point>();
-  const [picking, setPicking] = useState(false);
   const [finding, setFinding] = useState(false);
   const [note, setNote] = useState("");
   const head = useRef<HTMLHeadingElement>(null);
   const field = useRef<HTMLInputElement>(null);
-  const select = useRef<HTMLDivElement>(null);
-  useDismiss(select, picking, () => setPicking(false));
 
   // Fokus başlıqdadır: telefonda klaviatura özü açılıb səhifəni örtməsin
   useEffect(() => head.current?.focus(), []);
@@ -108,24 +105,9 @@ function PlaceForm({ start, onClose }: { /** Əvvəlcədən seçilmiş şəhər 
       <form className={css.form} onSubmit={save} noValidate>
         <h2 ref={head} tabIndex={-1}>{title}</h2>
 
-        <div
-          ref={select}
-          className={css.select}
-          // Esc əvvəlcə siyahını bağlayır, pəncərəni yox
-          onKeyDown={(e) => { if (e.key === "Escape" && picking) e.preventDefault(); }}
-        >
-          <button type="button" className={css.box} aria-expanded={picking} aria-controls="unvan-seher" onClick={() => setPicking(!picking)}>
-            <span><small>Şəhər</small>{city}</span>
-            <Icon name="down" className="caret" />
-          </button>
-          {picking && (
-            <ul className="dropdown-panel" id="unvan-seher">
-              {cities.map((c) => (
-                <li key={c}><button type="button" aria-current={c === city || undefined} onClick={() => { setCity(c); setPicking(false); }}>{c}</button></li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <Select label="Şəhər" value={city} options={cities.map((c) => [c, c])} onChange={setCity} className={css.box}>
+          <span><small>Şəhər</small>{city}</span>
+        </Select>
 
         <div className={css.box}>
           <input ref={field} id="unvan-yeni" value={street} onChange={(e) => setStreet(e.target.value)} placeholder=" " autoComplete="address-line1" maxLength={120} aria-describedby="unvan-izah" />

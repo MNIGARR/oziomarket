@@ -151,7 +151,24 @@
 .bar > :is(a, button):hover { background: #ffdfe7; }
 .bar > :is(a, button):focus-visible { outline-color: #fff; }
 
-@media (min-width: 1101px) and (min-height: 940px) { .right { position: sticky; top: calc(var(--header-h) - 60px); align-self: start; } }
+/* Sol tərəf sürüşəndə sağdakı kart yerində qalır. Qutunun şəkli ekranın hündürlüyünə görə kiçilir ki, kart bütöv görünsün: --rest şəkildən başqa hər şeyin hündürlüyüdür */
+@media (min-width: 1101px) {
+  .right { --base: 364px; --note: 0px; --rest: calc(var(--base) + var(--note)); position: sticky; top: calc(var(--header-h) + 12px); align-self: start; }
+  .right:has(.message > p) { --note: 50px; }
+  .look > div:first-child { width: min(100%, max(220px, (100vh - var(--header-h) - var(--rest)) * 1.418)); margin-inline: auto; }
+}
+@media (min-width: 1101px) and (max-height: 760px) {
+  .right { --base: 334px; }
+  .look { padding-bottom: 11px; }
+  .decor, .message { margin-top: 10px; }
+  .colors { grid-template-columns: repeat(4, minmax(0, 48px)); }
+}
+/* Dar sütunda hesab və xəbərdarlıq bir sətir artıq tutur */
+@media (min-width: 1101px) and (max-width: 1279px) {
+  .right { --base: 376px; }
+  .right:has(.message > p) { --note: 70px; }
+}
+@media (min-width: 1101px) and (max-width: 1279px) and (max-height: 760px) { .right { --base: 348px; } }
 @media (min-width: 1101px) and (max-width: 1560px) {
   .bar > svg, .bar div span { display: none; }
   .bar { gap: 11px; padding-left: 15px; }

@@ -25,7 +25,7 @@ export default function Page() {
         <h2 id="mekanlar-basliq">Kino göstərilən məkanlar</h2>
         <ul className={css.places}>{places.map((p) => <PlaceCard key={p.id} place={p} />)}</ul>
       </section>
-      {DEMO && <p className={css.note}>Nümunə rejimi: məkanlar, seanslar və qiymətlər real deyil. Filmlər Blender Foundation fondunun açıq lisenziyalı filmləridir, <Link href="/sekiller">müəllifləri</Link> ayrıca göstərilib.</p>}
+      {DEMO && <p className={css.note}>Nümunə rejimi: Kinozio gəmisi real məkandır, qalan məkanlar, bütün seanslar və biletlər isə nümunədir. Filmlər Blender Foundation fondunun açıq lisenziyalı filmləridir, <Link href="/sekiller">müəllifləri</Link> ayrıca göstərilib.</p>}
     </main>
   );
 }

@@ -1,8 +1,9 @@
-import { countOf, linesOf, type Order } from "./order";
-import { groupOf } from "./heroes";
+import { bought, countOf, linesOf, type Order } from "./order";
+import { groupOf, heroOf, type Hero, type Perk } from "./heroes";
+import { MINI_PERCENT, perks } from "./miniPerks";
 import { venueOf } from "./venues";
 
-export type Mini = { id: string; name: string; how: string; collection: number };
+export type Mini = Perk & { how: string; collection: number };
 type Purchase = {
   marketCount: number; sportCount: number; electronicsCount: number;
   names: string; tags: string[]; count: number; shops: number; total: number;
@@ -91,12 +92,17 @@ const second: Rule[] = [
 ];
 
 const rules = [...first, ...second];
-export const minis: Mini[] = rules.map(([id, name, how], i) => ({ id, name: "Ozio " + name, how, collection: i < first.length ? 1 : 2 }));
+export const minis: Mini[] = rules.map(([id, name, how], i) => ({
+  id, name: "Ozio " + name, how, collection: i < first.length ? 1 : 2,
+  gain: `${perks[id][0]} ${MINI_PERCENT}% endirim`, percent: MINI_PERCENT, at: () => true, item: perks[id][1],
+}));
 export const miniById = new Map(minis.map(m => [m.id, m]));
+/** İstənilən kart: böyük və ya kiçik qəhrəman */
+export const cardOf = (id: string): Hero | Mini | undefined => heroOf(id) ?? miniById.get(id);
 
-export function matchMinis(venues: string[], number: number, order?: Pick<Order, "lines" | "totals" | "asap">) {
+export function matchMinis(venues: string[], number: number, order?: Pick<Order, "lines" | "totals" | "asap" | "pickup">) {
   const places = venues.flatMap(id => venueOf(id) ?? []);
-  const lines = order?.lines ?? [];
+  const lines = bought(order?.lines ?? []);
   const quantities = places.map(v => ({ venue: v, qty: countOf(linesOf(v.id, lines)) }));
   const matchingCount = (match: (v: typeof places[number]) => boolean) =>
     quantities.reduce((n, { venue, qty }) => match(venue) ? n + qty : n, 0);
@@ -108,7 +114,7 @@ export function matchMinis(venues: string[], number: number, order?: Pick<Order,
     tags: places.flatMap(v => v.tags), number, shops: places.length,
     restaurant: places.some(v => groupOf(v) === "restoran"), market: places.some(v => groupOf(v) === "market"),
     discount: !!order?.totals.discount || lines.some(l => !!l.item.was),
-    total: order?.totals.items ?? 0, asap: !!order?.asap,
+    total: order?.totals.items ?? 0, asap: !!order?.asap && !order.pickup,
     different: new Set(lines.map(l => l.item.id)).size,
     count: countOf(lines),
     burger: lines.some(({item}) => (item.build ?? item.customizable) === "burger"),

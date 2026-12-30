@@ -4,10 +4,8 @@
 .tabs button { flex: none; }
 .tabs small { min-width: 24px; padding: 3px 7px; border-radius: 99px; background: var(--bar); color: var(--pink-text); font-size: 13px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 
-.count { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--pink); color: #fff; font-size: 12px; font-weight: 700; }
-
 /* Seçimlər çox olanda orta hissə sürüşür, düymələr həmişə görünür */
-.panel { left: auto; right: 0; display: flex; flex-direction: column; width: min(420px, 100cqw - 32px); max-height: max(300px, min(560px, 100dvh - var(--header-h) - 290px)); padding: 0; overflow: hidden; background: var(--bar); }
+.panel { left: auto; right: 0; display: flex; flex-direction: column; width: min(420px, 100cqw - 32px); max-height: max(300px, min(560px, 100dvh - var(--header-h) - 290px)); padding: 0; overflow: hidden; }
 .scroll { flex: 1; min-height: 0; display: grid; gap: 18px; padding: 14px 16px 18px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .scroll fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .scroll legend { margin-bottom: 9px; padding: 0; font-weight: 700; }

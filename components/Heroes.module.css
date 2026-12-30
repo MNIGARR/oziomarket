@@ -206,6 +206,7 @@ b.sign { font-size: 38px; font-weight: 800; line-height: 1; letter-spacing: -.04
 .again { color: white; font-weight: 700; padding: .75rem; margin-right: .5rem; }
 @media (prefers-reduced-motion: no-preference) {
   .spin .samurai { animation: katana 1.12s 2.82s steps(1, end) both; }
+  .swing .samurai { animation: katana 1.12s steps(1, end) both; }
   .spin .samurai::after { animation-delay: 3.65s; }
   .slash { animation: cut .38s 3.25s ease-out both; }
 }

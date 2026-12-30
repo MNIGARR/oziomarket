@@ -2,9 +2,9 @@
 :root { --header-h: calc(72 * var(--u)); }
 @media (max-width: 1239px) { :root { --header-h: 68px; } }
 @media (max-width: 767px) { :root { --header-h: 116px; } }
-/* Hədiyyə linkini açan (GiftView.tsx) yalnız zərfi görür, başlıq gizlənir */
-:root:has([data-no-header]) { --header-h: 0px; }
-body:has([data-no-header]) .header { display: none; }
+/* Hədiyyə linkini açan (GiftView.tsx) yalnız zərfi görür, başlıq və footer gizlənir */
+:root:has([data-no-header]) { --header-h: 0px; scrollbar-width: none; }
+body:has([data-no-header]) :is(.header, .page > footer) { display: none; }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .suggest small { margin-left: auto; color: var(--muted); font-size: 12.5px; }
@@ -28,7 +28,6 @@ body:has([data-no-header]) .header { display: none; }
 .v-tools > span { margin-right: auto; color: var(--muted); }
 .v-tools label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .v-tools input { width: 18px; height: 18px; accent-color: var(--pink-text); }
-.v-tools select { height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; }
 
 .v-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 20px; }
 .v-item { position: relative; container-type: inline-size; transition: transform .2s; }
@@ -122,16 +121,13 @@ body:has([data-no-header]) .header { display: none; }
 .m-tools { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .m-tools .v-search { flex: 1; min-width: 0; }
 .m-opts { flex: none; display: flex; gap: inherit; }
-.m-sort { display: flex; align-items: center; gap: 7px; height: 50px; padding: 0 16px; border: 1px solid var(--line); border-radius: 99px; background: var(--bar); font-size: 15px; white-space: nowrap; transition: background .2s, border-color .2s; }
-:is(.m-sort, .m-filter):is(:hover, [aria-expanded="true"]) { background: var(--surface); }
-:is(.m-sort, .m-filter)[aria-expanded="true"] { border-color: var(--pink-text); }
-.m-sort .caret { color: var(--pink-text); }
-.m-sorts { left: auto; right: 0; display: grid; gap: 2px; min-width: max(100%, 220px); background: var(--bar); }
-.m-sorts button { justify-content: space-between; min-height: 44px; }
-.m-sorts [aria-current="true"] { background: var(--surface); font-weight: 700; }
+.m-filter:hover, .m-filter[aria-expanded="true"] { background: var(--surface); }
 .m-filter { position: relative; display: grid; place-items: center; width: 50px; height: 50px; border: 1px solid var(--line); border-radius: 50%; background: var(--bar); transition: background .2s; }
 .m-filter[data-on] { border-color: var(--pink-text); background: var(--surface); color: var(--pink-text); }
-.m-filters { left: auto; right: 0; display: grid; gap: 4px; width: 270px; padding: 16px; background: var(--bar); }
+.m-filter[aria-expanded="true"] { border-color: var(--pink-text); }
+/* Seçilmiş filtrlərin sayı */
+.m-filter small { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--pink); color: #fff; font-size: 12px; font-weight: 700; }
+.m-filters { left: auto; right: 0; display: grid; gap: 4px; width: 270px; padding: 16px; }
 .m-filters fieldset { min-width: 0; display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 0; border: 0; }
 .m-filters legend { margin-bottom: 8px; font-weight: 700; }
 .m-filters input[type="number"] { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 16px; }
@@ -220,7 +216,8 @@ body:has([data-no-header]) .header { display: none; }
   .m-about { padding: 16px; }
   /* Sıralama yalnız ikondur */
   .m-tools { gap: 8px; }
-  .m-sort { justify-content: center; width: 50px; padding: 0; }
-  .m-sort :is(span, .caret) { display: none; }
+  .m-tools .select-btn { justify-content: center; width: 50px; padding: 0; }
+  .m-tools .select-btn :is(span, .caret) { display: none; }
+  .v-tools .dropdown { flex: 1 0 100%; }
   .m-about dl { gap: 10px 20px; }
 }

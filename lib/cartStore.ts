@@ -1,10 +1,11 @@
 import { addUser, currentUser, useAccount, type User } from "./accountStore";
 import type { Item } from "./catalog";
-import { dueStep } from "./courier";
+import { BAKU, dueStep, pointOf } from "./courier";
 import { cities } from "./data";
 import { countOrder, returnCards, spendCards } from "./heroStore";
-import { addBonus, orderDelivered, spendBonus } from "./lomiozioStore";
-import { MAX_NOTE, MAX_QTY, addressText, choicesValid, couponOf, labelNames, lineKey, linesOf, pointFrom, spentOf, steps, unpaid, venueIdOf, type Address, type Line, type Order } from "./order";
+import { cropOf, crops, type Crop } from "./lomiozio";
+import { addBonus, orderDelivered, returnGift, spendBonus, takeGift } from "./lomiozioStore";
+import { MAX_NOTE, MAX_QTY, addressText, bought, choicesValid, couponOf, giftKey, labelNames, lineKey, linesOf, pointFrom, spentOf, steps, unpaid, venueIdOf, type Address, type Line, type Order } from "./order";
 import { money } from "./format";
 import { WELCOME, notify } from "./noticeStore";
 import { notifyOrder } from "./orderNotices";
@@ -23,6 +24,8 @@ type State = {
   coupon: string;
   /** Səbətdə "Bonusdan istifadə et" işarələnib */
   payBonus: boolean;
+  /** Səbətdə Samurayın endirimi seçilib */
+  samuray: boolean;
   orders: Order[];
 };
 
@@ -32,19 +35,31 @@ const isItem = (v: any): v is Item =>
 
 const linesFrom = (value: unknown): Line[] => {
   const seen = new Set<string>();
-  return list(value).flatMap(({ item, choices, qty, note: saved }) => {
+  return list(value).flatMap(({ item, choices, qty, note: saved, gift: free }) => {
     if (!isItem(item) || !venueOf(venueIdOf(item)) || !Array.isArray(choices) || !choicesValid(item, choices) || !Number.isInteger(qty) || qty < 1) return [];
     const note = str(saved).slice(0, MAX_NOTE) || undefined;
-    const key = lineKey(item.id, choices, note);
+    const gift = free === true;
+    if (gift && !cropOf(item.id)) return [];
+    const key = gift ? giftKey(item.id) : lineKey(item.id, choices, note);
     if (seen.has(key)) return [];
     seen.add(key);
-    return [{ key, item, choices, qty: Math.min(MAX_QTY, qty), ...(note && { note }) }];
+    return [{ key, item, choices, qty: Math.min(MAX_QTY, qty), ...(note && { note }), ...(gift && { gift }) }];
   });
+};
+/** Filialın yeri korlanıbsa, mərkəzə ən yaxını götürülür */
+const pickupFrom = (v: any, ids: string[]): Order["pickup"] =>
+  v && typeof v === "object" ? Object.fromEntries(ids.map((id) => [id, pointFrom(v[id]) ?? pointOf(venueOf(id)!, BAKU)])) : undefined;
+/** Səbətdən çıxan hədiyyələr Lomiozio-ya qayıdır */
+const giveBack = (lines: Line[]) => {
+  for (const l of lines) {
+    const crop = l.gift && cropOf(l.item.id);
+    if (crop) returnGift(crop, l.qty);
+  }
 };
 
 const { get, set, use } = persist<State>(
   "ozio-sebet",
-  { lines: [], skip: [], addresses: [], address: "", coupon: "", payBonus: false, orders: [] },
+  { lines: [], skip: [], addresses: [], address: "", coupon: "", payBonus: false, samuray: false, orders: [] },
   (saved) => {
     const addresses = list(saved.addresses).filter((a) => a.id && a.street).map((a) => ({ id: str(a.id), user: str(a.user) || undefined, label: labelNames.find((l) => l === a.label), city: cities.find((c) => c === a.city), street: str(a.street), flat: str(a.flat), entrance: str(a.entrance), note: str(a.note), at: pointFrom(a.at) }));
     return {
@@ -54,11 +69,12 @@ const { get, set, use } = persist<State>(
       address: addresses.some((a) => a.id === saved.address) ? saved.address : (addresses[0]?.id ?? ""),
       coupon: couponOf(str(saved.coupon))?.code ?? "",
       payBonus: saved.payBonus === true,
+      samuray: saved.samuray === true,
       orders: list(saved.orders)
         // Əvvəllər hər məkan ayrıca sifariş idi və venue sahəsində saxlanırdı
         .map(({ venue, ...o }): Record<string, any> => ({ ...o, venues: (Array.isArray(o.venues) ? o.venues : [venue]).filter((id: unknown) => venueOf(str(id))) }))
         .filter((o) => str(o.no) && o.venues.length && [...steps, "legv"].includes(o.status) && Array.isArray(o.totals?.gifts))
-        .map((o) => ({ ...o, user: str(o.user) || undefined, lines: linesFrom(o.lines), to: pointFrom(o.to), asap: o.asap === true, stepAt: whole(o.stepAt) || undefined, paid: o.paid === "gozleyir" || o.paid === "odenilib" ? o.paid : undefined }) as Order),
+        .map((o) => ({ ...o, user: str(o.user) || undefined, lines: linesFrom(o.lines), to: pointFrom(o.to), pickup: pickupFrom(o.pickup, o.venues), asap: o.asap === true, stepAt: whole(o.stepAt) || undefined, paid: o.paid === "gozleyir" || o.paid === "odenilib" ? o.paid : undefined }) as Order),
     };
   },
 );
@@ -81,19 +97,33 @@ export function useCart() {
 
 /* Səbət -------------------------------------------------------------------- */
 
-/** Məhsul əlavə olunan məkan yenidən sifarişə daxil edilir */
-export function addLine(item: Item, choices: string[] = [], qty = 1, note?: string) {
+/** Səbətdə belə sətir varsa, sayı artır. Məhsul əlavə olunan məkan yenidən sifarişə daxil edilir. */
+function put(line: Line) {
   const { lines, skip } = get();
-  const key = lineKey(item.id, choices, note);
-  const old = lines.find((l) => l.key === key);
-  set({ skip: skip.filter((id) => id !== venueIdOf(item)), lines: old ? lines.map((l) => (l === old ? { ...l, item, qty: Math.min(MAX_QTY, l.qty + qty) } : l)) : [...lines, { key, item, choices, qty: Math.min(MAX_QTY, qty), ...(note && { note }) }] });
+  const old = lines.find((l) => l.key === line.key);
+  set({ skip: skip.filter((id) => id !== venueIdOf(line.item)), lines: old ? lines.map((l) => (l === old ? { ...l, item: line.item, qty: Math.min(MAX_QTY, l.qty + line.qty) } : l)) : [...lines, { ...line, qty: Math.min(MAX_QTY, line.qty) }] });
 }
-/** qty 0 olanda sətir silinir */
-export const setQty = (key: string, qty: number) =>
-  set({ lines: get().lines.flatMap((l) => (l.key !== key ? [l] : qty > 0 ? [{ ...l, qty: Math.min(MAX_QTY, qty) }] : [])) });
+export const addLine = (item: Item, choices: string[] = [], qty = 1, note?: string) =>
+  put({ key: lineKey(item.id, choices, note), item, choices, qty, ...(note && { note }) });
+/** Lomiozio-da gözləyən hədiyyəni səbətə atır. Məhsul tapılmasa və ya şəbəkə olmasa false: hədiyyə Lomiozio-da qalır. */
+export async function claimGift(crop: Crop) {
+  const id = crops[crop].item, item = (await fetchItems([id]))?.get(id);
+  if (!item || item.out) return false;
+  const qty = takeGift(crop);
+  if (qty) put({ key: giftKey(id), item, choices: [], qty, gift: true });
+  return true;
+}
+/** qty 0 olanda sətir silinir. Hədiyyənin sayı dəyişmir, onu yalnız silmək olar. */
+export const setQty = (key: string, qty: number) => {
+  const { lines } = get(), line = lines.find((l) => l.key === key);
+  if (!line || (line.gift && qty > 0)) return;
+  set({ lines: qty > 0 ? lines.map((l) => (l === line ? { ...l, qty: Math.min(MAX_QTY, qty) } : l)) : lines.filter((l) => l !== line) });
+  if (qty <= 0) giveBack([line]);
+};
 export const clearVenue = (venue: string) => {
   const mine = linesOf(venue, get().lines);
   set({ lines: get().lines.filter((l) => !mine.includes(l)), skip: get().skip.filter((id) => id !== venue) });
+  giveBack(mine);
 };
 export const includeVenue = (venue: string, on: boolean) => {
   const skip = get().skip.filter((id) => id !== venue);
@@ -101,6 +131,7 @@ export const includeVenue = (venue: string, on: boolean) => {
 };
 export const pickCoupon = (coupon: string) => set({ coupon });
 export const setPayBonus = (payBonus: boolean) => set({ payBonus });
+export const setSamuray = (samuray: boolean) => set({ samuray });
 
 /** Məhsulların kataloqdakı indiki halı. Şəbəkə yoxdursa null. */
 export async function fetchItems(asked: string[]): Promise<Map<string, Item> | null> {
@@ -125,14 +156,18 @@ export async function refreshCart(): Promise<string[]> {
   const items = asked.length ? await fetchItems(asked.map((l) => l.item.id)) : null;
   if (!items) return [];
   const known = new Set(asked.map((l) => l.key));
-  const gone: string[] = [];
+  const gone: string[] = [], lost: Line[] = [];
   // Cavab gələnə qədər səbət dəyişə bilər: indiki sətirlərdən gedirik
   const lines = get().lines.flatMap((l) => {
     const next = known.has(l.key) ? fresh(l, items) : l;
-    if (!next) gone.push(l.item.name);
+    if (!next) {
+      gone.push(l.item.name);
+      lost.push(l);
+    }
     return next ? [next] : [];
   });
   set({ lines });
+  giveBack(lost);
   return gone;
 }
 
@@ -186,6 +221,7 @@ export function placeOrder(order: Omit<Order, "no" | "user" | "at" | "status" | 
     lines: s.lines.filter((l) => !order.venues.includes(venueIdOf(l.item))),
     coupon: order.coupon ? "" : s.coupon,
     payBonus: false,
+    samuray: false,
   });
   spendBonus(order.totals.bonus ?? 0);
   spendCards(order.totals.cards ?? []);
@@ -207,7 +243,7 @@ export const markPaid = (no: string) => changeUnpaid(no, { paid: "odenilib" });
 /** Onlayn ödənişdən imtina: sifariş qapıda ödənilir */
 export const payAtDoor = (no: string, pay: string) => changeUnpaid(no, { paid: undefined, pay });
 
-/** Yalnız çatdırılan sifariş qəhrəmanlara sayılır və Lomiozio üçün bonus verir. Ləğv olunan sifarişdə işlənmiş bonus və kartlar geri qayıdır. */
+/** Yalnız çatdırılan sifariş qəhrəmanlara sayılır və Lomiozio üçün bonus verir. Ləğv olunan sifarişdə işlənmiş bonus, kartlar və Lomiozio hədiyyəsi geri qayıdır. */
 export function setStatus(no: string, status: Order["status"], at = Date.now()) {
   const { orders } = get();
   const old = orders.find((o) => o.no === no);
@@ -220,10 +256,12 @@ export function setStatus(no: string, status: Order["status"], at = Date.now()) 
   if (status === "legv") {
     addBonus(old.totals.bonus ?? 0);
     returnCards(old.totals.cards ?? []);
+    giveBack(old.lines);
   }
   if (status !== "catdirildi") return;
   countOrder(old.venues, at, old);
   orderDelivered(spentOf(old.totals));
+  addBonus(old.totals.cashback ?? 0);
 }
 
 /** Nümunə rejimi: vaxtı çatıbsa, sifarişi növbəti mərhələyə keçirir */
@@ -233,11 +271,11 @@ export function runDemo(no: string) {
   if (due) setStatus(no, due.status, due.at);
 }
 
-/** Sifarişi indiki qiymətlərlə səbətə qaytarır. Artıq satılmayan məhsulların adını qaytarır. */
+/** Sifarişi indiki qiymətlərlə səbətə qaytarır, Lomiozio hədiyyəsi təkrarlanmır. Artıq satılmayan məhsulların adını qaytarır. */
 export async function repeatOrder(order: Order): Promise<string[]> {
-  const items = await fetchItems(order.lines.map((l) => l.item.id));
+  const lines = bought(order.lines), items = await fetchItems(lines.map((l) => l.item.id));
   const gone: string[] = [];
-  for (const l of order.lines) {
+  for (const l of lines) {
     const next = items ? fresh(l, items) : l;
     if (next) addLine(next.item, next.choices, next.qty, next.note);
     else gone.push(l.item.name);

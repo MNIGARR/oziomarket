@@ -4,18 +4,37 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { playSwing } from "@/lib/swing";
+import { venueOf, venues } from "@/lib/venues";
 import Icon from "./Icon";
 import css from "./CourierSwing.module.css";
 import ui from "./ui.module.css";
 
-/** Sual, sonra həmin mövzunun şəkli ilə "ozio-da!". Yeni mövzu üçün bura sətir əlavə etmək kifayətdir. */
+/** Sual, sonra həmin mövzunun şəkli və markaları ilə "ozio-da!". brands: lib/venues.ts-dəki id-lər. Yeni mövzu üçün bura sətir əlavə etmək kifayətdir. */
 const topics = [
-  { ask: "Acmısınız?", pic: "yemek", width: 930, height: 398 },
-  { ask: "Gül lazımdır?", pic: "gul", width: 453, height: 640 },
-  { ask: "Evdə ərzaq bitib?", pic: "erzaq", width: 860, height: 378 },
+  { ask: "Acmısınız?", pic: "yemek", width: 930, height: 398, brands: ["mcdonalds", "kfc", "burger-king", "papa-johns", "dominos", "starbucks"] },
+  { ask: "Gül lazımdır?", pic: "gul", width: 453, height: 640, brands: ["gul"] },
+  { ask: "Evdə ərzaq bitib?", pic: "erzaq", width: 860, height: 378, brands: ["grandmart", "bolmart", "vumart", "megastore"] },
 ];
+/** Son kadrda loqosu olan bütün markalar görünür. OZİO marketinin loqosu elə yuxarıda sallanan loqodur */
+const wall = venues.filter((v) => v.logo && v.id !== "market").map((v) => v.id);
 /** Son kadr bu qədər qalır, sonra reklam özü bağlanır */
 const HOLD = 6000;
+
+/** Marka lövhələri. Loqosu olmayan məkanın adı yazılır */
+function Brands({ ids, className = "" }: { ids: string[]; className?: string }) {
+  return (
+    <span className={`${css.brands} ${className}`}>
+      {ids.map((id) => {
+        const v = venueOf(id);
+        return v && (
+          <span key={id} className={css.brand}>
+            {v.logo ? <img src={`/brands/${id}.webp`} alt="" /> : <b style={{ color: v.color }}>{v.name}</b>}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 /**
  * Kuryer ipdə yellənib mətnləri dəyişir, sonda loqo sallanır. İstənilən toxunuş və ya düymə bağlayır.
@@ -49,6 +68,9 @@ export default function CourierSwing({ onClose }: { onClose: () => void }) {
     addEventListener("keydown", onKey, true);
     addEventListener("wheel", close, { passive: true });
 
+    // Son kadrın loqoları əvvəlcədən yüklənir ki, kadr açılanda yerləri boş görünməsin
+    wall.forEach((id) => { new Image().src = `/brands/${id}.webp`; });
+
     // Şəkillər hazır olmamış pərdə açılmır. Yüklənməsə, reklam göstərilmir
     Promise.all([...el.querySelectorAll("img")].map((img) => img.decode())).then(() => {
       if (gone) return;
@@ -76,6 +98,7 @@ export default function CourierSwing({ onClose }: { onClose: () => void }) {
         <p key={t.pic} data-part="scene" className={`${css.scene} ${css.answer}`}>
           <img src={`/reklam/${t.pic}.webp`} alt="" width={t.width} height={t.height} />
           ozio-da!
+          <Brands ids={t.brands} />
         </p>,
       ])}
       {!end && <div data-part="rope" className={css.rope} />}
@@ -85,6 +108,7 @@ export default function CourierSwing({ onClose }: { onClose: () => void }) {
           <div className={css.sign}><svg viewBox="0 0 1432 638"><use href="/icons.svg#logo" /></svg></div>
           <p>Nə axtarsan, ozio-da!</p>
           <Link href="/restoranlar" className={ui.btn} tabIndex={-1}>Sifariş et</Link>
+          <Brands ids={wall} className={css.wall} />
         </div>
       )}
       <span className={css.close}><Icon name="close" /></span>

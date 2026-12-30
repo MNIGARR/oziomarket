@@ -6,6 +6,7 @@ import { useState } from "react";
 import { isOpen } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
 import { tags, venues, type Kind, type Venue } from "@/lib/venues";
+import Select from "./Select";
 import VenueCard from "./VenueCard";
 
 const sorts: Record<string, { name: string; by: (a: Venue, b: Venue) => number }> = {
@@ -51,9 +52,7 @@ export default function VenueList({ kind, title, path, tag = "", order = "", sal
           <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />
           İndi açıq olanlar
         </label>
-        <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sıralama">
-          {Object.entries(sorts).map(([id, s]) => <option key={id} value={id}>{s.name}</option>)}
-        </select>
+        <Select label="Sıralama" value={sort} options={Object.entries(sorts).map(([id, s]) => [id, s.name])} onChange={setSort} />
       </div>
 
       {found.length ? (

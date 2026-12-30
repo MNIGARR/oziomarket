@@ -22,17 +22,19 @@ const seen = () => {
   }
 };
 
-/** Ana səhifə boş dayananda kuryerin reklamını açır. Hər vərəqdə (tab) bir dəfə, hərəkəti azaltmağı seçənlərdə heç vaxt. */
+/** Ana səhifə boş dayananda kuryerin reklamını açır. Hər vərəqdə (tab) bir dəfə, hərəkəti azaltmağı seçənlərdə heç vaxt.
+ * Baxış üçün: /?reklam ünvanı onu gözləmədən və hər dəfə açır. */
 export default function IdleAd() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (seen() || calm()) return;
+    const preview = new URLSearchParams(location.search).has("reklam");
+    if (!preview && (seen() || calm())) return;
     let last = Date.now();
     const touch = () => { last = Date.now(); };
     const timer = setInterval(() => {
       if (document.hidden || document.querySelector(BUSY)) return touch();
-      if (Date.now() - last < IDLE) return;
+      if (!preview && Date.now() - last < IDLE) return;
       stop();
       sessionStorage.setItem(KEY, "1");
       setOpen(true);

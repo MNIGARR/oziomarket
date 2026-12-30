@@ -7,7 +7,7 @@ export default function Page() {
   return (
     <main className="v-page">
       <h1>Lomiozio</h1>
-      <p className={css.lead}>Limon ağacınızı böyüdün, limonlarını bonusa çevirin.</p>
+      <p className={css.lead}>Limon və kartof yetişdirin, hər yığımdan 1 kq pulsuz səbətinizə düşsün.</p>
       <Lomiozio />
     </main>
   );

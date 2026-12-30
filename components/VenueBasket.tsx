@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { clearVenue, includeVenue, pickCoupon, refreshCart, setPayBonus, setQty, useCart } from "@/lib/cartStore";
 import { money } from "@/lib/format";
-import { heroOf, type Hero } from "@/lib/heroes";
+import { discountable, type Perk } from "@/lib/heroes";
 import { useCollection } from "@/lib/heroStore";
+import { cardOf } from "@/lib/miniHeroes";
 import { bonusFor, bonusMoney } from "@/lib/lomiozio";
 import { useGarden } from "@/lib/lomiozioStore";
-import { couponOf, couponProblem, coupons, detailOf, linesOf, sumOf, sumTotals, totalsOf, withBonus, type Coupon, type Line, type Totals } from "@/lib/order";
+import { couponOf, couponProblem, coupons, detailOf, giftText, linesOf, sumOf, sumTotals, totalsOf, withBonus, type Coupon, type Line, type Totals } from "@/lib/order";
 import { venues, type Venue } from "@/lib/venues";
+import type { CardOffer } from "./CardBox";
 import { Field, Stepper } from "./Form";
 import ItemPhoto from "./ItemPhoto";
 import OpenStatus from "./OpenStatus";
@@ -22,6 +24,9 @@ export type Part = { venue: Venue; lines: Line[]; totals: Totals; on: boolean; c
 
 /** Sifarişə gedən hissə: işarələnib və minimumu dolub */
 const ordered = (p: Part) => p.on && p.totals.toMin === 0;
+
+/** Gəl-al üçün: eyni məkanlar, çatdırılma haqqı olmadan */
+const free = venues.map((v) => ({ ...v, fee: 0 }));
 
 /** Kuponun bu səbətdə ən çox qazandırdığı məkan. best yoxdursa, problem səbəbidir, səbət boşdursa null. */
 function tryCoupon(coupon: Coupon, parts: Part[], before: number) {
@@ -40,13 +45,16 @@ function tryCoupon(coupon: Coupon, parts: Part[], before: number) {
 /**
  * Bütün səbət. chosen: sifarişə gedən hissələr, yəni işarələnmiş və minimumu dolmuş məkanlar.
  * Kupon və hər qəhrəman kartı bir dəfə, ən çox qazandırdığı məkana tətbiq olunur.
+ * useCards: müştərinin ödənişdə seçdiyi qəhrəman kartları. Seçilməyən kart işlənmir, cardOffers-də təklif olunur.
+ * Samuray səbətdə seçilir və yadda qalır, ona görə ayrıca qaytarılır (samurai).
+ * pickup: müştəri özü götürür, çatdırılma haqqı yoxdur.
  */
-export function useBasket() {
-  const { ready, lines, skip, coupon, payBonus, orders } = useCart();
+export function useBasket(useCards: string[] = [], pickup = false) {
+  const { ready, lines, skip, coupon, payBonus, samuray, orders } = useCart();
   const { bonus: have } = useGarden();
   const { cards } = useCollection();
 
-  let parts: Part[] = venues.flatMap((venue) => {
+  let parts: Part[] = (pickup ? free : venues).flatMap((venue) => {
     const mine = linesOf(venue.id, lines);
     return mine.length ? [{ venue, lines: mine, totals: totalsOf(venue, mine), on: !skip.includes(venue.id), coupon: "" }] : [];
   });
@@ -60,17 +68,38 @@ export function useBasket() {
   if (picked && best) parts = parts.map((p) => (p === best.part ? { ...p, totals: best.totals, coupon: picked.code } : p));
 
   // Eyni qəhrəmanın iki kartı varsa, bir ödənişdə yalnız biri işlənir
-  const used = new Map<string, Hero[]>();
-  for (const h of [...new Set(cards)].map((id) => heroOf(id)!)) {
-    const best = parts.filter(ordered).flatMap((part) => {
-      const on = [...(used.get(part.venue.id) ?? []), h];
-      const totals = totalsOf(part.venue, part.lines, part.coupon ? picked : undefined, on);
-      return totals.cards!.includes(h.id) ? [{ part, on, totals, saved: part.totals.total - totals.total }] : [];
-    }).sort((a, b) => b.saved - a.saved)[0];
+  const owned = [...new Set(cards)];
+  const selected = samuray ? ["samuray", ...useCards] : useCards;
+  const used = new Map<string, Perk[]>();
+  /** Kartın ən çox qazandırdığı məkan. Heç nə vermirsə, undefined. */
+  const tryCard = (h: Perk) => parts.filter(ordered).flatMap((part) => {
+    const on = [...(used.get(part.venue.id) ?? []), h];
+    const totals = totalsOf(part.venue, part.lines, part.coupon ? picked : undefined, on);
+    return totals.cards!.includes(h.id) ? [{ part, on, totals, saved: part.totals.total - totals.total, cashback: h.cashback ? totals.cashback! : 0 }] : [];
+  }).sort((a, b) => b.saved - a.saved || b.cashback - a.cashback)[0];
+  const cardOffers: CardOffer[] = [];
+  for (const id of selected.filter((c) => owned.includes(c))) {
+    const hero = cardOf(id)!;
+    const best = tryCard(hero);
     if (!best) continue;
     used.set(best.part.venue.id, best.on);
     parts = parts.map((p) => (p === best.part ? { ...p, totals: best.totals } : p));
+    cardOffers.push({ hero, saved: best.saved, cashback: best.cashback, on: true });
   }
+  // Qalan kartların faydası seçilmişlərin üstünə hesablanır. Eyni məhsullara işləyən kiçik qəhrəmanlardan yalnız biri təklif olunur.
+  const seen = new Set<string>();
+  for (const id of owned.filter((c) => !selected.includes(c))) {
+    const hero = cardOf(id)!;
+    const best = tryCard(hero);
+    if (best && "collection" in hero) {
+      const key = best.part.lines.filter((l) => discountable(hero, l.item)).map((l) => l.key).join("|");
+      if (seen.has(key)) continue;
+      seen.add(key);
+    }
+    if (best) cardOffers.push({ hero, saved: best.saved, cashback: best.cashback, on: false });
+  }
+  // Seçiləndə kartın yeri dəyişməsin
+  cardOffers.sort((a, b) => owned.indexOf(a.hero.id) - owned.indexOf(b.hero.id));
 
   let chosen = parts.filter(ordered);
   /** usable: bu sifarişdə ən çox işlənə bilən bonus */
@@ -83,7 +112,7 @@ export function useBasket() {
       return { ...p, totals };
     });
   }
-  return { ready, parts, chosen, totals: sumTotals(chosen.map((p) => p.totals)), picked, problem, offers, bonus, active: chosen.find((p) => p.coupon) };
+  return { ready, parts, chosen, totals: sumTotals(chosen.map((p) => p.totals)), picked, problem, offers, cardOffers: cardOffers.filter((o) => o.hero.id !== "samuray"), samurai: cardOffers.find((o) => o.hero.id === "samuray"), bonus, active: chosen.find((p) => p.coupon) };
 }
 
 /** Səbət açılanda qiymətləri serverdən təzələyir. Satışdan çıxan məhsullar varsa, adlarını yazır. */
@@ -104,12 +133,13 @@ function Lines({ lines }: { lines: Line[] }) {
           <div>
             <h3>{l.item.name}</h3>
             {l.choices.length > 0 && <p>{detailOf(l)}</p>}
+            {l.gift && <p>{giftText(l)}</p>}
             {l.note && <p>Kartdakı mesaj: “{l.note}”</p>}
             <b>{money(sumOf(l))}</b>
           </div>
           <div className={css.edit}>
-            <Stepper name={l.item.name} qty={l.qty} min={1} onChange={(n) => setQty(l.key, n)} />
-            <button type="button" className={ui.link} onClick={() => setQty(l.key, 0)} aria-label={`${l.item.name}: səbətdən sil`}>Sil</button>
+            {!l.gift && <Stepper name={l.item.name} qty={l.qty} min={1} onChange={(n) => setQty(l.key, n)} />}
+            <button type="button" className={ui.link} onClick={() => setQty(l.key, 0)} aria-label={`${l.item.name}${l.gift ? ", hədiyyə" : ""}: səbətdən sil`}>Sil</button>
           </div>
         </li>
       ))}
@@ -117,17 +147,19 @@ function Lines({ lines }: { lines: Line[] }) {
   );
 }
 
-export function Sums({ totals: t, coupon }: { totals: Totals; coupon?: string }) {
+/** was: Samuray qiyməti kəsməzdən əvvəlki cəm, üstündən xətt çəkilir */
+export function Sums({ totals: t, coupon, was, pickup }: { totals: Totals; coupon?: string; was?: number; pickup?: boolean }) {
   return (
     <dl className={css.sums}>
       <div><dt>Məhsullar</dt><dd>{money(t.items)}</dd></div>
       {t.discount > 0 && <div><dt>Endirim{coupon && ` (${coupon})`}</dt><dd>−{money(t.discount)}</dd></div>}
       {t.gifts.map((g) => <div key={g.name}><dt>{g.name}</dt><dd>−{money(g.sum)}</dd></div>)}
-      <div><dt>Çatdırılma{t.deliveryBy && ` (${t.deliveryBy})`}</dt><dd>{t.delivery ? money(t.delivery) : "Pulsuz"}</dd></div>
+      <div><dt>{pickup ? "Gəl-al" : "Çatdırılma"}{t.deliveryBy && ` (${t.deliveryBy})`}</dt><dd>{t.delivery ? money(t.delivery) : "Pulsuz"}</dd></div>
       {t.surprise && <div><dt>{t.surprise}</dt><dd>Sürpriz hədiyyə</dd></div>}
       {!!t.bonus && <div><dt>Bonus ({t.bonus})</dt><dd>−{money(bonusMoney(t.bonus))}</dd></div>}
+      {!!t.cashback && <div><dt>{pickup ? "Götürəndən" : "Çatdırılandan"} sonra cashback</dt><dd>+{t.cashback} bonus</dd></div>}
       {!!t.tip && <div><dt>Kuryerə bəxşiş</dt><dd>{money(t.tip)}</dd></div>}
-      <div><dt>Cəmi</dt><dd>{money(t.total)}</dd></div>
+      <div><dt>Cəmi</dt><dd data-total="">{was ? <><s className={css.was}><span className="sr">Əvvəlki qiymət: </span>{money(was)}</s><b className={css.now}>{money(t.total)}</b></> : money(t.total)}</dd></div>
     </dl>
   );
 }

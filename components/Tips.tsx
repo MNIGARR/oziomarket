@@ -5,7 +5,7 @@ import { addLine, useCart } from "@/lib/cartStore";
 import type { Item } from "@/lib/catalog";
 import { flyToBasket } from "@/lib/fly";
 import { money } from "@/lib/format";
-import { countOf, venueIdOf } from "@/lib/order";
+import { bought, countOf, venueIdOf } from "@/lib/order";
 import { useTips } from "@/lib/useTips";
 import { venueOf } from "@/lib/venues";
 import Icon from "./Icon";
@@ -24,7 +24,7 @@ export function DishTips({ item, onOpen }: { item: Item; onOpen: (item: Item) =>
       <h4><Icon name="sparkle" />Bununla yaxşı gedir</h4>
       <ul>
         {tips?.map(({ item: p, why }) => {
-          const qty = countOf(lines.filter((l) => l.item.id === p.id));
+          const qty = countOf(bought(lines).filter((l) => l.item.id === p.id));
           const plain = !p.customizable && !p.groups?.length;
           const away = venueIdOf(p) !== venueIdOf(item) && venueOf(venueIdOf(p))?.name;
           return (

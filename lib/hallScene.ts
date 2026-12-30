@@ -3,15 +3,17 @@
  * İki görünüş var: bütün zal (fırlanır, masa seçilir) və seçilən yerdən baxış (sürüşdürəndə baş dönür).
  */
 import {
-  AdditiveBlending, BoxGeometry, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DoubleSide, Euler, Group, HemisphereLight, InstancedMesh, LinearFilter,
-  Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D, PerspectiveCamera, PlaneGeometry, PMREMGenerator, PointLight, Quaternion, Raycaster, RepeatWrapping, RingGeometry, Scene,
-  SphereGeometry, SpotLight, SRGBColorSpace, TextureLoader, TubeGeometry, Vector2, Vector3, VideoTexture, WebGLRenderer,
+  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DoubleSide, Euler, Group, HemisphereLight, IcosahedronGeometry, InstancedMesh, LinearFilter,
+  Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D, PerspectiveCamera, PlaneGeometry, PMREMGenerator, PointLight, Quaternion, Raycaster, RepeatWrapping, RingGeometry, Scene, Shape, ShapeGeometry,
+  SphereGeometry, SpotLight, SRGBColorSpace, TextureLoader, TorusGeometry, TubeGeometry, Vector2, Vector3, VideoTexture, WebGLRenderer,
   type Material, type Texture,
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { createBay } from "./bakuBay";
 import { screens, spotsOf, type Place, type Spot } from "./kinozio";
 
 export type HallScene = {
@@ -38,6 +40,8 @@ type Options = {
 
 const PINK = 0xff2f74;
 const GOLD = 0xffc23d;
+/** Gəmidəki pufiklər. Sarı yoxdur, çünki seçilən yer qızılı olur */
+const POUFS = [0xf2641c, 0xc9141c, 0x5f1a86, 0x1440a8, 0x7fae12, 0x3f8fc0, 0xd81b2a, 0x7a2296];
 
 /* Köməkçilər ----------------------------------------------------------------- */
 
@@ -156,10 +160,86 @@ const skyline = () =>
     houses(730, 90, "#141830", 0.32);
   });
 
+/** Damalı adyal */
+const plaid = () =>
+  paint(256, 256, (x) => {
+    x.fillStyle = "#efe6dc";
+    x.fillRect(0, 0, 256, 256);
+    for (const [from, w, c] of [[0, 52, "rgb(96 30 78 / .5)"], [76, 12, "rgb(20 24 52 / .6)"], [104, 60, "rgb(196 48 58 / .45)"], [190, 10, "rgb(20 24 52 / .6)"], [216, 22, "rgb(233 150 60 / .5)"]] as const) {
+      x.fillStyle = c;
+      x.fillRect(from, 0, w, 256);
+      x.fillRect(0, from, 256, w);
+    }
+  });
+/** Yastığın naxışı: rəngi hər yastığın özü verir */
+const cushion = () =>
+  paint(256, 256, (x) => {
+    x.fillStyle = "#ffffff";
+    x.fillRect(0, 0, 256, 256);
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+      x.save();
+      x.translate(32 + c * 64, 32 + r * 64);
+      x.rotate(Math.PI / 4);
+      x.fillStyle = (r + c) % 2 ? "rgb(40 20 40 / .55)" : "rgb(40 20 40 / .22)";
+      x.fillRect(-19, -19, 38, 38);
+      x.fillStyle = "#ffffff";
+      x.fillRect(-8, -8, 16, 16);
+      x.restore();
+    }
+  });
 /* Mebel ----------------------------------------------------------------------- */
+
+/** Pufikin üstü: vahid kürənin nöqtəsi altı enli, arxası hündür, ortası batıq kisəyə keçir. Tikişlər və qırışlar bərabər deyil */
+function poufSkin(x: number, y: number, z: number, out = 1) {
+  const a = Math.atan2(x, z), len = Math.hypot(x, z) || 1;
+  const seam = Math.abs(Math.cos(a * 3)) ** 60, fold = Math.sin(a * 11 + y * 6 + Math.sin(a * 3) * 2) * 0.5 + Math.sin(a * 5 - y * 11) * 0.5;
+  const wide = out * 0.5 * Math.sqrt(Math.max(0, 1 - y * y)) ** 0.7 * (1 - seam * 0.014 + fold * 0.017 + Math.sin(a * 2 + 1) * 0.015);
+  const t = Math.min(1, Math.max(0, (z + 0.35) / 1.15)), back = t * t * (3 - 2 * t);
+  const dent = 0.17 * Math.exp(-(x * x + (z + 0.12) ** 2) / 0.2);
+  return new Vector3((x / len) * wide, y < 0 ? 0.2 + y * 0.2 : 0.2 + y * (0.23 + back * 0.47 - dent + fold * 0.02), (z / len) * wide);
+}
+function pouf() {
+  const cols = 64, rows = 40, g = new SphereGeometry(1, cols, rows), p = g.getAttribute("position"), n = g.getAttribute("normal"), uv = g.getAttribute("uv");
+  for (let i = 0; i < p.count; i++) {
+    const v = poufSkin(p.getX(i), p.getY(i), p.getZ(i));
+    p.setXYZ(i, v.x, v.y, v.z);
+    uv.setXY(i, uv.getX(i) * 7, uv.getY(i) * 3.5);
+  }
+  g.computeVertexNormals();
+  // Toxuma birləşən yerdə normallar bərabərləşir ki, xətt görünməsin
+  const a = new Vector3(), b = new Vector3();
+  for (let r = 0; r <= rows; r++) {
+    const i = r * (cols + 1), k = i + cols;
+    a.fromBufferAttribute(n as BufferAttribute, i).add(b.fromBufferAttribute(n as BufferAttribute, k)).normalize();
+    n.setXYZ(i, a.x, a.y, a.z);
+    n.setXYZ(k, a.x, a.y, a.z);
+  }
+  return g;
+}
+/** Dolu yastıq: kənarları nazik, ortası qalın, küncləri bir az dartılıb */
+function pillow(w: number, h: number, thick: number) {
+  const side = (s: 1 | -1) => {
+    const g = new PlaneGeometry(1, 1, 14, 14), p = g.getAttribute("position");
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i) * 2, y = p.getY(i) * 2, pinch = 1 - 0.07 * (1 - x * x * y * y);
+      p.setXYZ(i, (x * w * pinch) / 2, (y * h * pinch) / 2, s * thick * ((1 - x ** 4) * (1 - y ** 4)) ** 0.55);
+    }
+    if (s < 0) { const ix = g.index!; for (let i = 0; i < ix.count; i += 3) { const t = ix.getX(i); ix.setX(i, ix.getX(i + 1)); ix.setX(i + 1, t); } }
+    g.computeVertexNormals();
+    return g;
+  };
+  return join(side(1), side(-1));
+}
+/** Arxadakı fermuar */
+const zip = () => new TubeGeometry(new CatmullRomCurve3(Array.from({ length: 14 }, (_, i) => {
+  const up = 1.15 - i * 0.115;
+  return poufSkin(0.12, Math.sin(up), Math.cos(up), 1.004);
+})), 40, 0.007, 5);
 
 /** Hissələr ekrana (−z) baxan oturacaq üçündür: soft rəngini dəyişən üzlük, hard ayaq və qollar. rise: adamın oturduğu hündürlük */
 function furniture(kind: Place["kind"]) {
+  if (kind === "gemi")
+    return { soft: pouf(), hard: zip(), rise: 0.3 };
   if (kind === "zal")
     return {
       soft: join(box(0.52, 0.15, 0.52).translate(0, 0.44, 0), at(box(0.54, 0.74, 0.13, 0.06), 0, 0.82, 0.29, 0.16), at(box(0.42, 0.16, 0.09, 0.04), 0, 1.12, 0.27, 0.16)),
@@ -182,26 +262,43 @@ function furniture(kind: Place["kind"]) {
 }
 
 /** Zalın sakinləri: tutulmuş yerlərdə oturub ekrana baxırlar */
-function people(rise: number) {
+function people(rise: number, /** Pufikdə arxaya yayxanır, ayaqlarını uzadır */ lounge = false) {
+  const lean = <T extends BufferGeometry>(g: T, by: number) => (lounge ? (g.translate(0, -rise, -0.11).rotateX(by).translate(0, rise, 0), g) : g);
+  const leg = (x: number) => (lounge ? at(new CapsuleGeometry(0.075, 0.62, 3, 8), x, rise + 0.03, -0.3, 1.32) : at(new CapsuleGeometry(0.075, 0.34, 3, 8), x, rise + 0.08, -0.12, Math.PI / 2));
   return {
-    body: join(new CapsuleGeometry(0.17, 0.3, 4, 12).scale(1.25, 1, 0.8).translate(0, rise + 0.3, 0.1), at(new CapsuleGeometry(0.075, 0.34, 3, 8), -0.11, rise + 0.08, -0.12, Math.PI / 2), at(new CapsuleGeometry(0.075, 0.34, 3, 8), 0.11, rise + 0.08, -0.12, Math.PI / 2)),
-    head: new SphereGeometry(0.105, 18, 14).scale(0.9, 1.15, 1).translate(0, rise + 0.75, 0.05),
-    hair: new SphereGeometry(0.118, 18, 14).scale(0.95, 1.08, 1).translate(0, rise + 0.79, 0.075),
+    body: join(lean(new CapsuleGeometry(0.17, 0.3, 4, 12).scale(1.25, 1, 0.8).translate(0, rise + 0.3, 0.1), 0.5), leg(-0.11), leg(0.11)),
+    head: lean(new SphereGeometry(0.105, 18, 14).scale(0.9, 1.15, 1).translate(0, rise + 0.75, 0.05), 0.5),
+    hair: lean(new SphereGeometry(0.118, 18, 14).scale(0.95, 1.08, 1).translate(0, rise + 0.79, 0.075), 0.5),
   };
 }
 
 /* Səhnə ------------------------------------------------------------------------ */
 
 export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options): HallScene {
-  const { kind } = place, view = screens[kind], spots = spotsOf(place), out = kind === "terras";
+  const { kind } = place, view = screens[kind], spots = spotsOf(place), out = kind === "terras", sea = kind === "gemi";
   const last = spots.at(-1)!;
-  const deep = last.z + (kind === "zal" ? 1.7 : 2.6), wide = kind === "zal" ? 13.4 : out ? 12 : 11.4, high = kind === "zal" ? 8.6 : 4.7;
+  const deep = last.z + (kind === "zal" ? 1.7 : sea ? 2.1 : 2.6), wide = kind === "zal" ? 13.4 : out ? 12 : sea ? 5.9 : 11.4, high = kind === "zal" ? 8.6 : sea ? 2.9 : 4.7;
 
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = NeutralToneMapping;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
   const scene = new Scene();
-  scene.background = new Color(out ? 0x0a0f24 : 0x0c080b);
+  // Gəmidə arxa plan ayrıca səhnədir: şəhər kilometrlərlə uzaqdadır, salon isə bir neçə metrdir
+  const bay = sea ? createBay(renderer, o.calm) : undefined;
+  if (bay) renderer.autoClear = false;
+  else scene.background = new Color(out ? 0x0a0f24 : 0x0c080b);
+  if (sea) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.autoUpdate = false; // heç nə yerini dəyişmir, kölgə bir dəfə hesablanır
+  }
+  const paintAll = (now: number) => {
+    if (bay) {
+      renderer.clear();
+      bay.render(camera, now);
+      renderer.clearDepth();
+    }
+    renderer.render(scene, camera);
+  };
   const pmrem = new PMREMGenerator(renderer), studio = new RoomEnvironment();
   const env = pmrem.fromScene(studio, 0.04);
   studio.dispose();
@@ -232,6 +329,16 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
     return dummy.matrix.clone();
   };
   const spotGlow = glow();
+  /** Gəminin hazır materialları (public/modeller/gemi/MENBE.txt) */
+  const loader = new TextureLoader();
+  const cloth = (name: string, x: number, y: number, color = false) => {
+    const t = loader.load(`/modeller/gemi/${name}.webp`);
+    t.wrapS = t.wrapT = RepeatWrapping;
+    t.repeat.set(x, y);
+    t.anisotropy = 8;
+    if (color) t.colorSpace = SRGBColorSpace;
+    return t;
+  };
   const shine = (color: number, power: number) => new MeshBasicMaterial({ map: spotGlow, color, transparent: true, opacity: power, blending: AdditiveBlending, depthWrite: false, toneMapped: false });
   /** Zalın öz işıqları: film başlayanda (oturanda) sönükləşir */
   const lamps: { set: (level: number) => void }[] = [];
@@ -263,11 +370,19 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
   picture.map = still;
 
   /** Ekrandan zala düşən işıq kadrın rəngindədir */
-  const beam = new SpotLight(0xbfd0ff, 60, 0, 1.15, 0.9, 1.25);
+  const beam = new SpotLight(0xbfd0ff, sea ? 20 : 60, 0, 1.15, 0.9, 1.25);
   beam.position.set(0, middle, 0.3);
   beam.target.position.set(0, 0.6, deep);
-  const halo = new PointLight(0xbfd0ff, 5, 9, 1.4);
+  const halo = new PointLight(0xbfd0ff, sea ? 1.4 : 5, 9, 1.4);
   halo.position.set(0, middle, 1.4);
+  if (sea) {
+    beam.castShadow = true;
+    beam.shadow.mapSize.set(2048, 2048);
+    beam.shadow.bias = -0.0006;
+    beam.shadow.normalBias = 0.02;
+    beam.shadow.radius = 5;
+    renderer.shadowMap.needsUpdate = true;
+  }
   scene.add(beam, beam.target, halo);
   const aim = new Color(0xbfd0ff);
   const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
@@ -296,8 +411,9 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
 
   /* Otaq: divarlar yalnız içəridən görünür, ona görə kamera çöldən də zalı göstərir */
   const wall = (w: number, h: number, m: Material, x: number, y: number, z: number, ry: number) => { put(new PlaneGeometry(w, h), m, x, y, z).rotation.y = ry; };
-  const floor = put(new PlaneGeometry(wide, deep + 0.6), kind === "zal" ? mat(tone(place.wall, -0.04), 0.95) : mat(0xffffff, out ? 0.75 : 0.5, { map: planks(out ? "#6f543d" : "#5e3d28", out ? [3, 3] : [2.5, 3]) }), 0, 0, deep / 2 - 0.3);
+  const floor = put(new PlaneGeometry(wide, deep + 0.6), kind === "zal" ? mat(tone(place.wall, -0.04), 0.95) : sea ? mat(0xffc12e, 1, { map: cloth("xalca-d", 9, 18, true), normalMap: cloth("xalca-n", 9, 18), normalScale: new Vector2(0.8, 0.8) }) : mat(0xffffff, out ? 0.75 : 0.5, { map: planks(out ? "#6f543d" : "#5e3d28", out ? [3, 3] : [2.5, 3]) }), 0, 0, deep / 2 - 0.3);
   floor.rotation.x = -Math.PI / 2;
+  if (sea) (floor.material as MeshStandardMaterial).color.multiplyScalar(3.2); // toxumanın kölgəsi rəngi tündləşdirir
 
   // Pillələr
   const rowsOf = [...new Map(spots.map((s) => [s.row, s])).values()].filter((s) => s.y > 0);
@@ -316,6 +432,8 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
     (sky.material.map as Texture).wrapS = RepeatWrapping;
     sky.position.set(0, 8.5, deep / 2);
     scene.add(sky);
+  }
+  if (out) {
     // Şüşə məhəccər və dirəklər
     const glass = new MeshStandardMaterial({ color: 0xa9c6ff, roughness: 0.08, transparent: true, opacity: 0.13, side: DoubleSide, depthWrite: false });
     const metal = mat(0x2b2f3a, 0.45, { metalness: 0.7 });
@@ -339,6 +457,78 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
       for (let k = 1; k < 13; k++) { const p = wire.getPoint(k / 13); bulbs.push(spotAt(p.x, p.y - 0.06, p.z)); }
     }
     many(new SphereGeometry(0.05, 12, 10), dimGlow(new MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 1, toneMapped: false }), 0.5), bulbs);
+  } else if (sea) {
+    const cream = mat(place.wall, 0.75), dark = mat(0x17161a, 0.5, { metalness: 0.4 }), shelf = mat(0xcdb48f, 0.6);
+    const glass = new MeshStandardMaterial({ color: 0xa9c6ff, roughness: 0.08, transparent: true, opacity: 0.1, side: DoubleSide, depthWrite: false });
+    const low = 0.62, top = 2.36;
+    /** Pəncərəli divar. Öz oxunda içəri +z-dir */
+    const windows = (len: number, x: number, z: number, ry: number) => {
+      const group = new Group(), add = (g: BufferGeometry, m: Material, px: number, py: number, pz: number) => group.add(put(g, m, px, py, pz));
+      add(new BoxGeometry(len, low, 0.1), cream, 0, low / 2, -0.05);
+      add(new BoxGeometry(len, high - top, 0.1), cream, 0, (high + top) / 2, -0.05);
+      add(box(len, 0.06, 0.4, 0.02), shelf, 0, low, 0.16);
+      for (const y of [low + 0.06, 1.42, top]) add(new BoxGeometry(len, y === 1.42 ? 0.1 : 0.05, 0.07), dark, 0, y, -0.05);
+      add(new PlaneGeometry(len, top - low), glass, 0, (top + low) / 2, -0.06);
+      const n = Math.round(len / 1.9);
+      for (let i = 0; i <= n; i++) {
+        const px = (i / n - 0.5) * len;
+        add(new BoxGeometry(0.16, high, 0.16), cream, px, high / 2, -0.03);
+        if (i < n) add(new BoxGeometry(0.045, top - low, 0.06), dark, px + len / n / 2, (top + low) / 2, -0.05);
+      }
+      group.position.set(x, 0, z);
+      group.rotation.y = ry;
+      scene.add(group);
+    };
+    windows(deep + 0.25, -wide / 2, (deep - 0.25) / 2, Math.PI / 2);
+    windows(deep + 0.25, wide / 2, (deep - 0.25) / 2, -Math.PI / 2);
+    windows(wide, 0, deep, Math.PI);
+    // Ön divar: tünd taxta, ekranın yanlarında səsucaldanlar və xilasedici halqa
+    wall(wide, high, mat(0xffffff, 0.7, { map: planks("#5a3a28", [1.6, 1]) }), 0, high / 2, -0.25, 0);
+    put(box(wide, 0.14, 0.05, 0.02), shelf, 0, 0.07, -0.22);
+    for (const x of [-2.32, 2.32]) {
+      put(box(0.34, 1.05, 0.3, 0.03), mat(0x141316, 0.55), x, 0.53, -0.08);
+      for (const [y, r] of [[0.32, 0.12], [0.62, 0.12], [0.88, 0.05]]) put(new CylinderGeometry(r, r * 0.8, 0.02, 28).rotateX(Math.PI / 2), mat(0x34333a, 0.35, { metalness: 0.5 }), x, y, 0.075);
+      const buoy = (color: number, from: number) => put(join(...[0, 1, 2, 3].map((k) => new TorusGeometry(0.23, 0.06, 14, 12, Math.PI / 4).rotateZ(from + (k * Math.PI) / 2))), mat(color, 0.6), x, 1.85, -0.17);
+      buoy(0xf6f1ea, 0);
+      buoy(0xd3202c, Math.PI / 4);
+    }
+
+    // Ağ taxta tavan, tüklü lampalar və proyektor
+    const roof = new Group();
+    const slats = paint(64, 256, (x) => { x.fillStyle = "#efe7dc"; x.fillRect(0, 0, 64, 256); x.fillStyle = "rgb(70 50 40 / .3)"; for (let y = 0; y < 256; y += 32) x.fillRect(0, y, 64, 2); }, [1, 5]);
+    const lid = put(new PlaneGeometry(wide, deep + 0.25), mat(0xffffff, 0.8, { map: slats }), 0, high, (deep - 0.25) / 2);
+    lid.rotation.x = Math.PI / 2;
+    const fluff = new IcosahedronGeometry(0.11, 6), f = fluff.getAttribute("position");
+    for (let i = 0; i < f.count; i++) { const k = 0.86 + Math.random() * 0.3; f.setXYZ(i, f.getX(i) * k, f.getY(i) * k, f.getZ(i) * k); }
+    const poms: Matrix4[] = [];
+    for (let z = 1.6; z < deep - 2.4; z += 1.6) for (const x of [-1.9, 1.9]) poms.push(spotAt(x, high - 0.16, z, x + z));
+    roof.add(lid, many(join(fluff, new SphereGeometry(0.1, 20, 14)), dimGlow(new MeshBasicMaterial({ color: 0xfff1da, transparent: true, opacity: 1, toneMapped: false }), 0.16), poms));
+    roof.add(put(box(0.34, 0.13, 0.28, 0.03), mat(0x1b1b20, 0.5), 0, high - 0.24, 5.6), put(new CylinderGeometry(0.02, 0.02, 0.2, 8), dark, 0, high - 0.09, 5.6));
+    // Tavanın eninə tirləri və pəncərələrin üstü ilə işıq zənciri
+    const ribs: Matrix4[] = [], bulbs: Matrix4[] = [];
+    for (let i = 1, n = Math.round((deep + 0.25) / 1.9); i < n; i++) ribs.push(spotAt(0, high - 0.03, (i / n) * (deep + 0.25) - 0.25));
+    roof.add(many(new BoxGeometry(wide, 0.07, 0.12), cream, ribs));
+    for (const x of [-1, 1]) {
+      const wire = new CatmullRomCurve3(Array.from({ length: 25 }, (_, i) => new Vector3(x * (wide / 2 - 0.12), top + 0.13 - (i % 2) * 0.1, (i / 24) * deep)));
+      put(new TubeGeometry(wire, 120, 0.006, 4), dark);
+      for (let k = 1; k < 48; k++) { const p = wire.getPoint(k / 48); bulbs.push(spotAt(p.x, p.y - 0.025, p.z)); }
+    }
+    many(new SphereGeometry(0.022, 10, 8), dimGlow(new MeshBasicMaterial({ color: 0xffd08a, transparent: true, opacity: 1, toneMapped: false }), 0.45), bulbs);
+    scene.add(roof);
+
+    // Salonun ətrafında pəncərədən görünən məhəccərli göyərtə. Gövdə qurulmur, çünki kamera çölə çıxmır
+    const half = wide / 2 + 0.95, tail = deep + 1.1;
+    const deck = new Shape().moveTo(-half, tail).lineTo(half, tail).lineTo(half, -0.6).quadraticCurveTo(half * 0.92, -3.4, 0, -5.4).quadraticCurveTo(-half * 0.92, -3.4, -half, -0.6).lineTo(-half, tail);
+    put(new ShapeGeometry(deck, 24).rotateX(Math.PI / 2), mat(0xffffff, 0.8, { side: DoubleSide, map: cloth("goyerte-d", 0.4, 0.4, true), normalMap: cloth("goyerte-n", 0.4, 0.4) }), 0, -0.02, 0);
+    const edge = deck.getSpacedPoints(46).map((p) => new Vector3(p.x * 0.975, 0, p.y > 0 ? p.y - 0.08 : p.y * 0.985));
+    const posts: Matrix4[] = [], rails: Matrix4[] = [];
+    edge.slice(1).forEach((b, i) => {
+      const a = edge[i], long = a.distanceTo(b), turn = Math.atan2(b.x - a.x, b.z - a.z);
+      posts.push(spotAt(b.x, 0.45, b.z));
+      for (const y of [0.32, 0.6, 0.92]) rails.push(spotAt((a.x + b.x) / 2, y, (a.z + b.z) / 2, turn).multiply(new Matrix4().makeScale(1, 1, long)));
+    });
+    many(new BoxGeometry(0.035, 0.94, 0.035), dark, posts);
+    many(new BoxGeometry(0.03, 0.03, 1), dark, rails);
   } else {
     const plain = mat(tone(place.wall, -0.03), 0.95);
     const side = kind === "kafe" ? mat(0xffffff, 0.92, { map: bricks(place.wall, [4, 1.6]) }) : plain;
@@ -367,7 +557,6 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
   }
   if (kind === "kafe") {
     // Divarda film afişaları
-    const loader = new TextureLoader();
     o.posters.forEach((src, i) => {
       const x = i % 2 ? 1 : -1, z = 3.4 + Math.floor(i / 2) * 2.5;
       if (z > deep - 1) return;
@@ -392,11 +581,25 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
   const { soft, hard, rise } = furniture(kind);
   const seats = spots.flatMap((s) => s.seats.map((seat) => ({ s, seat })));
   const seatPlaces = seats.map(({ s, seat }) => spotAt(seat.x, s.y, seat.z, seat.turn));
-  const covers = many(soft, mat(0xffffff, kind === "zal" ? 0.75 : 0.85), seatPlaces);
+  const covers = many(soft, sea ? mat(0xffffff, 0.95, { normalMap: cloth("parca-n", 1, 1), normalScale: new Vector2(0.9, 0.9) }) : mat(0xffffff, kind === "zal" ? 0.75 : 0.85), seatPlaces);
   many(hard, mat(kind === "zal" ? 0x19151a : 0x3a281d, 0.6), seatPlaces);
 
+  if (sea) {
+    covers.castShadow = covers.receiveShadow = floor.receiveShadow = true;
+    // Pufik xalçaya batır: altında və ətrafında yumşaq kölgə
+    many(new PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: spotGlow, color: 0x000000, transparent: true, opacity: 0.7, depthWrite: false }), seats.map(({ s, seat }) => spotAt(seat.x, s.y + 0.012, seat.z)));
+    // Boş pufiklərin üstündə yastıq, bəzilərində qatlanmış adyal
+    const free = seats.filter(({ s }) => !o.taken.has(s.id)), on = free.map(({ s, seat }) => spotAt(seat.x, s.y, seat.z, seat.turn));
+    if (free.length) {
+      const pillows = many(at(pillow(0.44, 0.4, 0.085), 0, 0.62, 0.15, 0.45), mat(0xffffff, 0.95, { map: cushion() }), on);
+      pillows.castShadow = true;
+      free.forEach((_, i) => pillows.setColorAt(i, new Color([0xfff3e2, 0xf2b6a0, 0xa9d3e8, 0xf4d489, 0xd8c3ee][(i * 3) % 5])));
+      many(at(box(0.44, 0.08, 0.27, 0.035), 0, 0.41, -0.16, -0.06), mat(0xffffff, 1, { map: plaid() }), on.filter((_, i) => i % 3 !== 1));
+    }
+  }
+
   const tables = spots.filter((s) => s.table);
-  const round = kind !== "zal";
+  const round = kind === "kafe" || out;
   const radius = (s: Spot) => (kind === "terras" ? 1 : s.seats.length > 2 ? 1.3 : 1);
   const tops = many(round ? new CylinderGeometry(0.4, 0.4, 0.04, 40) : box(0.3, 0.04, 0.42, 0.02), mat(0xffffff, 0.35), tables.map((s) => {
     const m = spotAt(s.x, s.y + (kind === "kafe" ? 0.75 : kind === "terras" ? 0.42 : 0.66), kind === "zal" ? s.z - 0.05 : s.z);
@@ -423,18 +626,41 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
 
   /* Tutulmuş yerlərdəki adamlar */
   const sitters = seats.filter(({ s }) => o.taken.has(s.id));
-  if (sitters.length) {
-    const g = people(rise), places = sitters.map(({ s, seat }) => spotAt(seat.x, s.y, seat.z, seat.turn, 0.97 + ((seat.x * 13 + seat.z * 7) % 1) * 0.06));
+  /** Sadə fiqurlar: başqa zallarda və modellər yüklənməyəndə */
+  const figures = () => {
+    const g = people(rise, sea), places = sitters.map(({ s, seat }) => spotAt(seat.x, s.y, seat.z, seat.turn, 0.97 + ((seat.x * 13 + seat.z * 7) % 1) * 0.06));
     const tint = (m: InstancedMesh, list: number[]) => places.forEach((_, i) => m.setColorAt(i, new Color(list[(i * 7 + 3) % list.length])));
     tint(many(g.body, mat(0xffffff, 0.95), places), [0x39465c, 0x5a3a42, 0x4b5a44, 0x6b6258, 0x2e2f3a, 0x7a5a3c]);
     tint(many(g.head, mat(0xffffff, 0.7), places), [0xd9a184, 0xc48a68, 0xe3b498]);
     tint(many(g.hair, mat(0xffffff, 0.95), places), [0x1d1512, 0x3a241a, 0x15110f, 0x6a4424]);
-  }
+  };
+  let dead = false;
+  if (sitters.length && !sea) figures();
+  else if (sitters.length)
+    new GLTFLoader().loadAsync("/modeller/gemi/adamlar.glb").then(({ scene: cast }) => {
+      if (dead) return;
+      cast.updateMatrixWorld(true);
+      const models: Mesh[] = [];
+      cast.traverse((x) => { if (x instanceof Mesh) models.push(x); });
+      models.forEach((model, k) => {
+        const mine = sitters.filter((_, i) => i % models.length === k);
+        (model.material as Material).dispose();
+        if (!mine.length) return model.geometry.dispose();
+        const map = loader.load(`/modeller/gemi/adam-${k + 1}.webp`);
+        map.colorSpace = SRGBColorSpace;
+        map.flipY = false;
+        map.anisotropy = 8;
+        // Modelin mövqeləri sıxılmış saxlanır, öz matrisi onları metrə qaytarır
+        const crowd = many(model.geometry, mat(0xffffff, 0.85, { map, alphaTest: 0.5, side: DoubleSide, envMapIntensity: 0.6 }), mine.map(({ s, seat }) => spotAt(seat.x, s.y, seat.z, seat.turn).multiply(model.matrixWorld)));
+        crowd.castShadow = crowd.receiveShadow = true;
+      });
+      renderer.shadowMap.needsUpdate = true;
+    }).catch(() => { if (!dead) figures(); });
 
   /* Seçim: hər yerin görünməyən qutusu toxunuşu tutur */
   const hits = many(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({ visible: false }), spots.map((s) => {
-    const w = kind === "zal" ? (s.table ? 1.7 : 0.66) : 2.2, d = kind === "zal" ? 0.9 : 2;
-    return new Matrix4().compose(new Vector3(s.x, s.y + 0.55, s.z + (kind === "zal" ? 0.1 : 0.25)), new Quaternion(), new Vector3(w, 1.1, d));
+    const w = sea ? 1 : kind === "zal" ? (s.table ? 1.7 : 0.66) : 2.2, d = sea ? 1 : kind === "zal" ? 0.9 : 2;
+    return new Matrix4().compose(new Vector3(s.x, s.y + (sea ? 0.38 : 0.55), s.z + (sea ? 0 : kind === "zal" ? 0.1 : 0.25)), new Quaternion(), new Vector3(w, sea ? 0.76 : 1.1, d));
   }));
   const marks = new Group();
   scene.add(marks);
@@ -444,7 +670,10 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
   let picked = new Set<string>(), hover: string | null = null;
   const color = () => {
     const of = (s: Spot) => (picked.has(s.id) ? "pick" : o.taken.has(s.id) ? "taken" : s.id === hover ? "hover" : "free");
-    seats.forEach(({ s }, i) => covers.setColorAt(i, shades[of(s)]));
+    seats.forEach(({ s }, i) => {
+      const k = of(s), own = sea ? new Color(POUFS[(s.row * 3 + i * 5) % POUFS.length]) : shades.free;
+      covers.setColorAt(i, k === "free" ? own : k === "taken" && sea ? own.lerp(shades.taken, 0.6) : shades[k]);
+    });
     tables.forEach((s, i) => { const k = of(s); tops.setColorAt(i, k === "free" ? shades.top : k === "taken" ? shades.topTaken : shades[k]); });
     covers.instanceColor!.needsUpdate = true;
     if (tops.instanceColor) tops.instanceColor.needsUpdate = true;
@@ -453,9 +682,9 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
 
   /* İşıq */
   scene.environmentIntensity = 1;
-  lamps.push({ set: (k) => { scene.environmentIntensity = (out ? 0.13 : 0.1) + 0.28 * k; } });
-  dimLight(new HemisphereLight(out ? 0x9fb2ff : 0xffe2cf, 0x2a1a16, 0.9), 0.12);
-  for (const z of [deep * 0.35, deep * 0.8]) for (const x of [-1, 1]) dimLight(new PointLight(0xffb27a, kind === "zal" ? 26 : 13, 0, 1.7), 0.1).position.set(x * wide * 0.3, high - 0.7, z);
+  lamps.push({ set: (k) => { scene.environmentIntensity = (sea ? 0.24 : out ? 0.13 : 0.1) + 0.28 * k; } });
+  dimLight(new HemisphereLight(out || sea ? 0x9fb2ff : 0xffe2cf, 0x2a1a16, 0.9), 0.12);
+  for (const z of [deep * 0.35, deep * 0.8]) for (const x of [-1, 1]) dimLight(new PointLight(sea ? 0xffdcb8 : 0xffb27a, kind === "zal" ? 26 : sea ? 6 : 13, 0, 1.7), 0.1).position.set(x * wide * 0.3, high - 0.7, z);
   let level = 1;
   const setLevel = (k: number) => { level = k; lamps.forEach((l) => l.set(k)); };
   setLevel(1);
@@ -463,9 +692,10 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
   /* Kamera */
   const camera = new PerspectiveCamera(50, 1, 0.05, 120);
   const controls = new OrbitControls(camera, canvas);
-  const heart = new Vector3(0, kind === "zal" ? 2.5 : out ? 1.5 : 1, deep * (kind === "zal" ? 0.42 : 0.5));
+  const heart = new Vector3(0, kind === "zal" ? 2.5 : out ? 1.5 : sea ? 0.35 : 1, sea ? 4 : deep * (kind === "zal" ? 0.42 : 0.5));
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, enablePan: false, minAzimuthAngle: -1.25, maxAzimuthAngle: 1.25, minPolarAngle: 0.25, maxPolarAngle: 1.42 });
   controls.target.copy(heart);
+  controls.enabled = !sea;
   const home = new Vector3();
   let mode: "zal" | "yer" | "yol" = "zal";
   /** Oturanda: gözün yeri, ekrana baxan istiqamət və başın dönməsi */
@@ -478,8 +708,14 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
     const h = (78 * Math.PI) / 180;
     return Math.min(72, Math.max(44, (2 * Math.atan(Math.tan(h / 2) / camera.aspect) * 180) / Math.PI));
   };
-  const hallFov = 42;
+  let hallFov = 42;
   const setHome = () => {
+    if (sea) {
+      // Gəmidə kamera salonun arxasında durur və çölə çıxmır: sürüşdürəndə baş dönür. Gözün hündürlüyü pəncərənin içindədir ki, yanlardan şəhər görünsün
+      hallFov = Math.min(80, Math.max(62, (2 * Math.atan(Math.tan((37 * Math.PI) / 180) / camera.aspect) * 180) / Math.PI));
+      home.set(0, 2.06, deep - 0.3);
+      return;
+    }
     const half = Math.tan((hallFov * Math.PI) / 360), need = Math.max((wide * 0.6) / half / camera.aspect, (kind === "zal" ? 6.9 : 5.7) / half);
     // Terrasda kamera alçaqdır ki, arxadakı şəhər görünsün
     if (out) home.set(need * 0.36, need * 0.4, need * 0.84).add(heart);
@@ -489,6 +725,14 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
   };
   const headQ = (x: number, y: number) => new Quaternion().setFromEuler(new Euler(y, x, 0, "YXZ"));
   const lookQ = (from: Vector3, to: Vector3) => new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(from, to, new Vector3(0, 1, 0)));
+  /** Baş bu nöqtəyə baxır, sürüşdürmə buradan başlayır */
+  const face = (from: Vector3, to: Vector3) => {
+    const e = new Euler().setFromQuaternion(lookQ(from, to), "YXZ");
+    yaw = e.y;
+    pitch = e.x;
+    turnX = turnY = lookX = lookY = 0;
+  };
+  const turning = () => mode === "yer" || (sea && mode === "zal");
   const go = (to: Vector3, toQ: Quaternion, toFov: number, dark: number, end: () => void) => {
     controls.enabled = false;
     mode = "yol";
@@ -516,11 +760,12 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
   const onDown = (e: PointerEvent) => {
     fingers++;
     down = fingers === 1 ? { x: e.clientX, y: e.clientY, yaw: turnX, pitch: turnY, id: e.pointerId } : undefined;
-    if (mode === "yer") canvas.setPointerCapture(e.pointerId);
+    if (turning()) canvas.setPointerCapture(e.pointerId);
   };
   const onMove = (e: PointerEvent) => {
-    if (mode === "yer") {
+    if (turning() && (mode === "yer" || down)) {
       if (!down || down.id !== e.pointerId) return;
+      if (hover) setHover(null);
       const k = ((camera.fov * Math.PI) / 180 / canvas.clientHeight) * 1.1;
       turnX = Math.max(-1.9, Math.min(1.9, down.yaw + (e.clientX - down.x) * k));
       turnY = Math.max(-0.75, Math.min(0.75, down.pitch + (e.clientY - down.y) * k));
@@ -557,7 +802,7 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
       camera.updateProjectionMatrix();
       setLevel(startLevel + (trip.level - startLevel) * k);
       if (trip.t === 1) { const { end } = trip; trip = undefined; end(); }
-    } else if (mode === "yer") {
+    } else if (turning()) {
       const soft = o.calm ? 1 : 1 - Math.exp(-dt * 14);
       lookX += (turnX - lookX) * soft;
       lookY += (turnY - lookY) * soft;
@@ -568,7 +813,7 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
     if (moving && ++tick % 12 === 0) glowFrom(clip!);
     beam.color.lerp(aim, o.calm ? 1 : 0.08);
     halo.color.copy(beam.color);
-    renderer.render(scene, camera);
+    paintAll(now);
     frame = requestAnimationFrame(draw);
   };
   const run = () => {
@@ -592,11 +837,12 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
     if (first) {
       camera.position.copy(home);
       camera.lookAt(heart);
+      face(home, heart);
       first = false;
     }
     if (!trip) camera.fov = mode === "yer" ? seatFov() : hallFov;
     camera.updateProjectionMatrix();
-    renderer.render(scene, camera);
+    paintAll(performance.now());
   };
   const size = new ResizeObserver(fit);
   size.observe(canvas);
@@ -607,10 +853,10 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
       picked = new Set(ids);
       marks.clear();
       for (const s of spots) if (picked.has(s.id)) {
-        const r = kind === "zal" ? (s.table ? 0.85 : 0.42) : 1.18, halo = new Mesh(ring, markMat), top = new Mesh(pin, markMat);
+        const r = sea ? 0.62 : kind === "zal" ? (s.table ? 0.85 : 0.42) : 1.18, halo = new Mesh(ring, markMat), top = new Mesh(pin, markMat);
         halo.position.set(s.x, s.y + 0.03, s.z);
         halo.scale.set(r, 1, r);
-        top.userData.pin = s.y + (kind === "zal" ? 1.65 : 1.55);
+        top.userData.pin = s.y + (sea ? 1.2 : kind === "zal" ? 1.65 : 1.55);
         top.position.set(s.x, top.userData.pin, s.z);
         marks.add(halo, top);
       }
@@ -621,10 +867,7 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
       if (!s || !seat) return;
       setHover(null);
       eye.set(seat.x, s.y + view.eye, seat.z + 0.02);
-      const e = new Euler().setFromQuaternion(lookQ(eye, new Vector3(0, middle - (kind === "zal" ? 0.5 : 0.25), 0)), "YXZ");
-      yaw = e.y;
-      pitch = e.x;
-      turnX = turnY = lookX = lookY = 0;
+      face(eye, new Vector3(0, middle - (kind === "zal" ? 0.5 : sea ? 0.12 : 0.25), 0));
       startLevel = level;
       go(eye.clone(), headQ(yaw, pitch), seatFov(), 0, () => { mode = "yer"; });
     },
@@ -632,8 +875,9 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
       startLevel = level;
       go(home.clone(), lookQ(home, heart), hallFov, 1, () => {
         mode = "zal";
+        face(home, heart);
         controls.target.copy(heart);
-        controls.enabled = true;
+        controls.enabled = !sea;
       });
     },
     sound(on) {
@@ -642,7 +886,9 @@ export function createHall(canvas: HTMLCanvasElement, place: Place, o: Options):
       if (on) clip.play().catch(() => {});
     },
     dispose() {
+      dead = true;
       cancelAnimationFrame(frame);
+      bay?.dispose();
       watch.disconnect();
       size.disconnect();
       document.removeEventListener("visibilitychange", run);

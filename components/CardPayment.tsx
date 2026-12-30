@@ -49,8 +49,8 @@ export default function CardPayment({ no }: { no: string }) {
         <aside className={`${ui.panel} ${css.summary}`} aria-label="Ödənişin hesabı">
           <h2>Sifariş {no}</h2>
           <OrderLines lines={due.lines} />
-          <Sums totals={due.totals} coupon={due.coupon} />
-          {doorPays.map((pay) => <button key={pay} type="button" className={`${ui.ghost} ${css.door}`} onClick={() => finish(() => payAtDoor(no, pay))}>{pay} ödə</button>)}
+          <Sums totals={due.totals} coupon={due.coupon} pickup={!!due.pickup} />
+          {doorPays(!!due.pickup).map((pay) => <button key={pay} type="button" className={`${ui.ghost} ${css.door}`} onClick={() => finish(() => payAtDoor(no, pay))}>{pay} ödə</button>)}
         </aside>
       </div>
     </main>

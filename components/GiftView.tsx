@@ -4,81 +4,61 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useAccount } from "@/lib/accountStore";
 import { bouquetText } from "@/lib/bouquet";
-import { isOpen, money } from "@/lib/format";
+import { money } from "@/lib/format";
 import { burst, calm, iconPiece, imagePiece } from "@/lib/fx";
-import { designOf, type Gift } from "@/lib/gifts";
+import { designOf, shopsOf, type Gift } from "@/lib/gifts";
 import { isMine } from "@/lib/giftStore";
 import { bonusFor } from "@/lib/lomiozio";
 import { addBonus } from "@/lib/lomiozioStore";
-import { phoneOf, slotsOf, timeOf } from "@/lib/order";
-import { useNow } from "@/lib/useNow";
-import { venueOf } from "@/lib/venues";
-import { Field } from "./Form";
+import DeliveryFields, { useDelivery } from "./DeliveryFields";
 import GiftPicture from "./GiftPicture";
 import { CardFront, CardInside } from "./Postcard";
-import TimePicker from "./TimePicker";
 import css from "./GiftView.module.css";
 import ui from "./ui.module.css";
 
 const post = (id: string, body: object) => fetch(`/api/hediyye/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
-/** Buket və məhsul üçün: haraya və nə vaxt */
+/** Göndərən ünvanı bilməyib: haraya və nə vaxt, alan şəxs özü yazır */
 function Where({ gift, busy, onSend }: { gift: Gift; busy: boolean; onSend: (to: object) => void }) {
-  const now = useNow();
   const { user } = useAccount();
-  const [name, setName] = useState<string | null>(null);
-  const [phone, setPhone] = useState<string | null>(null);
-  const [address, setAddress] = useState("");
-  const [slot, setSlot] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  if (!now) return null;
-
-  const venues = [...new Set(gift.present.kind === "buket" ? ["gul"] : gift.goods.map((g) => g.id.split(".")[0]))].flatMap((id) => venueOf(id) ?? []);
-  const open = venues.every((v) => isOpen(v, now)), minutes = timeOf(venues).join("–");
-  const days = slotsOf(venues, now).map((d) => ({ day: d.day, slots: d.slots.map((s) => `${d.day}, ${s}`) }));
-  const picking = days.some((d) => d.slots.includes(slot)) ? slot : "";
-  const when = picking || (open ? `İndi, ${minutes} dəqiqəyə` : "");
-  const theName = (name ?? user?.name ?? "").trim(), thePhone = phone ?? user?.phone ?? "";
-
+  const d = useDelivery(shopsOf(gift.present), { name: user?.name, phone: user?.phone });
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const bad: Record<string, string> = {};
-    if (theName.length < 2) bad.ad = "Adınızı yazın.";
-    if (!phoneOf(thePhone)) bad.telefon = "Nömrəni belə yazın: 050 123 45 67.";
-    if (address.trim().length < 4) bad.unvan = "Küçəni, binanı və mənzili yazın.";
-    if (!when) bad.vaxt = "Çatdırılma vaxtını seçin.";
-    setErrors(bad);
-    const first = Object.keys(bad)[0];
-    if (first) return e.currentTarget.querySelector<HTMLElement>(`#hediyye-${first}, [data-part="${first}"] input:enabled`)?.focus();
-    onSend({ name: theName, phone: thePhone, address: address.trim(), when });
+    const bad = d.check();
+    if (bad) return e.currentTarget.querySelector<HTMLElement>(`[data-part="${bad}"] input:enabled`)?.focus();
+    onSend(d.value);
   };
   return (
     <form className={css.where} onSubmit={send} noValidate>
       <h3>Haraya çatdıraq?</h3>
-      <div className={ui.pair}>
-        <Field id="hediyye-ad" label="Adınız" value={name ?? user?.name ?? ""} onChange={(e) => setName(e.target.value)} error={errors.ad} autoComplete="name" maxLength={60} />
-        <Field id="hediyye-telefon" label="Telefon" type="tel" inputMode="tel" value={thePhone} onChange={(e) => setPhone(e.target.value)} error={errors.telefon} placeholder="050 123 45 67" autoComplete="tel" />
-      </div>
-      <Field id="hediyye-unvan" label="Ünvan" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.unvan} hint="Ünvanınız göndərən şəxsə göstərilmir." placeholder="Nizami küçəsi 12, mənzil 5" autoComplete="street-address" maxLength={200} />
-      <div data-part="vaxt"><TimePicker open={open} minutes={minutes} days={days} value={picking} onChange={setSlot} />{errors.vaxt && !when && <p className={ui.error} role="alert">{errors.vaxt}</p>}</div>
+      <DeliveryFields d={d} mine />
       <button type="submit" className={ui.btn} disabled={busy}>Hədiyyəni qəbul et</button>
     </form>
   );
 }
 
-/** Linki açanın gördüyü: bağlı zərf → açıqca və məktub → hədiyyə */
-export default function GiftView({ gift, taken: before }: { gift: Gift; taken: boolean }) {
+/**
+ * Linki açanın gördüyü: bağlı zərf → açıqca, məktub və yanında hədiyyə.
+ * arrives: çatdırılma vaxtı. Varsa, ünvanı göndərən yazıb və alan şəxsdən heç nə soruşulmur.
+ * scanned: bonus kartın QR kodu oxudulub (?al), zərfsiz açılır və bonus dərhal balansa yazılır.
+ */
+export default function GiftView({ gift, taken: before, arrives, scanned }: { gift: Gift; taken: boolean; arrives?: string; scanned: boolean }) {
   const { card, present } = gift;
   const design = designOf(card.design);
-  const [stage, setStage] = useState<"bagli" | "acilir" | "aciq">("bagli");
+  const [stage, setStage] = useState<"bagli" | "acilir" | "aciq">(scanned ? "aciq" : "bagli");
   const [taken, setTaken] = useState<"" | "indi" | "evvel">(before ? "evvel" : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [mine, setMine] = useState(false);
+  const [qr, setQr] = useState("");
+  const auto = useRef(false);
   const envelope = useRef<HTMLButtonElement>(null);
   const cards = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => { setMine(isMine(gift.id)); return () => clearTimeout(timer.current); }, [gift.id]);
+  useEffect(() => {
+    if (present.kind === "bonus") import("uqr").then(({ renderSVG }) => setQr(renderSVG(`${location.origin}/hediyye/${gift.id}?al`, { border: 2 })), () => {});
+  }, [present.kind, gift.id]);
 
   useEffect(() => {
     if (stage !== "aciq" || !cards.current) return;
@@ -111,6 +91,11 @@ export default function GiftView({ gift, taken: before }: { gift: Gift; taken: b
     }
     setBusy(false);
   };
+  useEffect(() => {
+    if (!scanned || before || auto.current) return;
+    auto.current = true;
+    take();
+  });
 
   const what = present.kind === "buket" ? "Gül buketi" : present.kind === "bonus" ? `${money(present.amount)} bonus` : gift.goods.length > 1 ? "Hədiyyələriniz" : "Hədiyyəniz";
   return (
@@ -130,26 +115,33 @@ export default function GiftView({ gift, taken: before }: { gift: Gift; taken: b
       ) : (
         <>
           <h1 className="sr">{card.from} sizə açıqca göndərib</h1>
-          <div ref={cards} tabIndex={-1} className={css.cards}><div><CardFront card={card} /></div><div><CardInside card={card} /></div></div>
-          <section className={`${ui.panel} ${css.gift}`}>
-            <div className={css.picture} data-kind={present.kind}><GiftPicture present={present} goods={gift.goods} to={card.to} /></div>
-            <div>
+          <div ref={cards} tabIndex={-1} className={css.cards} data-scanned={scanned || undefined}>
+            <div className={css.sheet}><CardFront card={card} /></div>
+            <div className={css.sheet}><CardInside card={card} /></div>
+            <section className={`${ui.panel} ${css.gift}`}>
+              <div className={css.picture} data-kind={present.kind}><GiftPicture present={present} goods={gift.goods} to={card.to} qr={qr} /></div>
               <h2>{what}</h2>
-              <p>{present.kind === "buket" ? `${bouquetText(present.flowers)}.` : present.kind === "bonus" ? "Bonusu istənilən mağaza və restoranda sifarişinizə xərcləyə bilərsiniz." : `${gift.goods.map((g) => g.name).join(", ")}.`}</p>
-              {mine && !taken && <p className={css.note}>Bu hədiyyəni siz göndərmisiniz. Burada qəbul etsəniz, alan şəxs onu götürə bilməyəcək.</p>}
-              {taken === "indi" ? (
+              <p>{present.kind === "buket" ? `${bouquetText(present.flowers)}.` : present.kind === "bonus" ? (taken ? "Bonusu istənilən mağaza və restoranda sifarişinizə xərcləyə bilərsiniz." : "Kartdakı QR kodu telefonunuzla oxudun, bonus ozio balansınıza əlavə olunsun.") : `${gift.goods.map((g) => g.name).join(", ")}.`}</p>
+              {mine && !taken && !arrives && <p className={css.note}>Bu hədiyyəni siz göndərmisiniz. Burada qəbul etsəniz, alan şəxs onu götürə bilməyəcək.</p>}
+              {arrives ? (
+                <p className={css.note}><b>Çatdırılma: {arrives}</b>Ünvanı göndərən şəxs yazıb, sizin heç nə etməyiniz lazım deyil.</p>
+              ) : taken === "indi" ? (
                 <div className={css.note} role="status">{present.kind === "bonus" ? <><b>{money(present.amount)} bonus balansınıza əlavə olundu.</b> Səbətdə “Bonusdan istifadə et” seçimini işarələyin.</> : <><b>Hədiyyə qəbul edildi.</b> Seçdiyiniz vaxtda çatdırılacaq.</>}</div>
               ) : taken ? (
                 <p className={css.note} role="status">Bu hədiyyə artıq qəbul edilib.</p>
-              ) : present.kind === "bonus" ? (
+              ) : present.kind === "bonus" && (
                 <button type="button" className={ui.btn} disabled={busy} onClick={() => take()}>Bonusu balansıma əlavə et</button>
-              ) : (
-                <Where gift={gift} busy={busy} onSend={take} />
               )}
+              {present.kind === "bonus" && error && <p className={ui.error} role="alert">{error}</p>}
+            </section>
+          </div>
+          {present.kind !== "bonus" && !arrives && !taken && (
+            <section className={`${ui.panel} ${css.send}`}>
+              <Where gift={gift} busy={busy} onSend={take} />
               {error && <p className={ui.error} role="alert">{error}</p>}
-              <p className={css.links}>{taken && present.kind === "bonus" && <Link className={ui.link} href="/marketplace">Mağazalara bax</Link>}<Link className={ui.link} href="/hediyye">Mən də hədiyyə göndərim</Link></p>
-            </div>
-          </section>
+            </section>
+          )}
+          <p className={css.links}>{taken && present.kind === "bonus" && <Link className={ui.link} href="/marketplace">Mağazalara bax</Link>}<Link className={ui.link} href="/hediyye">Mən də hədiyyə göndərim</Link></p>
         </>
       )}
     </main>

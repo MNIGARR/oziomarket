@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import type { Item } from "@/lib/catalog";
 import { useDismiss } from "@/lib/useDismiss";
 import Icon from "./Icon";
+import Select from "./Select";
 
 const off = (p: Item) => (p.was && !p.out ? 1 - p.price / p.was : 0);
 
@@ -28,10 +29,9 @@ export const sift = (items: Item[], t: Tune) =>
 
 /** Məkan səhifəsində axtarışın sağındakı sıralama və filtr */
 export default function MenuTools({ items, tune, onChange }: { items: Item[]; tune: Tune; onChange: (t: Tune) => void }) {
-  const [open, setOpen] = useState<"sort" | "filter" | null>(null);
+  const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const sortButton = useRef<HTMLButtonElement>(null);
-  useDismiss(box, open !== null, useCallback(() => setOpen(null), []));
+  useDismiss(box, open, useCallback(() => setOpen(false), []));
 
   const put = (part: Partial<Tune>) => onChange({ ...tune, ...part });
   const on = filtersOn(tune);
@@ -39,30 +39,14 @@ export default function MenuTools({ items, tune, onChange }: { items: Item[]; tu
   const prices = items.map((p) => p.price);
 
   return (
-    <div className="m-opts" ref={box}>
-      <div className="dropdown">
-        <button type="button" className="m-sort" ref={sortButton} aria-label={`Sıralama: ${sorts[tune.sort].name}`} aria-expanded={open === "sort"} aria-controls="menyu-sirasi" onClick={() => setOpen(open === "sort" ? null : "sort")}>
-          <Icon name="sort" />
-          <span>Sıralama: <b>{sorts[tune.sort].name}</b></span>
-          <Icon name="down" className="caret" />
-        </button>
-        {open === "sort" && (
-          <ul className="dropdown-panel m-sorts" id="menyu-sirasi">
-            {Object.entries(sorts).filter(([id]) => id !== "endirim" || sales).map(([id, s]) => (
-              <li key={id}>
-                <button type="button" aria-current={id === tune.sort || undefined} onClick={() => { put({ sort: id }); setOpen(null); sortButton.current?.focus(); }}>
-                  {s.name}{id === tune.sort && <Icon name="check" />}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      <div className="dropdown">
-        <button type="button" className="m-filter" data-on={on > 0 || undefined} aria-label={on ? `Filtr: ${on} seçim` : "Filtr"} aria-expanded={open === "filter"} aria-controls="menyu-filtri" onClick={() => setOpen(open === "filter" ? null : "filter")}>
+    <div className="m-opts">
+      <Select label="Sıralama" value={tune.sort} options={Object.entries(sorts).filter(([id]) => id !== "endirim" || sales).map(([id, s]) => [id, s.name])} onChange={(sort) => put({ sort })} />
+      <div className="dropdown" ref={box}>
+        <button type="button" className="m-filter" data-on={on > 0 || undefined} aria-label={on ? `Filtr: ${on} seçim` : "Filtr"} aria-expanded={open} aria-controls="menyu-filtri" onClick={() => setOpen(!open)}>
           <Icon name="sliders" />
+          {on > 0 && <small>{on}</small>}
         </button>
-        {open === "filter" && (
+        {open && (
           <div className="dropdown-panel m-filters" id="menyu-filtri">
             <fieldset>
               <legend>Qiymət, ₼</legend>

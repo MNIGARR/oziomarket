@@ -1,0 +1,41 @@
+Kinozio gəmisinin 3D səhnəsindəki hazır fayllar və mənbələri
+
+adamlar.glb, adam-1..6.webp
+  Microsoft Rocketbox Avatar Library, MIT lisenziyası (mətni aşağıdadır).
+  https://github.com/microsoft/Microsoft-Rocketbox
+  Sıra ilə: Female_Adult_05, Male_Adult_02, Female_Adult_08, Male_Adult_06, Female_Adult_09, Male_Adult_07.
+  Pufikdə oturmuş vəziyyətə gətirilib, teksturları bir şəkildə birləşdirilib.
+
+sema.webp            Poly Haven, belfast_sunset_puresky, CC0
+xalca-d/n.webp       Poly Haven, dirty_carpet, CC0
+parca-n.webp         Poly Haven, rough_linen, CC0
+goyerte-d/n.webp     Poly Haven, wood_floor_deck, CC0
+  https://polyhaven.com/license
+
+dalga.webp           three.js, examples/textures/waternormals.jpg, MIT, Copyright © three.js authors
+  https://github.com/mrdoob/three.js
+
+Dəniz Mall, Alov qüllələri, teleqüllə, Baku Eye, Qız qalası və şəhər hazır model deyil, lib/bakuBay.ts faylında kodla qurulur.
+
+----------------------------------------------------------------
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

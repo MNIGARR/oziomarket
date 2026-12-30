@@ -7,9 +7,10 @@ import { DEMO } from "./heroes";
  * soruşulmamalı və saxlanmamalıdır: bank qoşulanda formanı bankın öz səhifəsi və ya xanaları əvəz edir.
  */
 export const ONLINE = "Onlayn kartla";
-export const doorPays = ["Qapıda nağd", "Qapıda kartla"];
+/** pickup: gəl-al sifarişi məkanda ödənilir */
+export const doorPays = (pickup: boolean) => (pickup ? ["Məkanda nağd", "Məkanda kartla"] : ["Qapıda nağd", "Qapıda kartla"]);
 /** Nümunə rejimi söndürüləndə, bank qoşulana qədər onlayn ödəniş təklif olunmur */
-export const pays = DEMO ? [...doorPays, ONLINE] : doorPays;
+export const pays = (pickup: boolean) => (DEMO ? [...doorPays(pickup), ONLINE] : doorPays(pickup));
 
 export const payUrl = (no: string) => `/odenis/kart?no=${no}`;
 /** Sifariş qəbul olunandan sonra açılan səhifə: siyahıda yeni sifariş birincidir */

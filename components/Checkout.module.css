@@ -12,10 +12,13 @@
 .places small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
 .pin { margin-top: .8rem; padding: .5rem 1rem; border-radius: 14px; background: var(--surface-hover); line-height: 1.4; }
 .pin button { margin-left: .4rem; }
+.branches { margin-top: .6rem; }
+.branches li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: .3rem 0; line-height: 1.4; }
+.branches span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .hint { margin-bottom: .6rem; color: var(--muted); }
 .form section > p[role=alert] { margin-top: .5rem; }
 
-.summary { position: sticky; top: calc(var(--header-h) + 16px); }
+.summary { position: sticky; top: calc(var(--header-h) + 16px); isolation: isolate; }
 .summary ul { padding: .5rem 0 .9rem; border-bottom: 1px solid var(--line); }
 .summary ul li { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; line-height: 1.35; }
 .summary ul b { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -30,11 +33,18 @@
 .bonus:has(:checked) { border-color: var(--pink-text); }
 .bonus input { flex: none; width: 20px; height: 20px; accent-color: var(--pink); cursor: pointer; }
 .bonus small { display: block; font-size: 14px; color: var(--muted); }
+.card { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 1rem; margin-top: .7rem; padding: .8rem; border: 1px solid var(--line); border-radius: 14px; line-height: 1.35; }
+/* Samuray kəsilən panelin üstündə bütöv qalır (lib/slice.ts) */
+.card > [data-samuray] { position: relative; z-index: 1; }
+.card[data-on] { border-color: var(--pink-text); }
+.card p { margin-top: .2rem; font-size: 15px; color: var(--muted); }
+.card .saved { font-weight: 700; color: var(--pink-text); font-variant-numeric: tabular-nums; }
+.card button { min-height: 44px; margin-top: .6rem; padding: .4rem 1.2rem; }
 .summary h3 { margin: .9rem 0 0; font-size: 16px; font-weight: 700; }
 
 @media (max-width: 1000px) {
   .cols { grid-template-columns: minmax(0, 1fr); }
-  .summary { position: static; }
+  .summary { position: relative; top: auto; }
 }
 
 .after { margin-top: .8rem; color: var(--muted); line-height: 1.4; }

@@ -6,7 +6,7 @@ import { opening, tracks } from "@/lib/radio";
 import Icon from "./Icon";
 import Toast from "./Toast";
 
-/** Açılış reklamı birincidir; siyahı bitəndə radio ona yox, ilk mahnıya qayıdır */
+/** Açılış reklamı birincidir; siyahı bitəndə radio ona yox, tracks siyahısının əvvəlinə qayıdır */
 const queue = [opening, ...tracks];
 
 /** Market radiosu: bir klik açır, bir klik söndürür. Header-də olduğu üçün səhifə dəyişəndə səs kəsilmir. */

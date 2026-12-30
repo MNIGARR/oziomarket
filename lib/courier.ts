@@ -17,11 +17,12 @@ const spots: Point[] = [
 const meters = (a: Point, b: Point) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * 0.7615) * 111_320;
 const nearest = <T,>(list: T[], at: (x: T) => Point, to: Point) => list.reduce((a, b) => (meters(at(b), to) < meters(at(a), to) ? b : a));
 
+export const branchesOf = (v: Venue): Point[] =>
+  (branches as unknown as Record<string, Point[]>)[v.id] ?? [spots[Math.max(0, venues.findIndex((x) => x.id === v.id)) % spots.length]];
 /** Məkanın ünvana ən yaxın filialı */
-const pointOf = (v: Venue, to: Point): Point => {
-  const known = (branches as unknown as Record<string, Point[]>)[v.id];
-  return known ? nearest(known, (p) => p, to) : spots[Math.max(0, venues.findIndex((x) => x.id === v.id)) % spots.length];
-};
+export const pointOf = (v: Venue, to: Point): Point => nearest(branchesOf(v), (p) => p, to);
+/** İki yer arasında düz xətlə məsafə, km */
+export const kmBetween = (a: Point, b: Point) => meters(a, b) / 1000;
 
 export type Stop = { at: Point; venues: Venue[] };
 /** Kuryerin girdiyi yerlər, yol sırası ilə: ünvana ən uzaq məkandan başlayır, sonra hər dəfə ən yaxınına gedir. Bir binadakı məkanlar bir dayanacaqdır. */
@@ -48,9 +49,9 @@ export const LASTS = { qebul: 20, hazirlanir: 20, yolda: 90 };
 
 export const isLive = (o: Order) => o.status !== "legv" && o.status !== "catdirildi" && !unpaid(o);
 
-/** Vaxtı çatmış növbəti mərhələ. Saatı seçilmiş sifariş özü yola çıxmır. */
+/** Vaxtı çatmış növbəti mərhələ. Saatı seçilmiş sifariş özü yola çıxmır, gəl-al sifarişi isə özü götürülmüş sayılmır. */
 export function dueStep(o: Order, now: number) {
-  if (!DEMO || !o.stepAt || !isLive(o) || (!o.asap && o.status !== "yolda")) return null;
+  if (!DEMO || !o.stepAt || !isLive(o) || (o.pickup ? !o.asap || o.status === "yolda" : !o.asap && o.status !== "yolda")) return null;
   const at = o.stepAt + LASTS[o.status as keyof typeof LASTS] * 1000;
   return now >= at ? { status: steps[steps.indexOf(o.status as (typeof steps)[number]) + 1], at } : null;
 }

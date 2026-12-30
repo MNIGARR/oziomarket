@@ -3,10 +3,12 @@
 import { useState } from "react";
 import Icon from "@/components/Icon";
 import ProductCard from "@/components/ProductCard";
+import Select from "@/components/Select";
 import type { Item } from "@/lib/catalog";
 import css from "./organic.module.css";
 
 const groups = ["Meyvə", "Tərəvəz", "Süd məhsulları", "Pendir", "Yumurta", "Ət və toyuq", "Taxıl və paxlalılar", "Yağlar"];
+const sorts: [string, string][] = [["", "Tövsiyə edilən"], ["asc", "Əvvəlcə ucuz"], ["desc", "Əvvəlcə bahalı"], ["name", "Ada görə"]];
 
 export default function Catalog({ items }: { items: Item[] }) {
   const [selected, select] = useState<string[]>([]);
@@ -26,16 +28,16 @@ export default function Catalog({ items }: { items: Item[] }) {
   return <div className={css.layout}>
     <aside className={css.filters}>
       <div className={css.row}>
-        <button className={css.toggle} aria-expanded={filters} onClick={() => showFilters(!filters)}><Icon name="sliders" /> Filtrlər <Icon name="down" /></button>
+        <button className={css.toggle} aria-expanded={filters} onClick={() => showFilters(!filters)}><Icon name="sliders" /> Filtrlər <Icon name="down" className="caret" /></button>
         <b><Icon name="sliders" /> Filtrlər</b>
         <button className={css.clear} onClick={clear}>Hamısını sil</button>
       </div>
       <div className={css.panel} data-open={filters}>
-        <details open><summary>Kateqoriya</summary>
+        <details open><summary>Kateqoriya<Icon name="down" className="caret" /></summary>
           {groups.map(g => <label key={g}><input type="checkbox" checked={selected.includes(g)}
             onChange={e => select(e.target.checked ? [...selected,g] : selected.filter(v => v !== g))} />{g}</label>)}
         </details>
-        <details open><summary>Qiymət aralığı</summary>
+        <details open><summary>Qiymət aralığı<Icon name="down" className="caret" /></summary>
           <div className={css.range} style={{background: `linear-gradient(to right,var(--card-line) ${low*2}%,var(--pink) ${low*2}% ${high*2}%,var(--card-line) ${high*2}%)`}}>
             <input aria-label="Minimum qiymət" type="range" min="0" max="50" step=".5" value={low} onChange={e=>setLow(Math.min(high, +e.target.value))} />
             <input aria-label="Maksimum qiymət" type="range" min="0" max="50" step=".5" value={high} onChange={e=>setHigh(Math.max(low, +e.target.value))} />
@@ -54,10 +56,7 @@ export default function Catalog({ items }: { items: Item[] }) {
       </div>
       <div className={css.tools}>
         <h2 aria-live="polite">Orqanik məhsullar <small>({results.length})</small></h2>
-        <select aria-label="Sıralama" value={sort} onChange={e=>setSort(e.target.value)}>
-          <option value="">Tövsiyə edilən</option><option value="asc">Əvvəlcə ucuz</option>
-          <option value="desc">Əvvəlcə bahalı</option><option value="name">Ada görə</option>
-        </select>
+        <Select label="Sıralama" value={sort} options={sorts} onChange={setSort} />
         <button aria-label="Kart görünüşü" aria-pressed={!list} onClick={()=>setList(false)}><Icon name="grid" /></button>
         <button aria-label="Siyahı görünüşü" aria-pressed={list} onClick={()=>setList(true)}><Icon name="list" /></button>
       </div>

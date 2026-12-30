@@ -7,4 +7,9 @@
 .card small { right: 7%; top: 12%; font-size: 5cqw; font-weight: 600; }
 .card b { left: 7%; bottom: 23%; font-size: 17cqw; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
 .card span { left: 7%; right: 7%; bottom: 9%; overflow: hidden; font-size: 5.4cqw; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+/* QR parıltının üstündədir ki, kamera həmişə oxusun */
+.qr { z-index: 1; right: 6%; bottom: 9%; width: 36%; aspect-ratio: 1; overflow: hidden; border-radius: 2.4cqw; background: #fff; }
+.qr svg { display: block; width: 100%; height: 100%; }
+.card[data-qr] b { bottom: 25%; font-size: 15cqw; }
+.card[data-qr] span { right: 45%; }
 @media (prefers-reduced-motion: reduce) { .card::after { display: none; } }

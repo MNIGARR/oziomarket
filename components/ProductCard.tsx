@@ -9,7 +9,7 @@ import type { Item } from "@/lib/catalog";
 import { flyToBasket } from "@/lib/fly";
 import { money } from "@/lib/format";
 import { calm } from "@/lib/fx";
-import { countOf, venueIdOf } from "@/lib/order";
+import { bought, countOf, venueIdOf } from "@/lib/order";
 import { venueOf } from "@/lib/venues";
 import FavButton from "./FavButton";
 import { Stepper } from "./Form";
@@ -19,7 +19,7 @@ import ProductDialog from "./ProductDialog";
 /** Kartın hər yeri məhsulun pəncərəsini açır. "+" seçimsiz məhsulu birbaşa səbətə atır. */
 export default function ProductCard({ item: p, children }: { item: Item; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const mine = useCart().lines.filter((l) => l.item.id === p.id || l.item.id === p.id + customSuffix);
+  const mine = bought(useCart().lines).filter((l) => l.item.id === p.id || l.item.id === p.id + customSuffix);
   const qty = countOf(mine);
   const plain = !p.customizable && !p.groups?.length;
   /** Mağazada çəki və həcm seçimi həll edir, yeməkdə isə pəncərədə yazılır */

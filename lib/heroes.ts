@@ -40,33 +40,37 @@ export type Hero = {
   /** Kart hansı məkanda və hansı məhsula işləyir */
   at: (v: Venue) => boolean;
   item?: (p: Item) => boolean;
-  /** Üstünlük: məhsullardan manat və ya faiz, çatdırılmadan ən çox neçə manat, hədiyyə, hesaba manatla bonus */
-  amount?: number;
+  /** Üstünlük: məhsullardan faiz, sifariş çatdırılanda bonusla qayıdan faiz, çatdırılmadan ən çox neçə manat, hədiyyə, hesaba manatla bonus */
   percent?: number;
+  cashback?: number;
   delivery?: number;
   surprise?: boolean;
   bonus?: number;
+  /** Samuray: ödənişdə yox, səbətdə təklif olunur və qiyməti qılınc animasiyası ilə kəsir */
   collectible?: boolean;
 };
+
+/** Səbətdə endirim hesablanan kart: böyük və ya kiçik qəhrəman (collection yalnız kiçiklərdədir) */
+export type Perk = Pick<Hero, "id" | "name" | "gain" | "at" | "item" | "percent" | "cashback" | "delivery" | "surprise"> & { collection?: number };
 
 const all = () => true;
 const inGroup = (g: Group) => (v: Venue) => groupOf(v) === g;
 
 export const heroes: Hero[] = [
-  { id: "sebet", name: "Ozio Səbət", where: "Market sifarişlərində", how: "3 market sifarişindən sonra", gain: "Növbəti market sifarişinə 2\u00a0₼ endirim", need: 3, counts: inGroup("market"), at: inGroup("market"), amount: 2 },
+  { id: "sebet", name: "Ozio Səbət", where: "Market sifarişlərində", how: "3 market sifarişindən sonra", gain: "Növbəti market sifarişindən 5% cashback", need: 3, counts: inGroup("market"), at: inGroup("market"), cashback: 5 },
   { id: "aspaz", name: "Ozio Aşpaz", where: "Restoran və kafe sifarişlərində", how: "3 restoran sifarişindən sonra", gain: "İştirakçı restoranlarda 5% endirim", need: 3, counts: inGroup("restoran"), at: (v) => v.kind === "restoran" && partner("aspaz", v), percent: 5 },
   { id: "cevik", name: "Ozio Kuryer", where: "Çatdırılma xidmətində", how: "5 çatdırılmalı sifarişdən sonra", gain: "Növbəti sifarişdə 3\u00a0₼-\u2060dək çatdırılma endirimi", need: 5, counts: all, at: all, delivery: 3 },
   // Seçilmiş məhsullar: köhnə qiyməti olan, yəni onsuz da endirimdə olanlar
   { id: "furset", name: "Ozio Fürsət", where: "Market, restoran və digər mağazalarda", how: "Kampaniyada iştirak edən mağazalardan 3 sifarişlə", gain: "Seçilmiş məhsullara əlavə 5% endirim", need: 3, counts: (v) => partner("furset", v), at: (v) => partner("furset", v), item: (p) => !!p.was, percent: 5 },
   { id: "hediyye", name: "Ozio Hədiyyə", where: "Kampaniya və tərəfdaş təkliflərində", how: "Ay ərzində 5 sifariş tamamlandıqda", gain: "İştirakçı tərəfdaşın təqdim etdiyi sürpriz hədiyyə", need: 5, counts: all, monthly: true, at: (v) => partner("hediyye", v), surprise: true },
   { id: "ulduz", name: "Ozio Ulduz", where: "Ozio Bonus balansında", how: "Market, restoran və digər mağazaların hər birindən ən azı bir sifarişlə", gain: "Hesaba 3\u00a0₼ bonus", need: 3, counts: all, each: true, at: () => false, bonus: 3 },
-  { id: "samuray", name: "Samuray", where: "Şəxsi kolleksiyada", how: "3 sifarişdən sonra", gain: "Xüsusi qılınc animasiyası", need: 3, counts: all, at: () => false, collectible: true },
+  { id: "samuray", name: "Samuray", where: "İstənilən sifarişdə, səbət səhifəsində", how: "3 sifarişdən sonra", gain: "Qılıncı ilə qiyməti 10% kəsir", need: 3, counts: all, at: all, percent: 10, collectible: true },
 ];
 const byId = new Map(heroes.map((h) => [h.id, h]));
 export const heroOf = (id: string) => byId.get(id);
 
 /** Spirtli içkiyə endirim yoxdur */
-export const discountable = (h: Hero, p: Item) => !p.section.includes("18+") && (!h.item || h.item(p));
+export const discountable = (h: Perk, p: Item) => !p.section.includes("18+") && (!h.item || h.item(p));
 
 /* Kolleksiya --------------------------------------------------------------- */
 

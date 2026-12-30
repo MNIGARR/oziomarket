@@ -7,7 +7,7 @@ import { MAX_WISH, type Verdict } from "@/lib/compare";
 import { flyToBasket } from "@/lib/fly";
 import { money } from "@/lib/format";
 import { readEvents } from "@/lib/helper";
-import { countOf } from "@/lib/order";
+import { bought, countOf } from "@/lib/order";
 import { specRows, specs } from "@/lib/specs";
 import Dialog from "./Dialog";
 import Icon from "./Icon";
@@ -28,7 +28,7 @@ export default function Compare({ items, onClose }: { items: Item[]; onClose: ()
   const [error, setError] = useState("");
   const [open, setOpen] = useState<Item | null>(null);
   const run = useRef<AbortController | null>(null);
-  const lines = useCart().lines;
+  const lines = bought(useCart().lines);
   const nameOf = (id: string) => items.find((p) => p.id === id)?.name;
   const known = items.some((p) => specs[p.id]);
   const rows = specRows.filter((row) => items.some((p) => specs[p.id]?.[row]));

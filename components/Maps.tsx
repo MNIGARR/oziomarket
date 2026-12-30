@@ -2,9 +2,10 @@
 
 import type { Map as LeafletMap, Marker } from "leaflet";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BAKU, areaBetween, rideOf, stopsOf, trackOf } from "@/lib/courier";
+import { BAKU, areaBetween, branchesOf, kmBetween, rideOf, stopsOf, trackOf } from "@/lib/courier";
 import type { MapScene } from "@/lib/mapScene";
 import type { Order, Point } from "@/lib/order";
+import type { Venue } from "@/lib/venues";
 import "leaflet/dist/leaflet.css";
 import Icon from "./Icon";
 import css from "./Maps.module.css";
@@ -35,7 +36,7 @@ function useMap(setup: (L: L, map: LeafletMap) => () => void) {
   return box;
 }
 
-const away = (km: number) => (km < 1 ? `${Math.max(50, Math.round(km * 20) * 50)} m` : `${km.toFixed(1).replace(".", ",")} km`);
+export const away = (km: number) => (km < 1 ? `${Math.max(50, Math.round(km * 20) * 50)} m` : `${km.toFixed(1).replace(".", ",")} km`);
 
 /**
  * Sifarişin izometrik xəritəsi: məkanlar, ünvan və yolda olan Ozio motosikleti. to yoxdursa, ünvan təxmini nöqtədə görünür.
@@ -101,6 +102,43 @@ export function CourierMap({ order, now, children }: { order: Order; now: number
       <a className={css.osm} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
     </div>
   );
+}
+
+const samePoint = (a: Point, b?: Point) => !!b && a[0] === b[0] && a[1] === b[1];
+
+/**
+ * Gəl-al filialları. onPick varsa, bütün filiallar görünür və nişana toxunanda seçilir, yoxdursa, yalnız seçilmişlər.
+ * Məkanlar və ünvan yalnız ilk açılışda oxunur: dəyişəndə komponentə başqa key verin.
+ */
+export function PickupMap({ venues, chosen, home, onPick }: { venues: Venue[]; chosen: Record<string, Point>; home?: Point; onPick?: (venue: string, at: Point) => void }) {
+  const pick = useRef(onPick);
+  useEffect(() => { pick.current = onPick; });
+  const pins = useRef<{ id: string; at: Point; pin: Marker }[]>([]);
+  const mark = (now: Record<string, Point>) => pins.current.forEach(({ id, at, pin }) => {
+    const on = samePoint(at, now[id]);
+    pin.getElement()?.toggleAttribute("data-on", on);
+    pin.setZIndexOffset(on ? 1000 : 0);
+  });
+  useEffect(() => mark(chosen), [chosen]);
+
+  const box = useMap((L, map) => {
+    const points = Object.values(chosen);
+    map.fitBounds(L.latLngBounds(home ? [...points, home] : points), { paddingTopLeft: [56, onPick ? 48 : 100], paddingBottomRight: [56, 48], maxZoom: 15 });
+    if (home) L.marker(home, { icon: L.divIcon({ className: css.mark, html: '<svg class="icon" aria-hidden="true"><use href="/icons.svg#home"/></svg>', iconSize: [40, 40] }), alt: "Ünvanınız", interactive: false, keyboard: false }).addTo(map);
+    pins.current = venues.flatMap((v) => (onPick ? branchesOf(v) : [chosen[v.id]]).map((at, i) => {
+      const face = document.createElement("span");
+      face.innerHTML = v.logo ? `<img src="/brands/${v.id}.webp" alt="">` : `<svg class="icon" aria-hidden="true"><use href="/icons.svg#${v.kind === "restoran" ? "fork" : "bag"}"/></svg>`;
+      const name = `${v.name}, filial ${i + 1}${home ? `, ${away(kmBetween(home, at))}` : ""}`;
+      const pin = L.marker(at, { icon: L.divIcon({ className: css.branch, html: face, iconSize: [34, 34] }), title: name, interactive: !!onPick, keyboard: !!onPick }).addTo(map);
+      pin.getElement()?.setAttribute("aria-label", name);
+      // Leaflet klaviaturada Enter-i klikə çevirmir
+      if (onPick) pin.on("click", () => pick.current?.(v.id, at)).on("keypress", (e) => { if (e.originalEvent.key === "Enter") { e.originalEvent.preventDefault(); pick.current?.(v.id, at); } });
+      return { id: v.id, at, pin };
+    }));
+    mark(chosen);
+    return () => { pins.current = []; };
+  });
+  return <div ref={box} className={onPick ? `${css.map} ${css.tall}` : css.map} role="region" aria-label="Götürmə yeri xəritədə" />;
 }
 
 /** Ünvanı xəritədə göstərmək: toxunulan yerə nişan qoyulur, nişanı sürüşdürmək də olur */

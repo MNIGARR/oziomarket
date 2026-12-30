@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { fits, favSorts, noFilters, sortsFor, tabs, type Fav, type FavTune } from "@/lib/favFilter";
+import { fits, noFilters, sortsFor, tabs, type Fav, type FavTune } from "@/lib/favFilter";
 import { money } from "@/lib/format";
 import { useDismiss } from "@/lib/useDismiss";
 import { venueOf } from "@/lib/venues";
 import css from "./FavTools.module.css";
 import Icon from "./Icon";
+import Select from "./Select";
 
 type Props = { favs: Fav[]; tune: FavTune; now: number; /** Filtrdən keçənlərin sayı */ count: number; onChange: (part: Partial<FavTune>) => void };
 
@@ -14,11 +15,10 @@ const flip = (list: string[], x: string) => (list.includes(x) ? list.filter((y) 
 
 /** Sevimlilər səhifəsinin yuxarısı: növ, axtarış, sıralama, filtr və seçilmiş filtrlər */
 export default function FavTools({ favs, tune: t, now, count, onChange }: Props) {
-  const [open, setOpen] = useState<"sort" | "filter" | null>(null);
+  const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const sortButton = useRef<HTMLButtonElement>(null);
   const filterButton = useRef<HTMLButtonElement>(null);
-  useDismiss(box, open !== null, useCallback(() => setOpen(null), []));
+  useDismiss(box, open, useCallback(() => setOpen(false), []));
 
   const kinds = tabs.filter(({ id }) => !id || favs.some((f) => f.kind === id));
   const inTab = favs.filter((f) => !t.tab || f.kind === t.tab);
@@ -72,31 +72,14 @@ export default function FavTools({ favs, tune: t, now, count, onChange }: Props)
           <Icon name="search" />
           <input type="search" value={t.query} onChange={(e) => onChange({ query: e.target.value })} placeholder="Sevimlilərdə axtarın..." aria-label="Sevimlilərdə axtar" />
         </label>
-        <div className="m-opts" ref={box}>
-          <div className="dropdown">
-            <button type="button" className="m-sort" ref={sortButton} aria-label={`Sıralama: ${favSorts[t.sort].name}`} aria-expanded={open === "sort"} aria-controls="sevimli-sirasi" onClick={() => setOpen(open === "sort" ? null : "sort")}>
-              <Icon name="sort" />
-              <span>Sıralama: <b>{favSorts[t.sort].name}</b></span>
-              <Icon name="down" className="caret" />
-            </button>
-            {open === "sort" && (
-              <ul className="dropdown-panel m-sorts" id="sevimli-sirasi">
-                {sortsFor(t.tab).map(([id, s]) => (
-                  <li key={id}>
-                    <button type="button" aria-current={id === t.sort || undefined} onClick={() => { onChange({ sort: id }); setOpen(null); sortButton.current?.focus(); }}>
-                      {s.name}{id === t.sort && <Icon name="check" />}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <div className="dropdown">
-            <button type="button" className="m-filter" ref={filterButton} data-on={active.length > 0 || undefined} aria-label={active.length ? `Filtr: ${active.length} seçim` : "Filtr"} aria-expanded={open === "filter"} aria-controls="sevimli-filtri" onClick={() => setOpen(open === "filter" ? null : "filter")}>
+        <div className="m-opts">
+          <Select label="Sıralama" value={t.sort} options={sortsFor(t.tab).map(([id, s]) => [id, s.name])} onChange={(sort) => onChange({ sort })} />
+          <div className="dropdown" ref={box}>
+            <button type="button" className="m-filter" ref={filterButton} data-on={active.length > 0 || undefined} aria-label={active.length ? `Filtr: ${active.length} seçim` : "Filtr"} aria-expanded={open} aria-controls="sevimli-filtri" onClick={() => setOpen(!open)}>
               <Icon name="sliders" />
-              {active.length > 0 && <small className={css.count}>{active.length}</small>}
+              {active.length > 0 && <small>{active.length}</small>}
             </button>
-            {open === "filter" && (
+            {open && (
               <div className={`dropdown-panel ${css.panel}`} id="sevimli-filtri">
                 <div className={css.scroll}>
                   <div className={css.checks}>
@@ -117,7 +100,7 @@ export default function FavTools({ favs, tune: t, now, count, onChange }: Props)
                 </div>
                 <div className={css.foot}>
                   <button type="button" disabled={!active.length} onClick={() => onChange(noFilters)}>Təmizlə</button>
-                  <button type="button" onClick={() => { setOpen(null); filterButton.current?.focus(); }}>{count ? `Göstər (${count})` : "Nəticə yoxdur"}</button>
+                  <button type="button" onClick={() => { setOpen(false); filterButton.current?.focus(); }}>{count ? `Göstər (${count})` : "Nəticə yoxdur"}</button>
                 </div>
               </div>
             )}

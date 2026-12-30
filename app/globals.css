@@ -91,14 +91,32 @@ img { display: block; }
 /* Uzun ünvan axtarışı sıxmasın */
 .loc-btn span { overflow: hidden; max-width: max(150px, calc(230 * var(--u))); text-overflow: ellipsis; }
 
+/* Bütün açılan panellər: ağ fon, eyni sətir hündürlüyü. z-index köməkçi robotdan (25) yuxarıdır ki, seçimləri örtməsin */
 .dropdown-panel {
   position: absolute; top: calc(100% + 10px); left: 0; z-index: 30; min-width: 100%; padding: 8px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 14px 40px var(--shade); font-size: 15px; font-weight: 500;
+  background: var(--bar); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 14px 40px var(--shade); font-size: 15px; font-weight: 500;
 }
 .dropdown-panel a, .dropdown-panel button {
-  display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border-radius: 11px; text-align: left; white-space: nowrap;
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 9px 12px; border-radius: 11px; text-align: left; white-space: nowrap; transition: background .2s, color .2s;
 }
-.dropdown-panel :is(a, button):hover, .dropdown-panel [aria-current="true"] { background: var(--surface-hover); color: var(--pink-text); }
+.dropdown-panel [aria-current="true"] { background: var(--surface); color: var(--pink-text); font-weight: 700; }
+.dropdown-panel :is(a, button):hover { background: var(--surface-hover); color: var(--pink-text); }
+/* Panel sürüşəndə çərçivə kənarda kəsilməsin */
+.dropdown-panel :is(a, button):focus-visible { outline-offset: -3px; }
+
+/* Seçim siyahısı (components/Select.tsx) */
+.select-btn {
+  display: flex; align-items: center; gap: 7px; width: 100%; height: 50px; padding: 0 16px; border: 1px solid var(--line); border-radius: 99px;
+  background: var(--bar); font-size: 15px; font-weight: 500; white-space: nowrap; transition: background .2s, border-color .2s;
+}
+.select-btn:is(:hover, [aria-expanded="true"]) { background: var(--surface); }
+.select-btn[aria-expanded="true"] { border-color: var(--pink-text); }
+.select-btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.select-btn i { font-style: normal; }
+.select-btn .caret { margin-left: auto; color: var(--pink-text); }
+.select-list { left: auto; right: 0; display: grid; gap: 2px; min-width: max(100%, 210px); max-height: min(360px, 60dvh); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.select-list button { justify-content: space-between; }
+@media (max-width: 560px) { .select-btn i { display: none; } }
 .cat-icon { flex: none; width: 28px; height: 28px; object-fit: contain; }
 /* Alçaq ekranda panel öz içində sürüşür, sonuncu sıra kəsilmir */
 .cat-panel { display: grid; grid-template-columns: repeat(3, auto); max-height: calc(100vh - 72 * var(--u) - 16px); overflow: auto; overscroll-behavior: contain; }
@@ -230,15 +248,14 @@ img { display: block; }
 .card-kuryer { --from: #123f8a; --to: #2468c8; --photo: 280 / 180; }
 .card-recipes { --from: #0b5563; --to: #12788a; --photo: 274 / 180; }
 
-/* ---------- Kateqoriyalar + banner ---------- */
-.middle { display: grid; grid-template-columns: 1005fr 498fr; gap: calc(18 * var(--u)); padding: calc(19 * var(--u)) var(--edge) 0; }
-.categories { min-width: 0; }
+/* ---------- Kateqoriyalar ---------- */
+.middle { padding: calc(19 * var(--u)) var(--edge) 0; }
 .section-head { display: flex; align-items: center; justify-content: space-between; height: calc(36 * var(--u)); }
 .section-head h2 { font-size: calc(26 * var(--u)); font-weight: 700; letter-spacing: -.02em; }
 .section-head .rail-arrows button { width: calc(36 * var(--u)); height: calc(36 * var(--u)); }
 /* Sıraya tam --n lövhə sığır, yarımçıq görünən olmur. İç boşluq (--pad) kölgə və qalxma üçündür, --gap-dən kiçik qalmalıdır */
 .tiles {
-  --n: 7; --gap: calc(10 * var(--u)); --pad: 6px; position: relative; display: grid; grid-auto-flow: column; gap: var(--gap);
+  --n: 10; --gap: calc(10 * var(--u)); --pad: 6px; position: relative; display: grid; grid-auto-flow: column; gap: var(--gap);
   grid-auto-columns: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n));
   margin: calc(12 * var(--u) - var(--pad)) calc(-1 * var(--pad)) calc(-1 * var(--pad)); padding: var(--pad); scroll-padding-inline: var(--pad);
   overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
@@ -253,11 +270,6 @@ img { display: block; }
 .tile .cat-icon { width: calc(50 * var(--u)); height: calc(50 * var(--u)); }
 .tile:hover { transform: translateY(-4px); background: var(--card-hover); }
 .tile:target { box-shadow: 0 0 0 3px var(--pink-text); }
-
-.banner { position: relative; isolation: isolate; overflow: hidden; height: calc(159 * var(--u)); border-radius: calc(27 * var(--u)); background: #d6054c; color: #fff; }
-.banner > img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: right bottom; }
-.banner p { padding: calc(19 * var(--u)) 0 0 calc(31 * var(--u)); font-size: calc(23.5 * var(--u)); line-height: calc(27 * var(--u)); font-weight: 600; }
-.banner-heart { position: absolute; left: calc(152 * var(--u)); top: calc(17 * var(--u)); width: calc(82 * var(--u)); fill: none; stroke: #ffe3ea; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- Üstünlüklər ---------- */
 .benefits { position: relative; padding: calc(11 * var(--u)) calc(var(--edge) + 66 * var(--u)) calc(33 * var(--u)); }
@@ -334,25 +346,16 @@ img { display: block; }
   .card { height: 194px; }
   .card h2 { font-size: 27px; }
 
-  .middle { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 28px 24px 0; }
+  .middle { padding: 28px 24px 0; }
   .section-head { height: 40px; }
   .section-head .rail-arrows button { width: 40px; height: 40px; }
   .tiles { --n: 6; --gap: 14px; margin-block: 4px 0; padding-block: 8px 10px; }
   .tile { height: 112px; }
-  .banner { height: auto; min-height: 200px; }
-  .banner p { padding-top: 40px; font-size: 26px; line-height: 30px; }
-  .banner-heart { left: 210px; top: 30px; }
 
   .benefits { padding: 28px 24px 32px; }
   .benefits-ornament { display: none; }
   .benefits ul { height: auto; padding: 18px 8px; border-radius: 28px; }
   .benefits li { flex-direction: column; gap: 6px; text-align: center; font-size: 15px; }
-}
-
-/* Geniş bloklarda şəkil kəsilmir: sağda tam görünür, solu fona qarışır */
-@media (min-width: 768px) and (max-width: 1239px), (min-width: 1480px) {
-  .banner { --fade: linear-gradient(90deg, transparent, #000 35%); }
-  .banner > img { left: auto !important; width: auto !important; aspect-ratio: 496 / 157; -webkit-mask-image: var(--fade); mask-image: var(--fade); }
 }
 
 /* ================= Telefon ================= */
@@ -394,10 +397,6 @@ img { display: block; }
   .section-head { height: auto; padding: 0; gap: 12px; }
   .section-head h2 { font-size: 21px; }
   .tiles { --gap: 10px; --pad: 16px; grid-auto-columns: 104px; margin-top: 6px; padding-block: 8px 18px; }
-  .banner { min-height: 170px; }
-  .banner > img { object-position: 28% bottom; }
-  .banner p { padding: 26px 0 0 20px; font-size: 22px; line-height: 27px; }
-  .banner-heart { display: none; }
 
   .benefits { padding: 24px 16px 28px; }
   .benefits ul { grid-template-columns: 1fr 1fr; gap: 18px 8px; padding: 20px 14px; }

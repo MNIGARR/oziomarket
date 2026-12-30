@@ -8,7 +8,7 @@ import type { Item } from "@/lib/catalog";
 import { flyToBasket } from "@/lib/fly";
 import { money } from "@/lib/format";
 import { MAX_TEXT, MAX_TURNS, readEvents, type HelperAsk, type HelperEvent, type Offer, type Pick } from "@/lib/helper";
-import { choicesOf, imageOf, unitPrice, venueIdOf } from "@/lib/order";
+import { bought, choicesOf, imageOf, unitPrice, venueIdOf } from "@/lib/order";
 import { venueOf } from "@/lib/venues";
 import Icon from "./Icon";
 import ProductDialog from "./ProductDialog";
@@ -85,7 +85,7 @@ export default function Assistant() {
     const lastOffer = history.flatMap((m) => m.parts).findLast((p) => "offer" in p);
     const body: HelperAsk = {
       turns: history.map((m) => ({ role: m.role, text: textOf(m) })).filter((t) => t.text).slice(-MAX_TURNS),
-      cart: lines.map((l) => ({ id: l.item.id, qty: l.qty })),
+      cart: bought(lines).map((l) => ({ id: l.item.id, qty: l.qty })),
       shown: lastOffer && "offer" in lastOffer ? lastOffer.offer.picks.map((p) => ({ id: p.item.id, qty: p.qty })) : [],
       path,
     };

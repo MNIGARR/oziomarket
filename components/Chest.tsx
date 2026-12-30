@@ -100,9 +100,9 @@ export default function ChestDialog({ preview, onClose }: { preview?: Hero; onCl
             <>
               <h2>{hero.name}{!preview && !draw.duplicate && " sizindir!"}</h2>
               {"collection" in hero ? (
-                <p>{draw.duplicate ? "Bu kart artıq sizdədir." : `${hero.collection}-ci kolleksiyaya əlavə olundu.`}</p>
+                <p>{hero.gain}. {draw.duplicate ? "Kart sizdə var, endirimi yenidən işləyir." : `${hero.collection}-ci kolleksiyaya əlavə olundu.`}</p>
               ) : <>
-              <p>{hero.gain}. {preview ? "" : hero.collectible ? "Kart kolleksiyanızda qalır." : hero.bonus ? "Bonus artıq hesabınızdadır." : "Kart səbətdə özü işləyəcək."}</p>
+              <p>{hero.gain}. {preview ? "" : hero.collectible ? "Kartı səbətdə istifadə edə bilərsiniz." : hero.bonus ? "Bonus artıq hesabınızdadır." : "Kartı ödəniş zamanı istifadə edə bilərsiniz."}</p>
               </>}
               {draw.extra.length > 0 && <p className={css.extras}>Həmçinin qazandınız: {draw.extra.map(m => m.name).join(", ")}</p>}
               {!("collection" in hero) && hero.collectible && !still() && <button className={css.again} type="button" onClick={() => {

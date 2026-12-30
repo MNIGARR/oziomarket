@@ -37,8 +37,10 @@ export const pic = (film: string, kind: "afisa" | "fon" | "kadr") => `/kino/${fi
 
 /* Məkanlar ----------------------------------------------------------------- */
 
-/** zal: kinoteatr, cərgə ilə yerlər. kafe: masalı zal. terras: damda, divanlı masalar */
-export type HallKind = "zal" | "kafe" | "terras";
+/** zal: kinoteatr, cərgə ilə yerlər. kafe: masalı zal. terras: damda, divanlı masalar. gemi: gəminin salonu, hər pufik bir yerdir */
+export type HallKind = "zal" | "kafe" | "terras" | "gemi";
+/** Yerlər tək-tək seçilir. Qalanlarında bir masa götürülür */
+export const bySeat = (kind: HallKind) => kind === "zal" || kind === "gemi";
 export type Place = {
   id: string;
   name: string;
@@ -56,9 +58,11 @@ export type Place = {
   shows: Record<string, string[]>;
 };
 
-export const kindName: Record<HallKind, string> = { zal: "Kinoteatr", kafe: "Kinokafe", terras: "Dam terrası" };
+export const kindName: Record<HallKind, string> = { zal: "Kinoteatr", kafe: "Kinokafe", terras: "Dam terrası", gemi: "Gəmidə kino" };
 
 export const places: Place[] = [
+  // Real məkandır (instagram.com/kinozio): salon onun şəkillərinə baxılıb qurulub. Seanslar və tutulmuş yerlər isə nümunədir
+  { id: "kinozio", name: "Kinozio gəmisi", kind: "gemi", address: "Bakı Bulvarı", text: "Dəniz üzərində, gəmidə kino. Rəngli pufiklərə yayxanın, adyala bürünün, pəncərədən isə gecə Bakısına baxın.", price: 15, seat: "#f2641c", wall: "#e9dfce", rows: [4, 4, 4, 4, 4, 4], shows: { sintel: ["17:00", "20:00", "22:30"], spring: ["16:00", "19:00"], "big-buck-bunny": ["12:00", "14:00"], "coffee-run": ["18:15", "21:15"], "wing-it": ["13:00", "15:00"], "tears-of-steel": ["21:45"] } },
   { id: "lent-kafe", name: "Lent Kafe", kind: "kafe", address: "Nizami küçəsi, Bakı", text: "Kərpic divarlı kafe. Filmə masa arxasında, kofe və desertlə baxılır.", price: 9, seat: "#b3203f", wall: "#7d4433", rows: [3, 4, 4], shows: { sintel: ["18:00", "21:30"], "coffee-run": ["17:00", "20:30"], spring: ["16:00", "19:30"], "big-buck-bunny": ["12:00", "14:30"], "cosmos-laundromat": ["20:00", "22:30"] } },
   { id: "qala-dami", name: "Qala Damı", kind: "terras", address: "İçərişəhər, Bakı", text: "Üstü örtülü, qızdırıcılı dam terrası. Yumşaq divanlar, adyal və gecə Bakısının mənzərəsi.", price: 14, seat: "#d9c3a0", wall: "#27324a", rows: [2, 3, 3], shows: { sintel: ["19:30"], spring: ["18:30", "21:00"], "tears-of-steel": ["20:15", "22:45"], "cosmos-laundromat": ["19:00", "22:00"] } },
   { id: "qirmizi-zal", name: "Qırmızı Zal", kind: "zal", address: "28 May küçəsi, Bakı", text: "Böyük ekranlı klassik kinoteatr. Arxa cərgələrdə iki nəfərlik masalı yerlər var.", price: 8, seat: "#a5122f", wall: "#3a1119", rows: [8, 10, 10, 10, 10, 10, 4, 4], shows: { sintel: ["15:00", "19:00", "22:00"], "sprite-fright": ["16:30", "20:00", "23:00"], "tears-of-steel": ["17:30", "21:00"], charge: ["18:15", "21:45"], "wing-it": ["11:30", "13:30"], "big-buck-bunny": ["11:00", "13:00"] } },
@@ -114,6 +118,7 @@ export const screens: Record<HallKind, { wide: number; high: number; bottom: num
   zal: { wide: 10.4, high: 5.85, bottom: 1.3, eye: 1.18 },
   kafe: { wide: 5, high: 2.81, bottom: 1.15, eye: 1.16 },
   terras: { wide: 5.6, high: 3.15, bottom: 1.05, eye: 0.98 },
+  gemi: { wide: 3.1, high: 1.74, bottom: 0.92, eye: 1.02 },
 };
 
 /** Oturacaq. turn: ekrana baxan istiqamətdən dönmə, radian */
@@ -138,6 +143,15 @@ export function spotsOf(p: Place): Spot[] {
         return { id: `${row + 1}-${i + 1}`, row, name: `${row + 1}${order(row + 1)} cərgə, ${loge ? "masa" : "yer"} ${i + 1}`, x, y, z, seats, table: loge, price: p.price + (loge ? LOGE : 0) };
       });
     });
+  if (p.kind === "gemi")
+    return p.rows.flatMap((n, row) =>
+      Array.from({ length: n }, (_, i): Spot => {
+        const id = `${row + 1}-${i + 1}`, half = i < n / 2 ? -1 : 1, from = half < 0 ? n / 2 - 1 - i : i - n / 2;
+        // Ortadan keçid var, pufiklər bir az dağınıq durur
+        const x = half * (0.8 + from * 1.1) + (chance(`${id}x`) - 0.5) * 0.14, z = 2.9 + row * 1.22 + (chance(`${id}z`) - 0.5) * 0.24;
+        return { id, row, name: `${row + 1}${order(row + 1)} cərgə, pufik ${i + 1}`, x, y: 0, z, seats: [seatAt(x, z, wide)], table: false, price: p.price };
+      }),
+    );
   const far = p.kind === "terras" ? 2.75 : 2.55;
   let no = 0;
   return p.rows.flatMap((n, row) =>
@@ -179,5 +193,5 @@ function chance(s: string) {
 /** NÜMUNƏ: başqalarının tutduğu yerlər. Real istifadədə bunu server verir və ödəniş vaxtı yenidən yoxlayır. */
 export const takenOf = (show: Show) => new Set(spotsOf(show.place).filter((s) => chance(`${show.id}/${s.id}`) < 0.32).map((s) => s.id));
 
-/** Kinoteatrda bir sifarişlə ən çox bu qədər yer seçilir. Kafe və terrasda bir masa */
+/** Kinoteatrda və gəmidə bir sifarişlə ən çox bu qədər yer seçilir. Kafe və terrasda bir masa */
 export const MAX_SPOTS = 6;
