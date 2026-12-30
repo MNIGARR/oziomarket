@@ -9,6 +9,7 @@ import { useNow } from "@/lib/useNow";
 import ChestDialog, { ChestArt } from "./Chest";
 import { Face } from "./HeroCard";
 import Dialog from "./Dialog";
+import HeroesInfo from "./HeroesInfo";
 import Icon from "./Icon";
 import css from "./Heroes.module.css";
 import ui from "./ui.module.css";
@@ -121,6 +122,7 @@ export default function Heroes() {
         <p><b>Sirli sandıq · {mine.pending.length}</b><span>İçində hansı qəhrəman gizlənir?</span></p>
         <button className={ui.btn} type="button" onClick={() => setChest("draw")}>Sandığı aç</button>
       </div>}
+      <HeroesInfo />
       <div className={css.tabs}>
         {([1, 2, 0] as const).map(n => (
           <button type="button" key={n} aria-pressed={tab === n} onClick={() => setTab(n)}>
@@ -147,11 +149,7 @@ export default function Heroes() {
           })}
         </ul>
         {!visible.length && <p>Hələ bu kolleksiyadan kart qazanmamısınız.</p>}
-      </> : <>
-        <p>Şərti tamamladıqdan sonra hər yeni sandıqdan əlavə olaraq bir nadir kart çıxma ehtimalı {RARE_RATE * 100}%-dir. Hər böyük qəhrəman yalnız bir dəfə qazanılır.</p>
-        <ul className={css.list}>{heroes.map(h => <HeroItem key={h.id} hero={h} replay={() => setChest("preview")} />)}</ul>
-        <p className={css.more}>Endirim kartları səbətdə avtomatik işləyir, kuponla birlikdə də keçir. Spirtli içkilərə endirim yoxdur.</p>
-      </>}
+      </> : <ul className={css.list}>{heroes.map(h => <HeroItem key={h.id} hero={h} replay={() => setChest("preview")} />)}</ul>}
       {DEMO && ready && (
         <div className={css.demo}>
           <p><b>Nümunə rejimi.</b> Sayılan sifariş: {log.length}. Sifariş vermədən qəhrəmanları göstərə bilərsiniz.</p>

@@ -1605,5 +1605,70 @@
   "license": "CC BY 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
   "page": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe"
+ },
+ "kino/sintel/afisa": {
+  "title": "Sintel (afişa, kadrlar, treyler)",
+  "author": "Blender Foundation, Blender Studio",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sintel_poster.jpg"
+ },
+ "kino/big-buck-bunny/afisa": {
+  "title": "Big Buck Bunny (afişa, kadrlar, treyler)",
+  "author": "Blender Foundation, Blender Studio",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Big_buck_bunny_poster_big.jpg"
+ },
+ "kino/tears-of-steel/afisa": {
+  "title": "Tears of Steel (afişa, kadrlar, treyler)",
+  "author": "Blender Foundation, Blender Studio",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Tos-poster.png"
+ },
+ "kino/spring/afisa": {
+  "title": "Spring (afişa, kadrlar, treyler)",
+  "author": "Blender Foundation, Blender Studio",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Spring2019AlphaPosterBlender.jpg"
+ },
+ "kino/cosmos-laundromat/afisa": {
+  "title": "Cosmos Laundromat (afişa, kadrlar, treyler)",
+  "author": "Blender Foundation, Blender Studio",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:CosmosLaundromatPoster.jpg"
+ },
+ "kino/sprite-fright/afisa": {
+  "title": "Sprite Fright (kadrlar)",
+  "author": "Blender Foundation, Blender Studio",
+  "license": "CC BY",
+  "page": "https://studio.blender.org/projects/sprite-fright/"
+ },
+ "kino/charge/afisa": {
+  "title": "Charge (kadrlar)",
+  "author": "Blender Foundation, Blender Studio",
+  "license": "CC BY",
+  "page": "https://studio.blender.org/projects/charge/"
+ },
+ "kino/coffee-run/afisa": {
+  "title": "Coffee Run (kadrlar)",
+  "author": "Blender Foundation, Blender Studio",
+  "license": "CC BY",
+  "page": "https://studio.blender.org/projects/coffee-run/"
+ },
+ "kino/wing-it/afisa": {
+  "title": "Wing It! (kadrlar)",
+  "author": "Blender Foundation, Blender Studio",
+  "license": "CC BY",
+  "page": "https://studio.blender.org/projects/wing-it/"
+ },
+ "kino/elephants-dream/afisa": {
+  "title": "Elephants Dream (kadrlar)",
+  "author": "Blender Foundation, Blender Studio",
+  "license": "CC BY",
+  "page": "https://studio.blender.org/projects/elephants-dream/"
  }
 }

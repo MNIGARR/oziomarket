@@ -25,7 +25,12 @@ export default function Dialog({ title, onClose, wide, children }: Props) {
       className={css.dialog}
       data-wide={wide || undefined}
       aria-label={title}
-      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onCancel={(e) => {
+        // React hadisəni portaldan da yuxarı ötürür: içəridən açılan pəncərənin Esc-i bunu bağlamasın
+        if (e.target !== e.currentTarget) return;
+        e.preventDefault();
+        onClose();
+      }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div className={css.sheet}>

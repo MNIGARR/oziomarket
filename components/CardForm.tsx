@@ -13,7 +13,7 @@ const blank: Card = { number: "", expiry: "", cvv: "", name: "" };
  * Kart forması. Bank qoşulana qədər yalnız test kartlarını qəbul edir.
  * Yazılanlar yalnız bu komponentin vəziyyətindədir: heç yerə göndərilmir və saxlanmır.
  */
-export default function CardForm({ sum, onPaid }: { sum: string; onPaid: () => void }) {
+export default function CardForm({ sum, onPaid, retry = "Başqa kartla cəhd edin və ya qapıda ödəyin." }: { sum: string; onPaid: () => void; /** Kart rədd ediləndə məsləhət */ retry?: string }) {
   const [card, setCard] = useState(blank);
   const [errors, setErrors] = useState<Partial<Card>>({});
   const [state, setState] = useState<"" | "yoxlanir" | "alinmadi">("");
@@ -55,7 +55,7 @@ export default function CardForm({ sum, onPaid }: { sum: string; onPaid: () => v
         </div>
         <Field id="kart-name" label="Kartın üzərindəki ad" autoComplete="off" autoCapitalize="characters" placeholder="AD SOYAD" maxLength={40} value={card.name} onChange={(e) => change({ name: e.target.value })} error={errors.name} />
       </fieldset>
-      {state === "alinmadi" && <p className={ui.error} role="alert">Ödəniş alınmadı, kartdan pul çıxılmadı. Başqa kartla cəhd edin və ya qapıda ödəyin.</p>}
+      {state === "alinmadi" && <p className={ui.error} role="alert">Ödəniş alınmadı, kartdan pul çıxılmadı. {retry}</p>}
       <button type="submit" className={`${ui.btn} ${css.pay}`} disabled={busy}>{busy ? <span role="status">Ödəniş yoxlanılır…</span> : <><Icon name="lock" />{sum} ödə</>}</button>
     </form>
   );

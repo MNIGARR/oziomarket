@@ -24,6 +24,8 @@ export default function Showcase({ slides: products }: { slides: Slide[] }) {
   // Cihazda hərəkət azaldılıbsa, slaydlar özü dəyişmir
   const [paused, setPaused] = useState(false);
   const [inView, setInView] = useState(true);
+  // Əvvəlcə yalnız görünən və növbəti slaydın şəkli istənilir, yoxsa bütün iri şəkillər birdən səhifənin qalanını ləngidir
+  const [warm, setWarm] = useState(false);
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const { lines } = useCart();
   // Pəncərə açıq olanda slayd dayanır
@@ -41,12 +43,23 @@ export default function Showcase({ slides: products }: { slides: Slide[] }) {
 
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) setPaused(true);
-    // Şəkillər qabaqcadan açılır ki, ilk keçid də ilişməsin.
-    for (const src of products.flatMap(({ id }) => [`/products/${id}.webp`, ...bits[id].map((b) => b.src)])) {
-      const img = new Image();
-      img.src = src;
-      img.decode().catch(() => {});
-    }
+    // Şəkillər qabaqcadan, səhifə yüklənəndən sonra slayd-slayd açılır ki, ilk keçid də ilişməsin.
+    let off = false;
+    const warmUp = async () => {
+      for (const { id } of products) {
+        if (off) return;
+        await Promise.all([`/products/${id}.webp`, ...bits[id].map((b) => b.src)].map((src) => {
+          const img = new Image();
+          img.fetchPriority = "low";
+          img.src = src;
+          return img.decode().catch(() => {});
+        }));
+      }
+      if (!off) setWarm(true);
+    };
+    if (document.readyState === "complete") warmUp();
+    else addEventListener("load", warmUp, { once: true });
+    return () => { off = true; removeEventListener("load", warmUp); };
   }, [products]);
 
   useEffect(() => {
@@ -88,6 +101,7 @@ export default function Showcase({ slides: products }: { slides: Slide[] }) {
   };
 
   const under = products[prev] ?? item;
+  const near = (i: number) => i === now || i === prev || i === (now + 1) % N;
 
   return (
     <>
@@ -106,10 +120,10 @@ export default function Showcase({ slides: products }: { slides: Slide[] }) {
 
       {products.map((p, i) => (
         <div key={p.id} className={css.product} data-main="" data-scene={p.scene} data-state={i === now ? "on" : i === prev ? "out" : undefined} aria-hidden={i !== now || undefined}>
-          {p.scene === "kabab" ? <KababFire name={p.name} on={i === now && inView && !paused} />
+          {p.scene === "kabab" ? <KababFire name={p.name} near={warm || near(i)} on={i === now && inView && !paused} />
             : p.scene === "tiramisu" ? <TiramisuStack name={p.name} on={i === now && inView} />
             : p.scene ? <ShopModel kind={p.scene} name={p.name} near={i === now || i === (now + 1) % N} on={i === now && inView} paused={paused || !!open} />
-            : <img src={`/products/${p.id}.webp`} alt={p.name} draggable={false} fetchPriority={i ? "low" : "high"} />}
+            : <img src={warm || near(i) ? `/products/${p.id}.webp` : undefined} alt={p.name} draggable={false} fetchPriority={i ? "low" : "high"} />}
         </div>
       ))}
 

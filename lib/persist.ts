@@ -22,7 +22,11 @@ export function persist<T extends object>(key: string, empty: T, parse: (saved: 
     return { ...parse(saved), ready: true };
   };
   const get = () => {
-    if (!state.ready) state = read();
+    if (!state.ready) {
+      // Bir dəfə qoşulur və qalır: vəziyyəti göstərən komponent olmayanda da başqa vərəqin dəyişikliyi itməsin
+      if (typeof window !== "undefined") addEventListener("storage", onStorage);
+      state = read();
+    }
     return state;
   };
   const set = (next: Partial<T>) => {
@@ -42,12 +46,8 @@ export function persist<T extends object>(key: string, empty: T, parse: (saved: 
     tell();
   };
   const subscribe = (fn: () => void) => {
-    if (!listeners.size) addEventListener("storage", onStorage);
     listeners.add(fn);
-    return () => {
-      listeners.delete(fn);
-      if (!listeners.size) removeEventListener("storage", onStorage);
-    };
+    return () => { listeners.delete(fn); };
   };
   const use = () => useSyncExternalStore(subscribe, get, () => EMPTY);
 

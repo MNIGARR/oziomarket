@@ -6,6 +6,7 @@ import GiftBand from "@/components/GiftBand";
 import Hero from "@/components/Hero";
 import HeroesHead from "@/components/HeroesHead";
 import IdleAd from "@/components/IdleAd";
+import KinoBand from "@/components/KinoBand";
 import LomiozioCard from "@/components/LomiozioCard";
 import Services from "@/components/Services";
 import heroes from "@/components/Heroes.module.css";
@@ -20,11 +21,12 @@ export default function Home() {
         <Categories />
         <Banner />
       </div>
-      <section className={`${heroes.home} ${lomiozio.row}`} aria-label="Qəhrəmanlar və Lomiozio">
+      <section className={`${heroes.home} ${lomiozio.row}`} aria-label="Qəhrəmanlar, Lomiozio və hədiyyələr">
         <HeroesHead home />
         <LomiozioCard />
+        <GiftBand />
       </section>
-      <GiftBand />
+      <KinoBand />
       <Discovery />
       <Benefits />
       <IdleAd />

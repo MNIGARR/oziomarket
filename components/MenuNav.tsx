@@ -22,6 +22,8 @@ function useCurrent(ids: string[], nav: RefObject<HTMLElement | null>) {
       setCurrent(list.findLast((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= line) ?? list[0]);
     };
     const free = () => { held.current = ""; };
+    // Sürüşməyə yer olmayanda scrollend gəlmir, ona görə növbəti toxunuş və düymə də buraxır. Bölməyə basanda click onlardan sonra gəlir və yenidən tutur
+    const moves = ["wheel", "touchmove", "pointerdown", "keydown"];
     // Yolda açılan kartların hündürlüyü təxmindən fərqlənir (content-visibility), ona görə sonda yer dəqiqləşir
     const land = () => {
       document.getElementById(held.current)?.scrollIntoView({ behavior: "instant" });
@@ -30,11 +32,11 @@ function useCurrent(ids: string[], nav: RefObject<HTMLElement | null>) {
     spy();
     addEventListener("scroll", spy, { passive: true });
     document.addEventListener("scrollend", land);
-    for (const type of ["wheel", "touchmove"]) addEventListener(type, free, { passive: true });
+    for (const type of moves) addEventListener(type, free, { passive: true });
     return () => {
       removeEventListener("scroll", spy);
       document.removeEventListener("scrollend", land);
-      for (const type of ["wheel", "touchmove"]) removeEventListener(type, free);
+      for (const type of moves) removeEventListener(type, free);
     };
   }, [key, nav]);
 

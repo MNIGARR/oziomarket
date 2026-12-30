@@ -120,28 +120,28 @@
 .sent li > span[data-on] { background: var(--pink); color: #fff; }
 
 /* Ana səhifədən keçid */
-.band { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 230px; margin: calc(30 * var(--u)) var(--edge) 0; padding: 1.4rem clamp(1.2rem, 4cqw, 3.6rem); border-radius: 26px; background: linear-gradient(105deg, #8d0b3a, #cc1053 48%, #f58aa9); color: #fff; }
-.band h2 { font-size: clamp(26px, 3cqw, 40px); font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
-.band p { max-width: 34ch; margin: .6rem 0 1.1rem; font-size: 1.0625rem; line-height: 1.4; }
-.band a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.5rem; border-radius: 99px; background: #fff; color: #a30337; font-weight: 700; }
-.band .second { margin: 0 0 0 .6rem; border: 1.5px solid rgb(255 255 255 / .8); background: none; color: #fff; }
+.band { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-height: 220px; padding: 1.4rem 1.5rem; border-radius: 26px; background: linear-gradient(105deg, #8d0b3a, #cc1053 48%, #f58aa9); color: #fff; }
+.band > :first-child { width: 62%; }
+.band h2 { font-size: clamp(23px, 1.9cqw, 34px); font-weight: 800; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+.band p { max-width: 30ch; margin: .5rem 0 1rem; font-size: 1.0625rem; line-height: 1.35; }
+.links { display: flex; gap: .5rem; }
+.band a { display: inline-flex; align-items: center; min-height: 46px; padding: 0 clamp(.8rem, 1.1cqw, 1.5rem); border-radius: 99px; background: #fff; color: #a30337; font-weight: 700; white-space: nowrap; }
+.band .second { border: 1.5px solid rgb(255 255 255 / .8); background: none; color: #fff; }
 .band .second:hover { background: rgb(255 255 255 / .16); }
-.show { flex: none; display: flex; align-items: center; gap: clamp(0px, 2cqw, 2rem); margin-right: 3cqw; }
-.show > :first-child { width: 128px; rotate: -8deg; border-radius: 5px; box-shadow: 0 12px 26px rgb(60 0 20 / .4); }
-.show > :last-child { width: 216px; margin: -20px 0 -50px; }
+/* Buket sağda, aşağı kənara söykənir. Açıqca yalnız yer olanda görünür */
+.show { position: absolute; z-index: -1; right: 1rem; bottom: -14px; display: flex; align-items: center; }
+.show > :first-child { display: none; width: 84px; margin-right: -26px; rotate: -8deg; border-radius: 5px; box-shadow: 0 12px 26px rgb(60 0 20 / .4); }
+.show > :last-child { width: clamp(130px, 11cqw, 178px); }
+@media (min-width: 1900px) { .show > :first-child { display: block; } }
+/* Telefonda düymələr enlidir, buket onların üstündə qalır */
+@media (max-width: 767px) { .show { top: 1.1rem; bottom: auto; } .show > :last-child { width: 116px; } }
 
-@media (max-width: 1239px) { .band { margin: 28px 24px 0; } }
 @media (max-width: 1000px) {
   .maker { grid-template-columns: minmax(0, 1fr); }
   .view { position: static; }
   .near { position: sticky; z-index: 3; top: var(--header-h); display: grid; place-items: center; height: 230px; margin: 0 -1.1rem; padding: 8px 0; background: var(--surface); box-shadow: 0 10px 12px -10px var(--shade); }
   .near > div { width: auto; height: 214px; }
   .done { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 767px) {
-  .band { margin: 24px 16px 0; }
-  .show > :first-child { display: none; }
-  .show > :last-child { width: 150px; margin: 0 -26px -30px -20px; }
 }
 @media (max-width: 560px) {
   .kinds { gap: .4rem; }

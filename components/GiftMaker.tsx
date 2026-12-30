@@ -38,14 +38,16 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
   const [amount, setAmount] = useState(50);
   const [items, setItems] = useState<string[]>([]);
   const [card, setCard] = useState<Postcard>({ design: designs[0].id, title: designs[0].title, text: "", to: "", from: "", at: [50, 50] });
+  /** "Kimdən" xanasına toxunulmayıb: hesabdakı ad görünür. Toxunulubsa, boş da qala bilər. */
+  const [signed, setSigned] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [photoNote, setPhotoNote] = useState("");
   /** Hazır mətnlərdən növbətisi */
   const [hint, setHint] = useState(0);
   /** Məktubu süni intellekt yazır */
   const [writing, setWriting] = useState(false);
-  /** odenis: kart pəncərəsi, gedir: serverə yazılır, alinmadi: ödənilib, amma yazılmayıb */
-  const [step, setStep] = useState<"" | "odenis" | "gedir" | "alinmadi">("");
+  /** odenis: kart pəncərəsi, gedir: serverə yazılır, alinmadi: ödənilib, amma serverə çatmayıb, yazilmadi: server cavab verib, amma saxlaya bilməyib */
+  const [step, setStep] = useState<"" | "odenis" | "gedir" | "alinmadi" | "yazilmadi">("");
   /** Ödənilmiş, amma hələ yazılmamış hədiyyə: forma sonradan dəyişsə də, ödənilən göndərilir */
   const [paid, setPaid] = useState<Paid | null>(null);
   /** Ödənişdən sonra pəncərə bağlanıb. Göndərmə itmir, "Göndər" düyməsi pəncərəni yenidən açır. */
@@ -56,7 +58,7 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
   const drag = useRef<{ x: number; y: number; at: [number, number] } | null>(null);
 
   const design = designOf(card.design);
-  const from = card.from || (user?.name ?? "");
+  const from = signed ? card.from : (user?.name ?? "");
   const shown = { ...card, from };
   const present: Present = kind === "buket" ? { kind, flowers: picked, paper } : kind === "bonus" ? { kind, amount } : { kind, items };
   const chosen = goods.filter((g) => items.includes(g.id));
@@ -120,9 +122,13 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
   const send = async (gift: Paid) => {
     setPaid(gift);
     setStep("gedir");
+    let failed: "alinmadi" | "yazilmadi" = "alinmadi";
     try {
       const res = await fetch("/api/hediyye", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ present: gift.present, card: gift.card }) });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) {
+        failed = "yazilmadi";
+        throw new Error(String(res.status));
+      }
       const { id, at, total } = await res.json();
       const to = gift.card.to.trim();
       addSent({ id, at, total, to, what: gift.what });
@@ -131,7 +137,7 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
       setStep("");
       scrollTo({ top: 0 });
     } catch {
-      setStep("alinmadi");
+      setStep(failed);
     }
     setHidden(false);
   };
@@ -246,7 +252,7 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
             <h2>3. Ürək sözlərinizi yazın</h2>
             <div className={ui.pair}>
               <div data-part="to"><Field id="kime" label="Kimə" value={card.to} maxLength={LIMIT.name} onChange={(e) => put({ to: e.target.value })} error={errors.to} placeholder="Əziz Aysel" autoComplete="off" /></div>
-              <div data-part="from"><Field id="kimden" label={design.id === "korporativ" ? "Şirkət və ya komanda" : "Kimdən"} value={card.from || (user?.name ?? "")} maxLength={LIMIT.name} onChange={(e) => put({ from: e.target.value })} error={from ? undefined : errors.from} autoComplete="off" /></div>
+              <div data-part="from"><Field id="kimden" label={design.id === "korporativ" ? "Şirkət və ya komanda" : "Kimdən"} value={from} maxLength={LIMIT.name} onChange={(e) => { setSigned(true); put({ from: e.target.value }); }} error={from ? undefined : errors.from} autoComplete="off" /></div>
             </div>
             <LetterWriter card={card} gift={kind === "buket" ? `Gül buketi${blooms ? `: ${bouquetText(picked)}` : ""}` : kind === "bonus" ? "Bonus kart" : what} onText={(text) => put({ text })} onBusy={setWriting} />
             <div className={ui.field} data-part="text">
@@ -281,7 +287,7 @@ export default function GiftMaker({ goods }: { goods: Good[] }) {
             <h2>{paid?.what ?? what}</h2>
             {step === "odenis" && <CardForm sum={money(price.total)} onPaid={() => send({ present, card: shown, what })} />}
             {step === "gedir" && <p role="status">Hədiyyəniz hazırlanır…</p>}
-            {step === "alinmadi" && paid && <><p className={ui.error} role="alert">Ödəniş keçdi, amma hədiyyə yadda saxlanmadı. İnterneti yoxlayıb yenidən cəhd edin, təkrar ödəniş olmayacaq.</p><button type="button" className={ui.btn} onClick={() => send(paid)}>Yenidən cəhd et</button></>}
+            {(step === "alinmadi" || step === "yazilmadi") && paid && <><p className={ui.error} role="alert">{step === "alinmadi" ? "Ödəniş keçdi, amma hədiyyə yadda saxlanmadı. İnterneti yoxlayıb yenidən cəhd edin, təkrar ödəniş olmayacaq." : "Ödəniş keçdi, amma xidmətimiz hazırda hədiyyəni yadda saxlaya bilmir. Problem internetinizdə deyil. Sonra yenidən cəhd edin, təkrar ödəniş olmayacaq."}</p><button type="button" className={ui.btn} onClick={() => send(paid)}>Yenidən cəhd et</button></>}
           </div>
         </Dialog>
       )}

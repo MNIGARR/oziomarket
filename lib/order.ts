@@ -156,10 +156,8 @@ export function slotsOf(venues: Venue[], at: number): { day: string; slots: stri
 }
 
 const months = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avqust", "sentyabr", "oktyabr", "noyabr", "dekabr"];
-export function dateText(at: number) {
-  const d = baku(at);
-  return `${d.getUTCDate()} ${months[d.getUTCMonth()]}, ${clock(minutesNow(at))}`;
-}
+const dayText = (at: number) => `${baku(at).getUTCDate()} ${months[baku(at).getUTCMonth()]}`;
+export const dateText = (at: number) => `${dayText(at)}, ${clock(minutesNow(at))}`;
 
 /* Sifariş ------------------------------------------------------------------ */
 
@@ -221,6 +219,10 @@ export const kindOf = (o: Order): Kind => (venuesOf(o).some((v) => v.kind === "r
 export const unpaid = (o: Order) => o.paid === "gozleyir" && o.status !== "legv";
 /** Sifarişin müştəriyə görünən halı */
 export const stateText = (o: Order) => (unpaid(o) ? "Ödəniş gözlənilir" : statusText(o.status, kindOf(o)));
+
+/** "Sabah, 10:00–10:30" → "31 dekabr, 10:00–10:30": sifarişə sonrakı günlərdə də baxılır. "İndi, …" olduğu kimi qalır. */
+export const whenText = (o: Pick<Order, "at" | "when">) =>
+  o.when?.replace(/^(Bu gün|Sabah)(?=, )/, (day) => dayText(o.at + (day === "Sabah" ? 24 * 3600e3 : 0)));
 
 export const detailOf = (l: Line) => choicesOf(l.item, l.choices).map((c) => c.name).join(", ");
 export const sumOf = (l: Line) => round(unitPrice(l.item, l.choices) * l.qty);

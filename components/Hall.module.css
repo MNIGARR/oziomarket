@@ -1,0 +1,68 @@
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 18px; align-items: start; }
+.stage { position: relative; display: grid; height: min(74dvh, 760px); min-height: 440px; overflow: hidden; border-radius: 26px; background: #0c080b; color: #fff; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; touch-action: none; }
+.stage canvas[data-ready] { opacity: 1; }
+.stage canvas[data-seat] { cursor: grab; }
+.stage canvas[data-seat]:active { cursor: grabbing; }
+.stage > p { place-self: center; padding: 0 1.5rem; font-weight: 600; text-align: center; }
+.stage > small { position: absolute; left: 50%; bottom: 14px; translate: -50%; padding: .45rem 1.1rem; border-radius: 99px; background: rgb(12 8 11 / .78); font-size: 15px; white-space: nowrap; pointer-events: none; }
+.tip { position: absolute; z-index: 1; translate: -50% calc(-100% - 16px); padding: .45rem .8rem; border-radius: 12px; background: #fff; color: #2a151d; font-size: 14px; white-space: nowrap; pointer-events: none; }
+.tip b { display: block; }
+
+/* Yerdən baxanda: yuxarıda düymələr, aşağıda ekranın necə göründüyü */
+.bar { position: absolute; inset: 14px 14px auto; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; }
+.bar button, .look button { min-height: 44px; border-radius: 99px; background: rgb(12 8 11 / .78); color: #fff; font-weight: 600; pointer-events: auto; transition: background .2s; }
+.bar button { display: flex; align-items: center; gap: .5rem; padding: 0 1.1rem; }
+.bar button:hover, .look button:hover { background: #3a2530; }
+.bar .icon, .bar svg { width: 18px; height: 18px; transform: scaleX(-1); }
+.look { position: absolute; inset: auto 14px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none; }
+.look p { flex: 0 1 auto; max-width: 440px; padding: .65rem 1.1rem; border-radius: 16px; background: rgb(12 8 11 / .78); font-size: 15px; line-height: 1.35; }
+.look p b { display: block; color: #ffc23d; }
+.look div { display: flex; gap: 6px; }
+.look button { width: 44px; }
+.look button[aria-pressed="true"] { background: #ffc23d; color: #2a1a00; }
+.stage :focus-visible { outline-color: #ffc23d; }
+
+.side { display: grid; gap: 1rem; align-content: start; }
+.what { display: flex; gap: 14px; align-items: center; }
+.what img { width: 62px; height: auto; border-radius: 10px; }
+.what h1 { font-size: 21px; line-height: 1.2; }
+.what p { margin-top: .25rem; color: var(--muted); font-size: 15px; }
+.what p b { color: var(--ink); }
+
+/* Zalın planı: 3D ilə eyni yerləşmə, klaviatura və kiçik ekran üçün */
+.plan { position: relative; width: 100%; }
+.plan > span { position: absolute; top: 0; left: 14%; right: 14%; padding-top: 5px; border-top: 4px solid var(--ink); border-radius: 3px; color: var(--muted); font-size: 13px; text-align: center; }
+.plan button { position: absolute; display: grid; place-items: center; translate: -50% -50%; width: 46px; height: 46px; border: 2px solid var(--pink); border-radius: 50%; background: var(--card); color: var(--pink-text); font-weight: 700; transition: background .15s, scale .15s; }
+.plan button[data-seats="4"] { width: 58px; height: 58px; }
+.plan[data-cinema] button { width: 24px; height: 24px; border-radius: 7px 7px 4px 4px; }
+.plan[data-cinema] button[data-seats="2"] { width: 52px; border-radius: 10px 10px 4px 4px; }
+.plan button:hover:not(:disabled) { background: var(--surface-hover); scale: 1.08; }
+.plan button[aria-pressed="true"], .plan button[aria-pressed="true"]:hover { border-color: #7a4d00; background: #ffc23d; color: #2a1a00; }
+.plan button:disabled { border-color: transparent; background: #cfc8c6; color: #6a6260; cursor: not-allowed; }
+.key { display: flex; gap: 1.1rem; font-size: 14px; color: var(--muted); }
+.key li { display: flex; align-items: center; gap: .4rem; }
+.key li::before { content: ""; width: 14px; height: 14px; border: 2px solid var(--pink); border-radius: 4px; }
+.key li:nth-child(2)::before { border-color: #7a4d00; background: #ffc23d; }
+.key li:nth-child(3)::before { border-color: transparent; background: #cfc8c6; }
+
+.chosen li { display: flex; align-items: center; gap: .6rem; }
+.chosen li + li { border-top: 1px solid var(--line); }
+.chosen span { flex: 1; min-width: 0; color: var(--muted); font-size: 14px; }
+.chosen span b { display: block; color: var(--ink); font-size: 16px; }
+.drop { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border-radius: 50%; color: var(--muted); }
+.drop:hover { background: var(--surface-hover); color: var(--ink); }
+.none, .demo { color: var(--muted); line-height: 1.4; }
+.demo { font-size: 14px; }
+.people { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-weight: 600; }
+.pay { display: grid; gap: 1rem; padding: 1.5rem; }
+.pay h2 { padding-right: 56px; }
+.pay > p { color: var(--muted); line-height: 1.4; }
+
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stage { height: 62dvh; min-height: 380px; }
+  .side { width: 100%; max-width: 560px; margin-inline: auto; }
+}
+@media (max-width: 560px) { .stage { margin-inline: -16px; border-radius: 0; } .look p { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .stage canvas { transition: none; } }

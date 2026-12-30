@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import css from "./CheeseGoo.module.css";
-import { pullCheese } from "./cheesePull";
+import { edge, pullCheese } from "./cheesePull";
 
 /** Sarı pendir seçimləri: ərimiş pendirlə örtülən düymələr */
 export const isYellowCheese = (pic?: string) => /^(cedar|erimis-pendir|mozzarella-cedar)$/.test(pic ?? "");
@@ -14,19 +14,10 @@ const blobs = [[0.02, 9], [0.1, 4], [0.17, 6], [0.28, 5], [0.36, 9], [0.42, 4], 
 /** Alt kənardan sallanan damcılar: endə yeri, uzunluğu, qalınlığı. Aşağıdakı düymənin sağ küncündəki işarəni örtmür. */
 const drips = [[0.16, 9, 6], [0.31, 5, 5], [0.47, 12, 7], [0.64, 6, 5]];
 
-function edge(t: number, w: number, h: number) {
-  let d = t * 2 * (w + h);
-  const r = 4; // künclər yumrudur
-  if (d < w) return [Math.min(w - r, Math.max(r, d)), 1];
-  if ((d -= w) < h) return [w - 1, Math.min(h - r, Math.max(r, d))];
-  if ((d -= h) < w) return [Math.min(w - r, Math.max(r, w - d)), h - 1];
-  return [1, Math.min(h - r, Math.max(r, h - (d - w)))];
-}
-
 /**
  * Venom kimi canlı maye, amma ərimiş pendirdən: toxunulan nöqtədən tellər atır, düyməni bürüyür və altından damır.
- * Basıb çəkəndə uzanır (cheesePull.ts).
- * Label-in içində olmalıdır. Vəziyyəti label-in :checked, :hover və data-pull halından götürür (CheeseGoo.module.css).
+ * Kənarları toxunan ələ və mausa doğru uzanır (cheesePull.ts).
+ * Label-in içində olmalıdır. Vəziyyəti label-in :checked, :hover və data-reach halından götürür (CheeseGoo.module.css).
  */
 export default function CheeseGoo() {
   const id = useId();
@@ -88,6 +79,7 @@ export default function CheeseGoo() {
                 </g>
               );
             })}
+            <path data-threads="" stroke="none" />
             {drips.map(([at, long, thick], i) => (
               <g key={at} className={css.drip} style={{ "--long": `${long}px`, "--i": i } as React.CSSProperties} stroke="none">
                 <rect x={at * w - thick / 2} y={h - 14} width={thick} height={14} rx={thick / 2} />

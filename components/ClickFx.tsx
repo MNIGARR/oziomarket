@@ -59,7 +59,8 @@ export default function ClickFx() {
         const box = e.target;
         if (!(box instanceof HTMLInputElement) || !box.checked) return;
         const shown = el.querySelector("img") ?? box.nextElementSibling;
-        if (shown) hop(shown);
+        // Pendir düyməsində özü canlanır, şəkli yerində qalır (CheeseGoo.tsx)
+        if (shown && !el.hasAttribute("data-goo")) hop(shown);
         return;
       }
 

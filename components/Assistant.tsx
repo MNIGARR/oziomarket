@@ -20,8 +20,8 @@ type Message = { role: "user" | "assistant"; parts: Part[]; error?: string };
 
 const examples = ["4 nəfərik, 40 ₼-lıq nahar yığ, acı olmasın", "Ad gününə gül və tort seç", "Film axşamı üçün qəlyanaltı, 15 ₼-a qədər", "Uşaqlar üçün şam yeməyi təklif et"];
 const failed = "Köməkçi ilə əlaqə alınmadı. İnterneti yoxlayıb yenidən cəhd edin.";
-/** Hədiyyəni açan qonaq, masa sifarişi və ödəniş: düymə burada mane olur */
-const quiet = /^\/(hediyye\/.|masa|odenis)/;
+/** Hədiyyəni açan qonaq, masa və kino yeri seçimi, ödəniş: düymə burada mane olur */
+const quiet = /^\/(hediyye\/.|masa|odenis|kinozio\/bilet\/)/;
 
 const textOf = (m: Message) => m.parts.map((p) => ("text" in p ? p.text : "")).join("").trim();
 /** Axınla gələn mətn sonuncu mətnə birləşir */

@@ -12,11 +12,11 @@ const groups: { title: string; links: [name: string, href: string][] }[] = [
   },
   {
     title: "Hesabım",
-    links: [["Sifarişlərim", "/sifarisler"], ["Sevimlilər", "/sevimliler"], ["Kuponlarım", "/kuponlar"], ["Bildirişlər", "/bildirisler"]],
+    links: [["Sifarişlərim", "/sifarisler"], ["Kino biletlərim", "/kinozio/biletler"], ["Sevimlilər", "/sevimliler"], ["Kuponlarım", "/kuponlar"], ["Bildirişlər", "/bildirisler"]],
   },
   {
     title: "ozio",
-    links: [["OZİO Plus Qəhrəmanları", "/qehremanlar"], ["Lomiozio", "/lomiozio"], ["Kuryer ol", "/kuryer"], ["Şəkillərin müəllifləri", "/sekiller"]],
+    links: [["Kinozio", "/kinozio"], ["OZİO Plus Qəhrəmanları", "/qehremanlar"], ["Lomiozio", "/lomiozio"], ["Kuryer ol", "/kuryer"], ["Şəkillərin müəllifləri", "/sekiller"]],
   },
 ];
 

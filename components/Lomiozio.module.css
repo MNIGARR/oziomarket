@@ -1,6 +1,5 @@
 /* ---------- Ana səhifə: qəhrəmanlar üç sütun, Lomiozio kartı bir sütun ---------- */
-.row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(14 * var(--u)); }
-.row > :first-child { grid-column: span 3; }
+.row { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(0, .95fr) minmax(0, 1.45fr); gap: calc(14 * var(--u)); }
 .card { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; min-height: 220px; padding: 1.4rem 1.5rem; border-radius: 26px; background: linear-gradient(110deg, #075a70, #1c8ca6 55%, #7fcfd2); color: #fff; transition: transform .25s, box-shadow .25s; }
 .card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px var(--shade); }
 .card > img { position: absolute; z-index: -1; right: -2%; top: 5%; width: auto; height: 96%; transform-origin: 50% 100%; transition: transform .4s; }
@@ -101,11 +100,18 @@
 @keyframes sway { 0%, 40%, 100% { rotate: 0deg; } 10%, 30% { rotate: 2.5deg; } 20% { rotate: -2.5deg; } }
 @keyframes say { 0% { transform: translateY(14px); opacity: 0; } 10%, 80% { transform: none; opacity: 1; } to { opacity: 0; } }
 
+/* Üç lövhə bir sırada, ekran dar: ağac kiçilir, mətn onun solunda qalır */
+@media (min-width: 1240px) and (max-width: 1499px) {
+  .card > img { top: auto; bottom: 0; height: 77%; }
+  .card p { width: 5.6em; }
+}
 @media (max-width: 1239px) {
-  .row { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .row > :first-child { grid-column: auto; }
-  .card > img { right: 4%; }
-  .card p { width: auto; max-width: 14em; }
+  .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 16px; }
+  .row > :first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 767px) {
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .card p { width: auto; }
 }
 @media (max-width: 860px) {
   .garden { grid-template-columns: minmax(0, 1fr); }

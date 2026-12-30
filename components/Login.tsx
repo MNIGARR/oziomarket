@@ -160,7 +160,8 @@ export default function Login() {
   }, [hello]);
   const greet = (name: string, fresh: boolean) => {
     // Sifarişi yarımçıq qoyub gələnə təklif mane olmasın, növbəti girişdə görəcək
-    if (!ask?.next && location.pathname !== "/kuryer" && shouldAsk()) setOffer(name);
+    const path = location.pathname;
+    if (!ask?.next && path !== "/kuryer" && !path.startsWith("/odenis") && shouldAsk()) setOffer(name);
     else if (!fresh) setHello(name);
   };
   return (
