@@ -27,12 +27,21 @@
 .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); gap: 16px; margin-top: 16px; }
 .item { --surface: var(--card); --surface-hover: var(--card-btn); --line: var(--card-line); min-width: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 1.3rem; padding: 1.1rem; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
 /* Açılmamış kart: boz, üstündə qıfıl */
-.locked { position: relative; display: block; align-self: start; }
-.locked .face { filter: grayscale(1) contrast(.8); opacity: .6; }
-.locked i { position: absolute; left: 50%; top: 45%; translate: -50% -50%; display: grid; place-items: center; width: 40%; aspect-ratio: 1; border-radius: 50%; background: #4b484a; color: #fff; box-shadow: 0 0 0 4px rgb(255 255 255 / .85), 0 6px 18px rgb(0 0 0 / .3); }
-.locked svg { width: 54%; height: 54%; }
+.rareCard { position: relative; display: block; align-self: start; }
+.rareCard:not([data-owned]) .face, .minis li:not([data-owned]) { filter: grayscale(1); }
+.rareCard:not([data-owned]) .face, .minis li:not([data-owned]) img { opacity: .62; }
+.lock, .check, .info { position: absolute; display: grid; place-items: center; border-radius: 50%; color: white; font-style: normal; }
+.lock { inset: 50% auto auto 50%; translate: -50% -50%; width: 35%; aspect-ratio: 1; background: #292929df; box-shadow: 0 0 0 3px #ffffffe0, 0 5px 14px #0004; pointer-events: none; }
+.lock svg { width: 52%; height: 52%; }
+.check { top: 9px; left: 9px; width: 25px; height: 25px; background: #cc005c; }
+.info { top: 8px; right: 8px; width: 28px; height: 28px; padding: 0; background: #fff; color: #323232; border: 1px solid #0002; box-shadow: 0 2px 7px #0003; cursor: pointer; }
+.info::before { content: ""; position: absolute; inset: -8px; }
+.info svg { width: 24px; height: 24px; }
+.info:hover, .info:focus-visible { background: #333; color: white; }
+.details { padding: 30px 24px; display: grid; gap: 10px; line-height: 1.45; }
+.details span { color: var(--muted); font-size: 14px; padding-right: 36px; }
+.details h3 { margin-top: 8px; font-size: 16px; color: var(--pink-text); }
 .item > div { display: flex; flex-direction: column; gap: .6rem; }
-.item > .face { align-self: start; }
 .item .gain { font-size: 17px; font-weight: 700; line-height: 1.35; color: var(--pink-text); text-wrap: pretty; }
 .item dl { display: grid; gap: .5rem; margin: 0; line-height: 1.35; }
 .item dt { font-size: 14px; color: var(--muted); }
@@ -197,16 +206,12 @@
 .summary input { accent-color: var(--pink); width: 18px; height: 18px; }
 .summary + p { color: var(--muted); line-height: 1.45; }
 .minis { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(155px,1fr)); gap: 16px; padding: 0; margin: 1.4rem 0; }
-.minis li { display: flex; flex-direction: column; border-radius: 20px; background: radial-gradient(ellipse at 50% 63%, #ffc5de, #fdebf3 70%); overflow: hidden; border: 1px solid var(--card-line); }
+.minis li { position: relative; display: flex; flex-direction: column; border-radius: 20px; background: radial-gradient(ellipse at 50% 63%, #ffc5de, #fdebf3 70%); overflow: hidden; border: 1px solid var(--card-line); }
 .portrait { position: relative; aspect-ratio: 1; overflow: hidden; }
 .portrait img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; padding-top: 6%; }
 .portrait[data-full] img { height: 168%; object-position: center top; }
-.portrait i { position: absolute; top: 7px; right: 7px; display: grid; place-items: center; width: 25px; height: 25px; color: white; background: #481532b8; border-radius: 50%; font-style: normal; }
-.portrait svg { width: 14px; height: 14px; }
 .minis [data-owned] { background: radial-gradient(ellipse at 50% 69%, #fff, #ffb0d4 73%); border-color: #f03888; }
-.minis [data-owned] i { background: #cc005c; }
 .tag { display: flex; flex-direction: column; align-items: center; flex: 1; gap: 4px; padding: 10px 6px; color: white; background: linear-gradient(150deg,#b50c50,#590c35); text-align: center; }
-.tag span { font-size: 13px; line-height: 1.3; text-wrap: balance; }
 .miniFace { aspect-ratio: 410/522; display: grid; grid-template-rows: 80% 20%; align-items: end; overflow: hidden; background: radial-gradient(circle,#fff,#ffbbde); border-radius: 13.2% / 10.3%; }
 .miniFace img { object-fit: contain; height: 97%; object-position: center bottom; }
 .miniFace strong { width: 100%; height: 100%; display: grid; place-items: center; color: white; font-size: 9cqw; background: linear-gradient(120deg,#a6004e,#580b35); }

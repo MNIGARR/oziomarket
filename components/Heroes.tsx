@@ -3,14 +3,40 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DEMO, heroOf, groupName, heroes, progressOf, type Group, type Hero, type Progress } from "@/lib/heroes";
-import { minis } from "@/lib/miniHeroes";
+import { minis, type Mini } from "@/lib/miniHeroes";
 import { RARE_RATE, countOrder, resetHeroes, useCollection } from "@/lib/heroStore";
 import { useNow } from "@/lib/useNow";
 import ChestDialog, { ChestArt } from "./Chest";
 import { Face } from "./HeroCard";
+import Dialog from "./Dialog";
 import Icon from "./Icon";
 import css from "./Heroes.module.css";
 import ui from "./ui.module.css";
+
+function CardControls({ hero, owned }: { hero: Hero | Mini; owned: boolean }) {
+  const [open, setOpen] = useState(false);
+  const mini = "collection" in hero;
+  return <>
+    {owned ? <i className={css.check} role="img" aria-label="Qazanılıb">✓</i> :
+      <i className={css.lock} role="img" aria-label="Bağlıdır"><Icon name="lock" /></i>}
+    <button type="button" className={css.info} aria-label={hero.name + " haqqında məlumat"} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+        <circle cx="12" cy="7" r="1.65" />
+        <path d="M10 11h2v6m-2 0h4" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" />
+      </svg>
+    </button>
+    {open && <Dialog title={hero.name} onClose={() => setOpen(false)}>
+      <div className={css.details}>
+        <span>{mini ? hero.collection + "-ci kolleksiya" : "Nadir kart"} · {owned ? "Qazanılıb" : "Bağlıdır"}</span>
+        <h2>{hero.name}</h2>
+        <h3>Necə qazanılır?</h3>
+        <p>{hero.how}</p>
+        <p>{mini ? "Sifariş çatdırıldıqdan sonra sirli sandığı açın." :
+          `Şərt tamamlandıqda sandıqdan nadir kart çıxma ehtimalı ${RARE_RATE * 100}%-dir.`}</p>
+      </div>
+    </Dialog>}
+  </>;
+}
 
 /** Nümunə düymələri: hər qrupdan bir məkanın çatdırılmış sifarişi */
 const samples: Record<Group, string> = { market: "market", restoran: "kfc", diger: "oyuncaq" };
@@ -46,7 +72,10 @@ function HeroItem({ hero: h, replay }: { hero: Hero; replay: () => void }) {
   const have = mine.cards.filter((id) => id === h.id).length;
   return (
     <li className={css.item}>
-      {obtained ? <Face hero={h} /> : <span className={css.locked} aria-hidden="true"><Face hero={h} /><i><Icon name="lock" /></i></span>}
+      <span className={css.rareCard} data-owned={obtained || undefined}>
+        <Face hero={h} />
+        <CardControls hero={h} owned={obtained} />
+      </span>
       <div>
         {obtained ? (
           <>
@@ -111,9 +140,9 @@ export default function Heroes() {
             return <li key={m.id} data-owned={owned || undefined}>
               <div className={css.portrait} data-full={m.collection === 1 && m.id !== "superboy" || undefined}>
                 <img src={`/heroes/${m.id}.webp`} alt="" width={180} height={180} loading="lazy" />
-                <i aria-label={owned ? "Qazanılıb" : "Bağlıdır"}>{owned ? "✓" : <Icon name="lock" />}</i>
               </div>
-              <div className={css.tag}><b>{m.name}</b><span>{m.how}</span></div>
+              <div className={css.tag}><b>{m.name}</b></div>
+              <CardControls hero={m} owned={owned} />
             </li>;
           })}
         </ul>
