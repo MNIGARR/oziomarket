@@ -20,10 +20,13 @@
   label:hover > .goo .blob { transform: scale(.72); transition: transform .5s cubic-bezier(.3, 1.6, .5, 1) calc(var(--i) * 22ms); }
 }
 
-/* Seçiləndə: tellər atılır, uclarında topalar şişir, araları dolur, altından damır */
-label:has(:checked) > .goo .strand { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset .26s cubic-bezier(.15, .8, .3, 1) calc(var(--i) * 14ms), opacity 0s; }
-label:has(:checked) > .goo .blob { transform: none; transition: transform .5s cubic-bezier(.3, 1.8, .5, 1) calc(.14s + var(--i) * 16ms); }
-label:has(:checked) > .goo .flood { transform: none; transition: transform .52s cubic-bezier(.5, 0, .3, 1) .2s; }
-label:has(:checked) > .goo .drip { transform: translateY(var(--long)); opacity: 1; transition: transform 1.5s cubic-bezier(.3, 0, .15, 1) calc(.5s + var(--i) * .13s), opacity 0s .5s; }
+/* Seçiləndə və çəkiləndə: tellər atılır, uclarında topalar şişir, araları dolur, altından damır */
+label:is(:has(:checked), [data-pull]) > .goo .strand { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset .26s cubic-bezier(.15, .8, .3, 1) calc(var(--i) * 14ms), opacity 0s; }
+label:is(:has(:checked), [data-pull]) > .goo .blob { transform: none; transition: transform .5s cubic-bezier(.3, 1.8, .5, 1) calc(.14s + var(--i) * 16ms); }
+label:is(:has(:checked), [data-pull]) > .goo .flood { transform: none; transition: transform .52s cubic-bezier(.5, 0, .3, 1) .2s; }
+label:is(:has(:checked), [data-pull]) > .goo .drip { transform: translateY(var(--long)); opacity: 1; transition: transform 1.5s cubic-bezier(.3, 0, .15, 1) calc(.5s + var(--i) * .13s), opacity 0s .5s; }
 
 @media (prefers-reduced-motion: reduce) { .goo.goo svg * { transition: none !important; } }
+
+/* Əlin ardınca uzanan pendir (cheesePull.ts) */
+.pull { position: fixed; inset: 0; z-index: 5; width: 100%; height: 100%; pointer-events: none; }

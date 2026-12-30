@@ -1,5 +1,5 @@
 /* Ana səhifənin restoran və mağaza sıraları */
-.discovery { --gutter: var(--edge); --gap: calc(18 * var(--u)); display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(40 * var(--u)); padding: calc(38 * var(--u)) var(--gutter) calc(48 * var(--u)); }
+.discovery { --fill: 1fr; --gutter: var(--edge); --gap: calc(18 * var(--u)); display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(40 * var(--u)); padding: calc(38 * var(--u)) var(--gutter) calc(48 * var(--u)); }
 .rail { min-width: 0; }
 .rail-head { display: flex; align-items: center; gap: 16px; min-height: 44px; }
 .rail-head h2 { margin-right: auto; font-size: max(20px, calc(26 * var(--u))); font-weight: 700; letter-spacing: -.02em; }
@@ -12,13 +12,13 @@
 .rail-arrows button:disabled { opacity: .4; cursor: default; }
 .rail-arrows .icon { width: 19px; height: 19px; }
 
-/* Sıraya tam --n kart sığır, sıra kənara qədər uzanır ki, növbəti kartın ucu görünsün */
+/* Sıraya tam --n kart sığır, yarımçıq görünən olmur. --fill: 1fr olanda kartı --n-dən az olan sıra bütün eni doldurur.
+   İç boşluq (--pad) kölgə üçündür, --gap-dən kiçik qalmalıdır */
 .rail-list {
-  --n: 5; position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); gap: var(--gap);
-  margin: 0 calc(-1 * var(--gutter)); padding: 10px var(--gutter) 6px; scroll-padding-inline: var(--gutter);
+  --n: 5; --pad: 6px; position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)), var(--fill, 0px)); gap: var(--gap);
+  margin: 0 calc(-1 * var(--pad)); padding: 10px var(--pad) 6px; scroll-padding-inline: var(--pad);
   overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
 }
-.rail-list[data-size="wide"] { --n: 4; }
 .rail-list > li { min-width: 0; scroll-snap-align: start; }
 
 .brand { display: block; height: 100%; overflow: hidden; border-radius: 20px; background: var(--card); box-shadow: var(--card-edge); transition: transform .2s, background .2s; }
@@ -31,14 +31,18 @@
 /* Rəngli zolaq */
 .is-featured { padding: calc(20 * var(--u)) var(--inset) calc(20 * var(--u)); --inset: calc(26 * var(--u)); border-radius: 28px; background: var(--pink); }
 .is-featured h2 { color: #fff; }
-.is-featured .rail-list { margin: 0 calc(-1 * var(--inset)); padding-inline: var(--inset); scroll-padding-inline: var(--inset); }
 .is-featured .rail-arrows button { background: rgb(0 0 0 / .28); color: #fff; }
 .is-featured .rail-arrows button:hover { background: rgb(0 0 0 / .45); }
 .rail .p-card { height: 100%; content-visibility: visible; }
 .is-featured .p-card { box-shadow: none; }
 
-/* Hər sırada ən çoxu 10 kart var (Discovery.tsx, MAX) */
-@media (min-width: 1480px) { .rail-list[data-size="wide"] { --n: 5; } }
+/* Ekran enləndikcə kart böyümür, sayı artır. Hər sırada ən çoxu 10 kart var (Discovery.tsx, MAX) */
+@media (min-width: 1800px) { .rail-list { --n: 6; } .tiles { --n: 8; } }
+@media (min-width: 2100px) { .rail-list { --n: 7; } .tiles { --n: 9; } }
+@media (min-width: 2400px) { .rail-list { --n: 8; } .tiles { --n: 10; } }
+@media (min-width: 2700px) { .rail-list { --n: 9; } }
+@media (min-width: 3000px) { .rail-list { --n: 10; } }
+@media (max-width: 1479px) { .rail-list[data-size="wide"] { --n: 4; } }
 @media (max-width: 1239px) {
   .discovery { --gutter: 24px; --gap: 16px; gap: 32px; padding-block: 32px 36px; }
   .rail-list { --n: 4; }
@@ -47,10 +51,16 @@
 }
 @media (max-width: 767px) {
   .discovery { --gutter: 16px; --gap: 12px; gap: 26px; }
-  .rail-arrows { display: none; }
   .rail-list { grid-auto-columns: 164px; scroll-snap-type: x proximity; }
   .rail-list[data-size="wide"] { grid-auto-columns: min(78cqw, 300px); }
   .rail-list[data-size="small"] { grid-auto-columns: 132px; }
   .is-featured { --inset: 16px; padding-block: 12px 16px; margin-inline: calc(-1 * var(--gutter)); border-radius: 0; }
 }
-@media (hover: none) { .rail-arrows { display: none; } }
+/* Oxlar olmayanda sıra kənara qədər uzanır: növbəti kartın ucu sıranın sürüşdüyünü göstərir */
+@media (max-width: 767px), (hover: none) {
+  .rail-arrows { display: none; }
+  .rail-list { --pad: var(--gutter); }
+  .is-featured .rail-list { --pad: var(--inset); }
+}
+@media (min-width: 768px) and (max-width: 1799px) and (hover: none) { .tiles { --n: 7.5; } }
+@media (min-width: 768px) and (max-width: 1239px) and (hover: none) { .tiles { --n: 6.5; --pad: 24px; } }

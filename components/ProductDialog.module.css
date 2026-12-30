@@ -36,11 +36,14 @@
 .body .tiles input[type="checkbox"]:checked { background: linear-gradient(currentColor 0 0) center / 10px 2px no-repeat, var(--pink); color: #fff; }
 
 /* Sarı pendir: seçiləndə ərimiş pendir düyməni bürüyür (CheeseGoo.tsx). Damcılar aşağıdakı düymənin üstünə düşür. */
-.body .tiles label[data-goo] { isolation: isolate; }
-.body .tiles label[data-goo]:has(:checked) { z-index: 1; border-color: transparent; box-shadow: none; color: #3a2100; }
+.body .tiles label[data-goo] { isolation: isolate; user-select: none; -webkit-user-select: none; touch-action: pan-x; /* yuxarı-aşağı hərəkət siyahını yox, pendiri dartır */ }
+.body .tiles label[data-pull] { cursor: grabbing; }
+.body .tiles label[data-goo]:is(:has(:checked), [data-pull]) { z-index: 1; border-color: transparent; box-shadow: none; color: #3a2100; }
 .body .tiles label[data-goo] > :is(span, small) { transition: color .2s .2s; }
-.body .tiles label[data-goo]:has(:checked) > small { color: #5c3800; }
-.tiles label[data-goo] img { transition: filter .3s; }
+.body .tiles label[data-goo]:is(:has(:checked), [data-pull]) > small { color: #5c3800; }
+.tiles label[data-goo] img { transition: filter .3s; pointer-events: none; }
+.tiles label[data-pull] img { visibility: hidden; }
+.body .tiles label[data-pull] input { opacity: 0; }
 .tiles label[data-goo]:has(:checked) img { filter: drop-shadow(0 2px 2px rgb(120 60 0 / .45)); }
 
 /* Ölçülər yan-yana, sığmayanı növbəti sıraya keçir */

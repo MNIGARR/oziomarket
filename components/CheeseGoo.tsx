@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import css from "./CheeseGoo.module.css";
+import { pullCheese } from "./cheesePull";
 
 /** Sarı pendir seçimləri: ərimiş pendirlə örtülən düymələr */
 export const isYellowCheese = (pic?: string) => /^(cedar|erimis-pendir|mozzarella-cedar)$/.test(pic ?? "");
@@ -24,7 +25,8 @@ function edge(t: number, w: number, h: number) {
 
 /**
  * Venom kimi canlı maye, amma ərimiş pendirdən: toxunulan nöqtədən tellər atır, düyməni bürüyür və altından damır.
- * Label-in içində olmalıdır. Vəziyyəti label-in :checked və :hover halından götürür (CheeseGoo.module.css).
+ * Basıb çəkəndə uzanır (cheesePull.ts).
+ * Label-in içində olmalıdır. Vəziyyəti label-in :checked, :hover və data-pull halından götürür (CheeseGoo.module.css).
  */
 export default function CheeseGoo() {
   const id = useId();
@@ -41,11 +43,13 @@ export default function CheeseGoo() {
       setFrom([e.clientX - r.x, e.clientY - r.y]);
     };
     label.addEventListener("pointerdown", touch, { passive: true });
+    const letGo = pullCheese(label, root.current!, id);
     return () => {
+      letGo();
       watch.disconnect();
       label.removeEventListener("pointerdown", touch);
     };
-  }, []);
+  }, [id]);
 
   const [w, h] = size ?? [0, 0];
   const [x, y] = from ?? [w / 2, h / 2];

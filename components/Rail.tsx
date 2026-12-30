@@ -7,7 +7,7 @@ import RailArrows from "./RailArrows";
 
 type Props = { title: string; href?: string; size?: "wide" | "small"; featured?: boolean; children: ReactNode };
 
-/** Yana sürüşən sıra. wide: 4 kart (geniş ekranda 5), small və yazılmayanda 5. featured: rəngli zolaq */
+/** Yana sürüşən sıra. Kart sayı ekranın eninə görədir (discovery.css, --n), wide dar ekranda bir kart az göstərir. featured: rəngli zolaq */
 export default function Rail({ title, href, size, featured, children }: Props) {
   const id = useId();
   const { strip, at, measure, move } = useStrip<HTMLUListElement>();

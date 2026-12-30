@@ -5,7 +5,8 @@ import { venues } from "./venues";
 
 const items = [
   ...venues.map((v) => ({ name: v.name, href: `/mekan/${v.id}`, note: v.kind === "restoran" ? "Restoran" : "Mağaza", text: `${v.name} ${v.text}` })),
-  ...services.map((s) => ({ name: s.name, href: s.href, note: "Bölmə", text: `${s.name} ${s.description}` })),
+  // Kuryer axtarışda təklif olunmur: səhifəsi ana səhifədəki kartdan açılır
+  ...services.filter((s) => s.id !== "kuryer").map((s) => ({ name: s.name, href: s.href, note: "Bölmə", text: `${s.name} ${s.description}` })),
   ...categories.map((c) => ({ name: c.name, href: c.href, note: "Kateqoriya", text: c.name })),
   { name: "Qəhrəmanlar", href: "/qehremanlar", note: "Bölmə", text: `OZİO Plus Qəhrəmanları, sandıq, kart, ${heroes.map((h) => h.name).join(", ")}` },
   { name: "Lomiozio", href: "/lomiozio", note: "Bölmə", text: "Lomiozio, limon ağacı, bonus" },

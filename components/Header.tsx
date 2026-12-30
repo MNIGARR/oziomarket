@@ -11,6 +11,7 @@ import { useFavorites } from "@/lib/favStore";
 import { countOf, labelIcon, labelOf } from "@/lib/order";
 import { useDismiss } from "@/lib/useDismiss";
 import { useRoll } from "@/lib/useRoll";
+import { tags, type Kind } from "@/lib/venues";
 import CategoryIcon from "./CategoryIcon";
 import Icon from "./Icon";
 import Login from "./Login";
@@ -23,6 +24,18 @@ import SmartLink from "./SmartLink";
 import StoreFlags from "./StoreFlags";
 
 type Dropdown = "categories" | "user" | null;
+
+/** Növlərin linkləri; ana səhifədəki kateqoriyalarda olanlar təkrarlanmır */
+const tagLinks = (kind: Kind, path: string) =>
+  tags
+    .filter((t) => t.kind === kind && !categories.some((c) => c.icon === t.id))
+    .map((t) => ({ id: t.id, name: t.name, href: `${path}?nov=${t.id}`, icon: t.id }));
+
+/** Menyuda saytın bütün kateqoriyaları görünür */
+const catGroups = [
+  { id: "cat-magaza", title: "Mağazalar", list: [...categories, ...tagLinks("magaza", "/marketplace")] },
+  { id: "cat-restoran", title: "Restoranlar", list: tagLinks("restoran", "/restoranlar") },
+];
 
 /** /axtar?q=... səhifəsində sözü axtarış xanasında saxlayır */
 function UrlSearch() {
@@ -80,16 +93,23 @@ export default function Header() {
             <Icon name="down" className="caret" />
           </button>
           {dropdown === "categories" && (
-            <ul className="dropdown-panel cat-list" id="cat-list">
-              {categories.map((c) => (
-                <li key={c.id}>
-                  <SmartLink href={c.href} onClick={closeAll}>
-                    <CategoryIcon name={c.icon} />
-                    {c.name}
-                  </SmartLink>
-                </li>
+            <div className="dropdown-panel cat-panel" id="cat-list">
+              {catGroups.map((g) => (
+                <section key={g.id} aria-labelledby={g.id}>
+                  <h2 id={g.id}>{g.title}</h2>
+                  <ul className="cat-list">
+                    {g.list.map((c) => (
+                      <li key={c.id}>
+                        <SmartLink href={c.href} onClick={closeAll}>
+                          <CategoryIcon name={c.icon} />
+                          {c.name}
+                        </SmartLink>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               ))}
-            </ul>
+            </div>
           )}
         </div>
       </div>
@@ -127,7 +147,7 @@ export default function Header() {
               <Link href="/kuponlar" onClick={closeAll}><Icon name="percent" />Kuponlarım</Link>
               <Link href="/hediyye" onClick={closeAll}><Icon name="heart" />Hədiyyə göndər</Link>
               <Link href="/hediyye/qutu" onClick={closeAll}><Icon name="gift" />Hədiyyə qutusu</Link>
-              <Link href="/kuryer" onClick={closeAll}><Icon name="moped" />{courier ? `Kuryer rejimi: ${courier.on ? "aktiv" : "söndürülüb"}` : "Kuryer ol"}</Link>
+              <Link href={courier ? "/kuryer/rejim" : "/kuryer"} onClick={closeAll}><Icon name="moped" />{courier ? `Kuryer rejimi: ${courier.on ? "aktiv" : "söndürülüb"}` : "Kuryer ol"}</Link>
               <button type="button" onClick={() => { closeAll(); logOut(); }}><Icon name="lock" />Hesabdan çıx</button>
             </div>
           )}

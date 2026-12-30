@@ -10,5 +10,6 @@ export const opening: Track = { src: "/radio/reklam.mp3", title: "Reklam" };
  */
 export const tracks: Track[] = [
   { src: "/radio/kucelere-su-sepmisem.mp3", title: "Küçələrə su səpmişəm" },
+  { src: "/radio/reklam-2.mp3", title: "Reklam" },
   { src: "/radio/jingle-bells.mp3", title: "Jingle Bells" },
 ];

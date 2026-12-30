@@ -94,7 +94,7 @@
 .finish { min-height: 1.4em; margin-top: 18px; font-size: 20px; font-weight: 700; color: var(--pink-text); }
 
 /* Rail ana səhifənin ölçülərini gözləyir (app/discovery.css) */
-.more { --gutter: clamp(16px, 2.6cqw, 42px); --gap: 18px; margin-top: 40px; }
+.more { --fill: 1fr; --gutter: clamp(16px, 2.6cqw, 42px); --gap: 18px; margin-top: 40px; }
 
 /* "Evdə nə var?" (HomeChef) ------------------------------------------------ */
 .chef { margin-top: 24px; }

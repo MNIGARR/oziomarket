@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { openLogin } from "@/lib/accountStore";
 import { advanceJob, joinCouriers, nextJob, setCourierMode, skipJob, useCourier, type Courier } from "@/lib/courierStore";
@@ -14,10 +16,18 @@ import ui from "./ui.module.css";
 
 const payRule = `Hər çatdırılma üçün ${money(PAY.order)}, üstəgəl hər kilometr üçün ${money(PAY.km)}.`;
 
-const work = [
-  { icon: "bell", title: "Sifarişi qəbul edin", text: "Məkanı, məsafəni və qazancı əvvəlcədən görürsünüz. Uyğun deyilsə, ötürün." },
-  { icon: "bag", title: "Məkandan götürün", text: "Restoran və ya mağaza sifarişi hazırlayır, siz yoxlayıb götürürsünüz." },
-  { icon: "pin", title: "Müştəriyə çatdırın", text: "Sifarişi ünvana aparın. Haqqı dərhal qazancınıza yazılır." },
+const perks = [
+  { icon: "coins", text: "Sabit qazanc" },
+  { icon: "calendar", text: "Elastik iş qrafiki" },
+  { icon: "bolt", text: "Sürətli ödəniş" },
+  { icon: "headset", text: "Daimi dəstək" },
+];
+
+const steps = [
+  { icon: "phone-check", title: "Qeydiyyatdan keçin", text: "Sadə və sürətli qeydiyyat" },
+  { icon: "document", title: "Sənədlərinizi təsdiqləyin", text: "Qısa müddətdə aktiv edin" },
+  { icon: "moped", title: "Sifarişləri çatdırın", text: "İstədiyiniz vaxt işləyin" },
+  { icon: "wallet", title: "Qazanc əldə edin", text: "Hər çatdırılmadan gəlir qazanın" },
 ];
 
 function VehiclePick({ name, value, onChange }: { name: string; value: VehicleId; onChange: (v: VehicleId) => void }) {
@@ -41,9 +51,10 @@ function Range({ id, label, unit, value, max, onChange }: { id: string; label: s
   );
 }
 
-/** Kuryer olmayanlar üçün: iş, qazanc, tələblər və qeydiyyat */
-function Join() {
-  const { user } = useCourier();
+/** /kuryer: iş, qazanc, tələblər və qeydiyyat. Hamıya açıqdır, kuryer olan buradan öz səhifəsinə keçir. */
+export default function CourierPage() {
+  const { ready, user, courier } = useCourier();
+  const router = useRouter();
   const [vehicle, setVehicle] = useState<VehicleId>("moped");
   const [hours, setHours] = useState(4);
   const [days, setDays] = useState(5);
@@ -60,28 +71,36 @@ function Join() {
       return document.getElementById("kuryer-vesiqe")?.focus();
     }
     joinCouriers(vehicle);
-    scrollTo({ top: 0 });
+    router.push("/kuryer/rejim");
   };
 
   return (
-    <main className="v-page">
+    <main>
       <section className={css.hero}>
-        <img src="/oyun/kadr.webp" alt="" width={1280} height={560} />
-        <div>
-          <h1>Ozio kuryeri olun</h1>
+        <img className={css.photo} src="/images/kuryer-hero.webp" alt="Mopeddə gülümsəyən ozio kuryeri, arxada Bakı teleqülləsi və Alov qüllələri" width={1600} height={573} fetchPriority="high" />
+        <div className={css.intro}>
+          <h1>
+            Ozio kuryeri <strong>olun!</strong>
+            <svg viewBox="0 0 330 110" aria-hidden="true"><path d="M20 101C80 88 150 87 228 92" /><path d="M256 52l18-24M266 70l30-15M270 88l28 2" /></svg>
+          </h1>
           <p>Sifarişləri çatdırın, hər çatdırılmadan qazanın. Kuryer rejimini istədiyiniz vaxt aktivləşdirib söndürə bilərsiniz.</p>
-          <a className={ui.btn} href="#qeydiyyat">Qeydiyyatdan keç</a>
+          {courier
+            ? <Link className={css.cta} href="/kuryer/rejim">Kuryer səhifəm<Icon name="arrow" /></Link>
+            : <a className={css.cta} href="#qeydiyyat">Qeydiyyatdan keç<Icon name="arrow" /></a>}
         </div>
+        <ul className={css.perks}>
+          {perks.map((p) => <li key={p.text}><span><Icon name={p.icon} /></span>{p.text}</li>)}
+        </ul>
       </section>
 
-      <section className={css.block} aria-labelledby="is-basliq">
-        <h2 id="is-basliq">Kuryer nə iş görür?</h2>
-        <ol className={css.work}>
-          {work.map((w) => <li key={w.title}><Icon name={w.icon} /><h3>{w.title}</h3><p>{w.text}</p></li>)}
+      <section className={css.how} aria-labelledby="nece-basliq">
+        <h2 id="nece-basliq">Kuryer necə&nbsp;işləyir?<svg viewBox="0 0 170 18" aria-hidden="true"><path d="M3 15C50 4 110 2 167 6" /></svg></h2>
+        <ol>
+          {steps.map((s) => <li key={s.title}><Icon name={s.icon} /><h3>{s.title}</h3><p>{s.text}</p></li>)}
         </ol>
       </section>
 
-      <div className={css.cols}>
+      <div className={`v-page ${css.cols}`}>
         <section className={`${ui.panel} ${css.stack}`} aria-labelledby="qazanc-basliq">
           <h2 id="qazanc-basliq">Nə qədər qazanmaq olar?</h2>
           <VehiclePick name="hesab-neqliyyat" value={vehicle} onChange={pickVehicle} />
@@ -101,7 +120,12 @@ function Join() {
             <li><Icon name="check" />Ozio hesabı və internetə qoşulan telefon</li>
             <li><Icon name="check" />Moped və avtomobil üçün sürücülük vəsiqəsi</li>
           </ul>
-          {!user ? (
+          {!ready ? null : courier ? (
+            <>
+              <p><b>Siz artıq kuryersiniz.</b> Kuryer rejimi {courier.on ? "aktivdir" : "söndürülüb"}. Sifarişlər və qazancınız öz səhifənizdədir.</p>
+              <Link className={ui.btn} href="/kuryer/rejim">Kuryer səhifəmə keç</Link>
+            </>
+          ) : !user ? (
             <>
               <p>Əvvəlcə hesabınıza daxil olun. Hesabınız yoxdursa, elə orada yarada bilərsiniz.</p>
               <button type="button" className={ui.btn} onClick={() => openLogin("/kuryer")}>Daxil ol və davam et</button>
@@ -205,8 +229,11 @@ function Work({ courier: { on, job, done, vehicle } }: { courier: Courier }) {
   );
 }
 
-export default function CourierPage() {
+/** /kuryer/rejim: qeydiyyatdan keçməyən tanıtım səhifəsinə qayıdır */
+export function CourierWork() {
   const { ready, courier } = useCourier();
-  if (!ready) return <main className="v-page" />;
-  return courier ? <Work courier={courier} /> : <Join />;
+  const router = useRouter();
+  const stranger = ready && !courier;
+  useEffect(() => { if (stranger) router.replace("/kuryer"); }, [stranger, router]);
+  return courier ? <Work courier={courier} /> : <main className="v-page" />;
 }
