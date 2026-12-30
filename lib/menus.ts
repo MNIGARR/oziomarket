@@ -1,3 +1,4 @@
+import { organic, section as organicSection } from "./organic";
 import { buildPrice, group, burgerExtra, burgerLayers, cheeseExtra, donerLayers, pizzaExtra, pizzaLayers, rollLayers } from "./customMeal";
 import type { Build } from "./builder";
 import type { Group } from "./venues";
@@ -2111,7 +2112,7 @@ export const menus: Record<string, Menu> = {
       ["makaron-sirniyyat", "Vanilli makaron", "3 ədəd", 6, "Badam unu, vanil kremi.", { out: true }],
     ],
   },
-  market: shelf,
+  market: { ...shelf, [organicSection]: organic },
   goyerti: {
     "Tərəvəz": [
       ["pomidor", "Pomidor", "1 kq", 2.9, "Budaqda.", { was: 3.4 }],
