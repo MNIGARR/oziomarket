@@ -1,14 +1,13 @@
 .page { padding: 0 clamp(14px, 1.8vw, 32px) 50px; }
-.crumb, .crumb a, .hero div, .hero footer, .hero span, .row, .row b, .tools, .filters label, .badge, .values { display:flex; align-items:center; gap:10px; }
+.crumb, .crumb a, .hero footer, .hero span, .row, .row b, .tools, .filters label, .badge, .values { display:flex; align-items:center; gap:10px; }
 .crumb { padding: 13px 5px; font-size:14px; color:var(--muted); }
 .crumb b { color:var(--ink); }
 .hero { background: #374c13 url(/images/organic-banner.webp) center 56% / cover; color:white; padding: 3.2% 3.6%; border-radius:24px; min-height: 20vw; display:flex; flex-direction:column; justify-content:center; }
-.hero div { gap: 1.5vw; }
-.hero div svg { width:1.85em; height:1.85em; border:3px solid; border-radius:28%; padding:.39em; font-size:clamp(24px,3vw,50px); }
 .hero h1 { font-size:clamp(28px,3.2vw,56px); font-weight:800; letter-spacing:-.025em; }
-.hero p { font-size:clamp(16px,1.38vw,24px); max-width:21em; margin: 5px 0 2.2vw 7.1vw; font-weight:550; line-height:1.35; }
+.hero p { font-size:clamp(16px,1.38vw,24px); max-width:21em; margin: 10px 0 2.2vw; font-weight:550; line-height:1.35; }
 .hero footer { font-weight:650; font-size:clamp(13px,1.08vw,19px); gap:0; }
 .hero span { padding:0 1.4vw; }
+.hero span:first-child { padding-left:0; }
 .hero span + span { border-left:1px solid #fff7; }
 .hero span svg { font-size:1.2em; }
 .layout { display:grid; grid-template-columns:clamp(225px,18vw,315px) minmax(0,1fr); gap:1.5vw; margin-top:26px; align-items:start; }
@@ -70,7 +69,7 @@
   .hero { min-height:180px; background-position:60% center; border-radius:18px; background-image:linear-gradient(90deg,#243300af,transparent 85%),url(/images/organic-banner.webp); }
   .hero h1 { font-size:clamp(23px,4.8vw,32px); max-width:48%; line-height:1.12; }
   .hero p { margin:10px 0 0; max-width:48%; font-size:14px; }
-  .hero footer,.hero div svg { display:none; }
+  .hero footer { display:none; }
   .layout { margin-top:15px; }
   .products { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
   .tools h2 { width:100%; margin-bottom:6px; }

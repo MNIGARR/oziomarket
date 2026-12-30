@@ -16,7 +16,7 @@ export default function Page() {
       <Link href="/marketplace">Mağazalar</Link> › <b>{section}</b>
     </nav>
     <header className={css.hero}>
-      <div><Icon name="leaf" /><h1>Orqanik Məhsullar</h1></div>
+      <h1>Orqanik Məhsullar</h1>
       <p>Təzə meyvə və tərəvəzdən kənd pendirinə qədər hər şey bir arada.</p>
       <footer><span><Icon name="leaf" />Təbii seçim</span><span><Icon name="shield" />Təhlükəsiz ödəniş</span><span><Icon name="truck" />Sürətli çatdırılma</span></footer>
     </header>
