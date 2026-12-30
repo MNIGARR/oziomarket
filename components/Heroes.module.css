@@ -61,7 +61,7 @@
 .face b { position: absolute; left: 28.5%; right: 7%; top: 80.7%; height: 17%; display: grid; place-items: center; font-size: 9.2cqw; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; color: #4a0a20; }
 
 /* Sandığın açılması */
-.stage { position: relative; display: grid; justify-items: center; overflow: hidden; height: min(660px, 88dvh); background: radial-gradient(circle at 50% 46%, #b01a4c, #4a0a20 62%, #22060f); color: #fff; }
+.stage { position: relative; display: grid; justify-items: center; overflow: clip; height: min(660px, 88dvh); background: radial-gradient(circle at 50% 46%, #b01a4c, #4a0a20 62%, #22060f); color: #fff; }
 .rays { position: absolute; left: 50%; top: 40%; width: 900px; aspect-ratio: 1; margin: -450px; opacity: 0; background: repeating-conic-gradient(rgb(255 255 255 / .13) 0 9deg, transparent 9deg 22.5deg); mask: radial-gradient(closest-side, #000, transparent 75%); }
 .chest { position: absolute; left: 50%; bottom: 23%; width: min(300px, 74%); translate: -50% 0; }
 .stage:not([data-open]) .chest .art { animation: call 1.8s ease-in-out infinite; }
@@ -160,16 +160,14 @@
 }
 
 .samurai {
-  aspect-ratio: 2 / 3;
+  aspect-ratio: 410 / 522;
   background: url("/heroes/samuray.webp") 0 0 / 300% 200% no-repeat;
-  clip-path: polygon(0 7%, 9% 0, 91% 0, 100% 7%, 100% 93%, 91% 100%, 9% 100%, 0 93%);
+  border-radius: 13.2% / 10.3%;
 }
-.spin:has(.samurai) .back { border-radius: 0; clip-path: polygon(0 7%, 9% 0, 91% 0, 100% 7%, 100% 93%, 91% 100%, 9% 100%, 0 93%); }
 .stage[data-hero="samuray"] { --aura: #ff378b; }
 .slash { position: absolute; inset: 0; width: 100%; overflow: visible; pointer-events: none; opacity: 0; filter: drop-shadow(0 0 4px #ff308c) drop-shadow(0 0 10px #ff0075); }
 .again { color: white; font-weight: 700; padding: .75rem; margin-right: .5rem; }
 @media (prefers-reduced-motion: no-preference) {
-  .rise:has(.samurai) { width: min(224px, 56vw, 32dvh); margin-left: calc(min(224px, 56vw, 32dvh) / -2); }
   .spin .samurai { animation: katana 1.12s 2.82s steps(1, end) both; }
   .spin .samurai::after { animation-delay: 3.65s; }
   .slash { animation: cut .38s 3.25s ease-out both; }
@@ -187,4 +185,34 @@
   30% { opacity: 1; }
   52% { opacity: 1; clip-path: inset(-20% -20% -20% -20%); }
   100% { opacity: 0; clip-path: inset(-20% -20% -20% 120%); }
+}
+
+.tabs { display: flex; gap: .35rem; padding: 5px; margin: 24px 0; background: var(--card); border: 1px solid var(--card-line); border-radius: 18px; }
+.tabs button { flex: 1; border-radius: 13px; padding: .8rem .25rem; font-weight: 700; }
+.tabs [aria-pressed=true] { background: var(--pink); color: white; }
+.summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .5rem; }
+.summary h2 { margin: 0; font-size: clamp(20px, 3vw, 26px); }
+.summary span { margin-left: .45rem; font-size: .76em; color: var(--pink-text); white-space: nowrap; }
+.summary label { display: flex; align-items: center; gap: .45rem; cursor: pointer; }
+.summary input { accent-color: var(--pink); width: 18px; height: 18px; }
+.summary + p { color: var(--muted); line-height: 1.45; }
+.minis { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(155px,1fr)); gap: 16px; padding: 0; margin: 1.4rem 0; }
+.minis li { display: flex; flex-direction: column; border-radius: 20px; background: radial-gradient(ellipse at 50% 63%, #ffc5de, #fdebf3 70%); overflow: hidden; border: 1px solid var(--card-line); }
+.portrait { position: relative; aspect-ratio: 1; overflow: hidden; }
+.portrait img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; padding-top: 6%; }
+.portrait[data-full] img { height: 168%; object-position: center top; }
+.portrait i { position: absolute; top: 7px; right: 7px; display: grid; place-items: center; width: 25px; height: 25px; color: white; background: #481532b8; border-radius: 50%; font-style: normal; }
+.portrait svg { width: 14px; height: 14px; }
+.minis [data-owned] { background: radial-gradient(ellipse at 50% 69%, #fff, #ffb0d4 73%); border-color: #f03888; }
+.minis [data-owned] i { background: #cc005c; }
+.tag { display: flex; flex-direction: column; align-items: center; flex: 1; gap: 4px; padding: 10px 6px; color: white; background: linear-gradient(150deg,#b50c50,#590c35); text-align: center; }
+.tag span { font-size: 13px; line-height: 1.3; text-wrap: balance; }
+.miniFace { aspect-ratio: 410/522; display: grid; grid-template-rows: 80% 20%; align-items: end; overflow: hidden; background: radial-gradient(circle,#fff,#ffbbde); border-radius: 13.2% / 10.3%; }
+.miniFace img { object-fit: contain; height: 97%; object-position: center bottom; }
+.miniFace strong { width: 100%; height: 100%; display: grid; place-items: center; color: white; font-size: 9cqw; background: linear-gradient(120deg,#a6004e,#580b35); }
+.won .extras { max-height: 9dvh; overflow-y: auto; font-size: 14px; }
+@media (max-width: 600px) {
+  .minis { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .tabs button { font-size: 13px; }
+  .tag b { font-size: 15px; }
 }

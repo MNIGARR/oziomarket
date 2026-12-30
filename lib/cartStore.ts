@@ -222,7 +222,7 @@ export function setStatus(no: string, status: Order["status"], at = Date.now()) 
     returnCards(old.totals.cards ?? []);
   }
   if (status !== "catdirildi") return;
-  countOrder(old.venues, at);
+  countOrder(old.venues, at, old);
   orderDelivered(spentOf(old.totals));
 }
 

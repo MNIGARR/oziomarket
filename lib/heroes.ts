@@ -71,7 +71,7 @@ export const discountable = (h: Hero, p: Item) => !p.section.includes("18+") && 
 /* Kolleksiya --------------------------------------------------------------- */
 
 /** Çatdırılmış sifariş */
-export type Entry = { at: number; venues: string[] };
+export type Entry = { no?: string; at: number; venues: string[] };
 /**
  * log: çatdırılmış sifarişlər, köhnədən yeniyə. from: açılmış qəhrəmanlar, şərtin log-un hansı sırasında dolduğu ilə (0 = açılmayıb).
  * cards: işlədilməmiş kartlar. Köhnə kolleksiyalarda eyni qəhrəman iki dəfə ola bilər.

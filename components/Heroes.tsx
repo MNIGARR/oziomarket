@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DEMO, heroOf, groupName, heroes, progressOf, type Group, type Hero, type Progress } from "@/lib/heroes";
-import { countOrder, resetHeroes, useCollection } from "@/lib/heroStore";
+import { minis } from "@/lib/miniHeroes";
+import { RARE_RATE, countOrder, resetHeroes, useCollection } from "@/lib/heroStore";
 import { useNow } from "@/lib/useNow";
 import ChestDialog, { ChestArt } from "./Chest";
 import { Face } from "./HeroCard";
@@ -23,17 +24,15 @@ export function HeroBar() {
   const now = useNow();
   const [opening, setOpening] = useState(false);
   if (!mine.ready || !now) return null;
-  const [near] = heroes.filter(h => !mine.from[h.id]).map(hero => progressOf(hero, mine, now)).sort((a, b) => a.left - b.left);
-  // Bütün qəhrəmanlar açılıb: son sandığın pəncərəsi bağlanana qədər sətir qalır
-  if (!near && !opening) return null;
+  const available = mine.pending.length > 0;
   return (
     <div className={css.strip}>
       <ChestArt />
       <p>
-        <b>{!near ? "Bütün qəhrəmanlar sizdədir!" : near.next ? "Sirli sandıq sizi gözləyir!" : leftText(near)}</b>
-        <span>{!near ? "Kolleksiyanız tamamlandı." : near.next ? "Sandığı açın, qazancınızı götürün." : "Sifariş çatdırılanda sayılır."}</span>
+        <b>{available ? "Sirli sandıq sizi gözləyir!" : "Ozio Plus qəhrəmanları"}</b>
+        <span>{available ? `${mine.pending.length} sandıq hazırdır.` : "Hər çatdırılmış sifariş yeni sandıq gətirir."}</span>
       </p>
-      {near?.next ? <button type="button" className={ui.btn} onClick={() => setOpening(true)}>Sandığı aç</button> : <Link href="/qehremanlar" className={ui.ghost}>Qəhrəmanlara bax</Link>}
+      {available ? <button type="button" className={ui.btn} onClick={() => setOpening(true)}>Sandığı aç</button> : <Link href="/qehremanlar" className={ui.ghost}>Qəhrəmanlara bax</Link>}
       {opening && <ChestDialog onClose={() => setOpening(false)} />}
     </div>
   );
@@ -66,7 +65,7 @@ function HeroItem({ hero: h, replay }: { hero: Hero; replay: () => void }) {
           <span className={css.meter} role="img" aria-label={`Sayılan sifariş: ${progress.done}, lazım olan: ${h.need}`}>
             {Array.from({ length: h.need }, (_, i) => <i key={i} data-on={i < progress.done || undefined} />)}
           </span>
-          <p>{progress.next ? "Sandıq hazırdır" : leftText(progress)}</p>
+          <p>{progress.next ? "Nadir kart şansı aktivdir" : leftText(progress)}</p>
         </div>}
       </div>
     </li>
@@ -76,8 +75,12 @@ function HeroItem({ hero: h, replay }: { hero: Hero; replay: () => void }) {
 export default function Heroes() {
   const mine = useCollection();
   const { ready, log } = mine;
-  const now = useNow();
-  const available = ready && heroes.some(h => progressOf(h, mine, now).next);
+  const available = ready && mine.pending.length > 0;
+  const [tab, setTab] = useState(1);
+  const [onlyOwned, setOnlyOwned] = useState(false);
+  const collection = minis.filter(m => m.collection === tab);
+  const visible = collection.filter(m => !onlyOwned || mine.owned.includes(m.id));
+  const number = tab ? collection.filter(m => mine.owned.includes(m.id)).length : heroes.filter(h => mine.from[h.id]).length;
   const [chest, setChest] = useState<"draw" | "preview" | null>(null);
   useEffect(() => {
     if (DEMO && location.hash === "#samuray") setChest("preview");
@@ -86,11 +89,40 @@ export default function Heroes() {
     <>
       {available && <div className={css.strip}>
         <ChestArt />
-        <p><b>Sirli sandıq</b><span>İçində hansı qəhrəman gizlənir?</span></p>
+        <p><b>Sirli sandıq · {mine.pending.length}</b><span>İçində hansı qəhrəman gizlənir?</span></p>
         <button className={ui.btn} type="button" onClick={() => setChest("draw")}>Sandığı aç</button>
       </div>}
-      <ul className={css.list}>{heroes.map((h) => <HeroItem key={h.id} hero={h} replay={() => setChest("preview")} />)}</ul>
-      <p className={css.more}>Yalnız çatdırılan sifarişlər sayılır. Endirim kartları səbətdə avtomatik işləyir, kuponla birlikdə də keçir. Spirtli içkilərə endirim yoxdur.</p>
+      <div className={css.tabs}>
+        {([1, 2, 0] as const).map(n => (
+          <button type="button" key={n} aria-pressed={tab === n} onClick={() => setTab(n)}>
+            {n === 0 ? "Nadir kartlar" : n === 1 ? "1-ci kolleksiya" : "2-ci kolleksiya"}
+          </button>
+        ))}
+      </div>
+      <div className={css.summary}>
+        <h2>{tab ? "Kiçik qəhrəmanlar" : "Böyük qəhrəmanlar"} <span>{number} / {tab ? collection.length : heroes.length}</span></h2>
+        {tab !== 0 && <label><input type="checkbox" checked={onlyOwned} onChange={e => setOnlyOwned(e.target.checked)} /> Yalnız qazandıqlarım</label>}
+      </div>
+      {tab ? <>
+        <p>Uyğun məhsulları sifariş edin. Çatdırıldıqdan sonra sandığı açıb qəhrəmanlarınızı toplayın.</p>
+        <ul className={css.minis}>
+          {visible.map(m => {
+            const owned = mine.owned.includes(m.id);
+            return <li key={m.id} data-owned={owned || undefined}>
+              <div className={css.portrait} data-full={m.collection === 1 && m.id !== "superboy" || undefined}>
+                <img src={`/heroes/${m.id}.webp`} alt="" width={180} height={180} loading="lazy" />
+                <i aria-label={owned ? "Qazanılıb" : "Bağlıdır"}>{owned ? "✓" : <Icon name="lock" />}</i>
+              </div>
+              <div className={css.tag}><b>{m.name}</b><span>{m.how}</span></div>
+            </li>;
+          })}
+        </ul>
+        {!visible.length && <p>Hələ bu kolleksiyadan kart qazanmamısınız.</p>}
+      </> : <>
+        <p>Şərti tamamladıqdan sonra hər yeni sandıqdan əlavə olaraq bir nadir kart çıxma ehtimalı {RARE_RATE * 100}%-dir. Hər böyük qəhrəman yalnız bir dəfə qazanılır.</p>
+        <ul className={css.list}>{heroes.map(h => <HeroItem key={h.id} hero={h} replay={() => setChest("preview")} />)}</ul>
+        <p className={css.more}>Endirim kartları səbətdə avtomatik işləyir, kuponla birlikdə də keçir. Spirtli içkilərə endirim yoxdur.</p>
+      </>}
       {DEMO && ready && (
         <div className={css.demo}>
           <p><b>Nümunə rejimi.</b> Sayılan sifariş: {log.length}. Sifariş vermədən qəhrəmanları göstərə bilərsiniz.</p>

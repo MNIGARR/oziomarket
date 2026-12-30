@@ -1,6 +1,7 @@
 "use client";
 
 import { type CSSProperties, useId, useState, useRef } from "react";
+import type { Mini } from "@/lib/miniHeroes";
 import type { Hero } from "@/lib/heroes";
 import { openChest } from "@/lib/heroStore";
 import { Back, Face } from "./HeroCard";
@@ -49,16 +50,17 @@ const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Sandığa toxunulur, titrəyib açılır, kart içindən qalxıb fırlanır və üzü ilə dayanır. */
 export default function ChestDialog({ preview, onClose }: { preview?: Hero; onClose: () => void }) {
-  const [hero, setHero] = useState<Hero>();
+  const [draw, setDraw] = useState<{ reward: Hero | Mini; extra: Mini[]; duplicate: boolean }>();
+  const hero = draw?.reward;
   const opened = useRef(false);
   const [play, setPlay] = useState(0);
   const [landed, setLanded] = useState(false);
   const open = () => {
     if (opened.current) return;
     opened.current = true;
-    const reward = preview ?? openChest();
+    const reward = preview ? { reward: preview, extra: [], duplicate: false } : openChest();
     if (!reward) return onClose();
-    setHero(reward);
+    setDraw(reward);
     if (still()) setLanded(true);
   };
   return (
@@ -94,11 +96,16 @@ export default function ChestDialog({ preview, onClose }: { preview?: Hero; onCl
         )}
         {!hero && <p className={css.tap}>Sandığa toxunun</p>}
         <div className={css.won} role="status">
-          {landed && hero && (
+          {landed && hero && draw && (
             <>
-              <h2>{hero.name}{!preview && " sizindir!"}</h2>
+              <h2>{hero.name}{!preview && !draw.duplicate && " sizindir!"}</h2>
+              {"collection" in hero ? (
+                <p>{draw.duplicate ? "Bu kart artıq sizdədir." : `${hero.collection}-ci kolleksiyaya əlavə olundu.`}</p>
+              ) : <>
               <p>{hero.gain}. {preview ? "" : hero.collectible ? "Kart kolleksiyanızda qalır." : hero.bonus ? "Bonus artıq hesabınızdadır." : "Kart səbətdə özü işləyəcək."}</p>
-              {hero.collectible && !still() && <button className={css.again} type="button" onClick={() => {
+              </>}
+              {draw.extra.length > 0 && <p className={css.extras}>Həmçinin qazandınız: {draw.extra.map(m => m.name).join(", ")}</p>}
+              {!("collection" in hero) && hero.collectible && !still() && <button className={css.again} type="button" onClick={() => {
                 setLanded(false);
                 setPlay(n => n + 1);
               }}>↻ Yenidən göstər</button>}
